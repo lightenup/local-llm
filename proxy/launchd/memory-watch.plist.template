@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  bench/memory_watch.py sample, every 30 s: host memory, swap and oMLX memory,
+  tagged with iogpu.wired_limit_mb, for judging a raise against a baseline.
+  Temporary: remove it when the experiment is done.
+
+  Install / reload:   proxy/launchd/install.sh memory-watch
+  Remove:             proxy/launchd/install.sh --remove memory-watch
+  Summary:            python3 bench/memory_watch.py summary --in @LOG_DIR@/memory_watch.jsonl
+  The @...@ placeholders are filled from .env.local; see install.sh.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>@PREFIX@.memory-watch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>@REPO@/bench/memory_watch.py</string>
+    <string>sample</string>
+    <string>--out</string>
+    <string>@LOG_DIR@/memory_watch.jsonl</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StartInterval</key>
+  <integer>30</integer>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>@LOG_DIR@/memory_watch.log</string>
+  <key>StandardErrorPath</key>
+  <string>@LOG_DIR@/memory_watch.log</string>
+</dict>
+</plist>
