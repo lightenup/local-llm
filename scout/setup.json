@@ -1,7 +1,7 @@
 {
-  "generated": "2026-11-05T10:24:07+00:00",
+  "generated": "2026-11-24T13:28:04+00:00",
   "mlx_lm": "0.32.3.dev8+g0d4d3d04f",
-  "mlx_vlm": "0.7.10",
+  "mlx_vlm": "0.7.11",
   "architectures": [
     "Klear",
     "__init__",
@@ -20,6 +20,7 @@
     "bitlinear_layers",
     "bitnet",
     "bonsai",
+    "bunny_llama",
     "cache",
     "clef",
     "cohere",
@@ -27,8 +28,11 @@
     "cohere2_moe",
     "cohere_compass",
     "colidefics3",
+    "colqwen2-5",
     "colqwen2_5",
     "d1",
+    "d1_lfm3_omni",
+    "d1_lfm3_vl",
     "d1_omni",
     "dbrx",
     "decider2",
@@ -66,6 +70,7 @@
     "gemma",
     "gemma2",
     "gemma3",
+    "gemma3-text",
     "gemma3_embedding",
     "gemma3_text",
     "gemma3n",
@@ -99,11 +104,16 @@
     "hunyuan_v1_dense",
     "hunyuan_vl",
     "hy_v4",
+    "hy_v4_flash",
+    "hy_v4_vl",
     "idefics2",
     "idefics3",
     "ideogram4",
     "indic_ocr",
     "inkling",
+    "inkling2",
+    "inkling2_loop",
+    "inkling_mm_model",
     "internlm2",
     "internlm3",
     "internvl",
@@ -127,6 +137,10 @@
     "lfm2_encoder",
     "lfm2_moe",
     "lfm2_vl",
+    "lfm3",
+    "lfm3_audio",
+    "lfm3_omni",
+    "lfm3_vl",
     "lille-130m",
     "lille_130m",
     "limite",
@@ -138,9 +152,11 @@
     "llama_bidirec",
     "llama_nemotron_vl_embedding",
     "llava",
+    "llava-qwen2",
     "llava_bunny",
     "llava_next",
     "llava_onevision",
+    "llava_qwen2",
     "llmjpvl",
     "locateanything",
     "longcat_flash",
@@ -157,7 +173,10 @@
     "ming_image",
     "minicpm",
     "minicpm3",
+    "minicpm_ocr",
+    "minicpm_ocr_jev",
     "minicpmo",
+    "minicpmv",
     "minicpmv4_6",
     "minicpmv4_7",
     "minimax",
@@ -266,6 +285,7 @@
     "unlimited_ocr",
     "video_depth_anything",
     "xing4_0",
+    "xlm-roberta",
     "xlm_roberta",
     "yolo11",
     "youtu_llm",
@@ -275,7 +295,9 @@
     "zaya1_vl"
   ],
   "local_model_types": [
+    "flint",
     "gemma4",
+    "inkling2_loop",
     "qwen2",
     "qwen3",
     "qwen3_5",
@@ -286,6 +308,12 @@
   ],
   "source_repos": [],
   "models": [
+    {
+      "id": "Inkling-2-Mini-oQ4e-mtp",
+      "model_type": "inkling2_loop",
+      "engine": "vlm",
+      "gib": 16.5
+    },
     {
       "id": "Qwen2.5-Coder-3B-8bit",
       "model_type": "qwen2",
@@ -311,6 +339,12 @@
       "gib": 0.6
     },
     {
+      "id": "Qwen3.6-35B-A3B-DFlash2",
+      "model_type": "qwen3",
+      "engine": "batched",
+      "gib": 1.0
+    },
+    {
       "id": "Qwen3.6-35B-A3B-MLX-8bit",
       "model_type": "qwen3_5_moe",
       "engine": "vlm",
@@ -327,6 +361,12 @@
       "model_type": "qwen3_5",
       "engine": "vlm",
       "gib": 28.8
+    },
+    {
+      "id": "Qwen3.8-27B-DFlash2",
+      "model_type": "qwen3",
+      "engine": "batched",
+      "gib": 3.8
     },
     {
       "id": "Qwen3.8-27B-DFlash2-Q4",
@@ -363,6 +403,18 @@
       "model_type": "qwen4_exp",
       "engine": "vlm",
       "gib": 103.9
+    },
+    {
+      "id": "flint-mixed-3-4bit",
+      "model_type": "flint",
+      "engine": "vlm",
+      "gib": 17.4
+    },
+    {
+      "id": "flint-oQ8e",
+      "model_type": "flint",
+      "engine": "vlm",
+      "gib": 41.3
     },
     {
       "id": "gemma-4-26B-A4B-it-oQ6e-mtp",

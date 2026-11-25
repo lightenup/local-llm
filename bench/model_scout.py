@@ -26,7 +26,8 @@ The verdicts, in the order a scan sorts them:
 
   promising  fits, loads, and carries a signal from [signals] in scout.toml
   consider   fits and loads, no signal; or flagged by a closed finding
-  blocked    fits, but the bundled mlx_lm/mlx_vlm has no such architecture;
+  blocked    fits, but neither the bundled mlx_lm/mlx_vlm nor oMLX's own
+             patches have such an architecture;
              rechecked automatically after the next `export`
   skip       too large, too small, too few bits, closed, or not a chat model
 
@@ -754,12 +755,13 @@ def router_probe(base_url: str, key: str, model: str, timeout: int = 20) -> bool
 
 def export_setup() -> dict:
     """What this Mac can load and what each local model costs resident."""
-    from candidate_gate import MLX_MODELS  # noqa: PLC0415 — Mac only
+    from candidate_gate import MLX_MODELS, omlx_model_types  # noqa: PLC0415 — Mac only
     from omlx_client import Omlx  # noqa: PLC0415
 
     site = MLX_MODELS.parent.parent
     archs = {p.stem for p in (site / "mlx_lm" / "models").glob("*.py")}
     archs |= {p.name for p in (site / "mlx_vlm" / "models").iterdir() if p.is_dir()}
+    archs |= omlx_model_types()
     archs -= {"__pycache__"}
 
     def version(pkg: str) -> str | None:

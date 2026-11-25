@@ -7,9 +7,10 @@ questions in cost order and STOPS at the first failure, because every one of
 Coder-Next, the GGUF MoEs and Flash-Next was retired after the expensive
 measurement rather than before it.
 
-  1. architecture is supported by the bundled mlx_lm or mlx_vlm (oMLX serves
-     most checkpoints here through its vlm engine, so an mlx_lm-only check
-     rejects models that load; a model_type absent from both will not load)
+  1. architecture is supported by the bundled mlx_lm or mlx_vlm, or routed by
+     oMLX's own patches (oMLX serves most checkpoints here through its vlm
+     engine, so an mlx_lm-only check rejects models that load; a model_type
+     absent from all three will not load)
   2. it loads, and what it actually costs resident -- the on-disk figure is not
      the resident figure
   3. THE ONE THAT MATTERS: it serves a realistic prompt WHILE THE PINNED LINEUP
@@ -34,6 +35,7 @@ depressed: uploaders call bare model ids too.
 Leaves the lineup exactly as it found it.
 """
 import argparse
+import ast
 import json
 import sys
 import time
@@ -54,11 +56,37 @@ DYNAMIC_CEILING_GB = 91.29
 
 
 MLX_VLM_MODELS = MLX_MODELS.parent.parent / "mlx_vlm" / "models"
+# oMLX routes some model types through its own patches (omlx/patches/), with no
+# module of that name in mlx_lm or mlx_vlm: inkling2_loop is remapped to oMLX's
+# inkling2 model at load. model_discovery.py declares every type it routes.
+OMLX_DISCOVERY = Path("/Applications/oMLX.app/Contents/Resources/omlx/model_discovery.py")
+
+
+def omlx_model_types(path: Path = OMLX_DISCOVERY) -> set[str]:
+    """Model types oMLX's model_discovery.py declares in its *_MODEL_TYPES sets."""
+    try:
+        tree = ast.parse(path.read_text())
+    except (OSError, SyntaxError):
+        return set()
+    found: set[str] = set()
+    for node in tree.body:
+        if not isinstance(node, ast.Assign):
+            continue
+        if not any(isinstance(t, ast.Name) and t.id.endswith("_MODEL_TYPES")
+                   for t in node.targets):
+            continue
+        try:
+            value = ast.literal_eval(node.value)
+        except ValueError:
+            continue
+        found |= {v for v in value if isinstance(v, str)}
+    return found
 
 
 def supported(model_type: str) -> bool:
     return ((MLX_MODELS / f"{model_type}.py").exists()
-            or (MLX_VLM_MODELS / model_type).is_dir())
+            or (MLX_VLM_MODELS / model_type).is_dir()
+            or model_type in omlx_model_types())
 
 
 def drain(o: Omlx, model_id: str, timeout: float = 180.0) -> None:
