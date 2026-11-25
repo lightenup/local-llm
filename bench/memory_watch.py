@@ -203,6 +203,7 @@ def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS) -> dic
     for limit, ss in phases.items():
         r = rates(ss)
         used = [s["omlx"]["used_gib"] for s in ss if s.get("omlx")]
+        ceil = [s["omlx"]["max_gib"] for s in ss if s.get("omlx")]
         fit = [available_gib(s) + (s["omlx"]["used_gib"] if s.get("omlx") else 0) - margin
                for s in ss]
         tops: dict[str, float] = {}
@@ -214,7 +215,7 @@ def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS) -> dic
         ref = refusals(first, last, logs)
         out["phases"][limit] = {
             "samples": len(ss), "from": ss[0]["ts"], "to": ss[-1]["ts"],
-            "omlx_max_gib": sorted({s["omlx"]["max_gib"] for s in ss if s.get("omlx")}),
+            "omlx_max_gib": {"min": pct(ceil, 0), "p50": pct(ceil, 50), "max": pct(ceil, 100)},
             "omlx_used_gib": {"p50": pct(used, 50), "p95": pct(used, 95), "max": pct(used, 100)},
             "available_gib": {"min": pct([available_gib(s) for s in ss], 0),
                               "p5": pct([available_gib(s) for s in ss], 5),
@@ -241,7 +242,8 @@ def render(summary: dict) -> str:
         label = "default (0)" if limit == "0" else f"{limit} MB"
         lines += [
             f"\n== iogpu.wired_limit_mb {label}: {p['samples']} samples, {p['from']} .. {p['to']}",
-            f"oMLX ceiling seen {p['omlx_max_gib']} GiB; used p50/p95/max "
+            f"oMLX ceiling min/p50/max {p['omlx_max_gib']['min']}/{p['omlx_max_gib']['p50']}/"
+            f"{p['omlx_max_gib']['max']} GiB; used p50/p95/max "
             f"{p['omlx_used_gib']['p50']}/{p['omlx_used_gib']['p95']}/{p['omlx_used_gib']['max']}",
             f"available min/p5/p50 {p['available_gib']['min']}/{p['available_gib']['p5']}/{p['available_gib']['p50']} GiB",
             f"fit limit min/p1/p5 {p['fit_limit_gib']['min']}/{p['fit_limit_gib']['p1']}/{p['fit_limit_gib']['p5']} GiB",
