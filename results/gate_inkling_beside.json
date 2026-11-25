@@ -1,0 +1,47 @@
+[
+  {
+    "model_id": "Inkling-2-Mini-oQ4e-mtp",
+    "at": "2026-11-24T14:11:58",
+    "disk_gib": 16.47,
+    "config_model_type": "inkling2_loop",
+    "context": 1048576,
+    "mtp_compatible": true,
+    "mtp_reason": "",
+    "arch_supported": true,
+    "lineup": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "load_s": 3.4,
+    "resident_gib": 17.16,
+    "pool_gib": 80.55,
+    "lineup_survived_load": true,
+    "calls": [
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 20831,
+        "wall_s": 5.3,
+        "finish": "length",
+        "head": ""
+      },
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 20831,
+        "wall_s": 5.1,
+        "finish": "length",
+        "head": ""
+      }
+    ],
+    "engine": {
+      "engine": "mlx",
+      "omlx_version": "0.8.3"
+    },
+    "lineup_survived_serving": true,
+    "coexists": true,
+    "verdict": "PASS -- coexists and serves"
+  }
+]

@@ -1,0 +1,144 @@
+{
+  "label": "inkling_probe",
+  "model_id": "Inkling-2-Mini-oQ4e-mtp",
+  "timestamp": "2026-11-24T13:14:26+00:00",
+  "engine_mtp_on": {
+    "engine": "mlx",
+    "omlx_version": "0.8.3"
+  },
+  "sampling_mtp_on": {
+    "t1_distinct": 4,
+    "of": 4,
+    "t0_identical": true,
+    "t1_runs": [
+      {
+        "reasoning": "The user wants: invent a name for a fictional river and describe it in one sentence. Need produce final concise. Need ensure fictional name and one sentence description. Could say: \"The Luminous Vesper flows as a slow, silver ribbon through mist-cloaked hills, carrying bioluminescent silt to a shimmering estuary.\" That's one sentence, invented name \"Luminous Vesper\" maybe too poetic. Need invent a name. Let's craft with invented name: \"The Thalori\". Description one sentence: \"The Thalori winds through amber canyons, glowing faintly with algae at dusk before spilling into a jade delta.\" Ensure exactly one sentence. Could include only one sentence total. Do that. No extra. Need maybe avoid claiming real? It's fictional. Good.\n\nNeed final answer only. One sentence. It can be: \"The Thalori threads through violet canyons, carrying star-kissed silt toward a delta where the air tastes of salt and thunderstorms.\" That's one sentence. Name invented. Good.",
+        "content": "The Thalori threads through violet canyons, carrying star-kissed silt toward a delta where the air tastes of salt and thunderstorms.",
+        "completion_tokens": 290,
+        "finish": "stop",
+        "wall_s": 6.36
+      },
+      {
+        "reasoning": "The user asks to invent a name for a fictional river and describe it in one sentence. This is a creative writing task. Need answer with one name and one sentence. Must not overthink. Need ensure final concise. We can invent something evocative: \"The Silvarine\" or \"Veldren\". Describe in one sentence. Need exactly one sentence describing it. Could say: \"The Mirelle River curls through silver-green lowlands, carrying moonlight downstream toward a mist-shrouded delta.\" That's one sentence. Include name: \"The Mirelle River\". Need maybe only answer. Ensure one sentence only? User: \"Invent a name ... and describe it in one sentence.\" So final can be one sentence with name embedded. Good.\n\nNeed no mention fictional? Can. Final: \"The Mirelle River threads a violet, reed-choked valley before unspooling into a glittering delta of starlight and silt.\" That's one sentence. Invented name = Mirelle. Good.",
+        "content": "The Mirelle River threads a violet, reed-choked valley before unspooling into a glittering delta of starlight and silt.",
+        "completion_tokens": 263,
+        "finish": "stop",
+        "wall_s": 3.9
+      },
+      {
+        "reasoning": "The user asks: \"Invent a name for a fictional river and describe it in one sentence.\" Need answer with one sentence. Need ensure final is one sentence. Need invent fictional river name and describe in one sentence. Could say: \"The River Veyra glints like spilled emerald glass beneath the twilight pines, carrying silver-green currents that whisper rumors of lost kingdoms.\" That's one sentence. Need no extra explanation. Must be careful: user asks invent a name and describe it in one sentence. Final exactly one sentence. Ensure no punctuation issue. Use a fictional name e.g., River Liora, River Sylph, Amara. Let's craft polished. One sentence only. Maybe avoid semicolon? Fine.\n\nNeed note: no real facts. Just fiction. Final one sentence.",
+        "content": "The River Elyra winds like a silver ribbon through mist-laced emerald hills, its cold, shimmering waters carrying echoes of old songs from a valley long believed vanished.",
+        "completion_tokens": 231,
+        "finish": "stop",
+        "wall_s": 3.84
+      },
+      {
+        "reasoning": "The user asks: \"Invent a name for a fictional river and describe it in one sentence.\" Need answer likely creative. Need invent a name and describe in one sentence. Need ensure one sentence. Could name: \"River Aelos\" and describe: \"A winding, glass-green river that slips through moss-draped hills and carries shimmering light like liquid mercury before vanishing into a misty forest delta.\" That's one sentence. Need maybe just answer with name + description. Could be \"The Serein\" fictional river. Need one sentence. Ensure no extra sentences? The user says describe it in one sentence; can include name in same sentence or separate? Safer to provide exactly one sentence containing name and description. \"The Veilwater snakes through emerald canyons and silver pines, carrying a quiet shimmer toward a distant, mist-shrouded delta.\" That's one sentence and invents name. Need maybe avoid claiming real river. Fictional. Good.\n\nNeed final only.",
+        "content": "The Veilwater snakes through emerald canyons and silver pines, carrying a quiet shimmer toward a distant, mist-shrouded delta.",
+        "completion_tokens": 264,
+        "finish": "stop",
+        "wall_s": 3.91
+      }
+    ],
+    "t0_runs": [
+      {
+        "reasoning": "The user asks: \"Invent a name for a fictional river and describe it in one sentence.\" Need answer concise. Need invent name and one sentence description. Ensure one sentence total? They ask invent a name and describe it in one sentence. Could provide name plus one sentence. Need be careful: \"one sentence\" likely description in one sentence. We can give: \"The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.\" That's one sentence including name. Good. Need final only. No extra explanation. Ensure fictional. Name: Luminara. Description one sentence. Could say \"The Luminara River...\" one sentence. Good.",
+        "content": "The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.",
+        "completion_tokens": 213,
+        "finish": "stop",
+        "wall_s": 3.12
+      },
+      {
+        "reasoning": "The user asks: \"Invent a name for a fictional river and describe it in one sentence.\" Need answer concise. Need invent name and one sentence description. Ensure one sentence total? They ask invent a name and describe it in one sentence. Could provide name plus one sentence. Need be careful: \"one sentence\" likely description in one sentence. We can give: \"The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.\" That's one sentence including name. Good. Need final only. No extra explanation. Ensure fictional. Name: Luminara. Description one sentence. Could say \"The Luminara River...\" one sentence. Good.",
+        "content": "The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.",
+        "completion_tokens": 213,
+        "finish": "stop",
+        "wall_s": 3.15
+      }
+    ]
+  },
+  "thinking_controls": {
+    "default": {
+      "reasoning_chars": 120,
+      "answer_has_391": true,
+      "completion_tokens": 50,
+      "finish": "stop",
+      "content": "391"
+    },
+    "enable_thinking_false": {
+      "reasoning_chars": 118,
+      "answer_has_391": true,
+      "completion_tokens": 49,
+      "finish": "stop",
+      "content": "391"
+    },
+    "effort_none_kwarg": {
+      "reasoning_chars": 118,
+      "answer_has_391": true,
+      "completion_tokens": 49,
+      "finish": "stop",
+      "content": "391"
+    },
+    "effort_minimal_kwarg": {
+      "reasoning_chars": 132,
+      "answer_has_391": true,
+      "completion_tokens": 49,
+      "finish": "stop",
+      "content": "391"
+    },
+    "effort_low_kwarg": {
+      "reasoning_chars": 146,
+      "answer_has_391": true,
+      "completion_tokens": 54,
+      "finish": "stop",
+      "content": "391"
+    },
+    "effort_none_top_level": {
+      "reasoning_chars": 118,
+      "answer_has_391": true,
+      "completion_tokens": 49,
+      "finish": "stop",
+      "content": "391"
+    }
+  },
+  "thinking_controls_code": {
+    "default": {
+      "reasoning_chars": 2461,
+      "content_chars": 413,
+      "has_def": true,
+      "completion_tokens": 1314,
+      "finish": "stop",
+      "wall_s": 14.38
+    },
+    "effort_none_kwarg": {
+      "reasoning_chars": 684,
+      "content_chars": 487,
+      "has_def": true,
+      "completion_tokens": 446,
+      "finish": "stop",
+      "wall_s": 5.34
+    },
+    "enable_thinking_false": {
+      "reasoning_chars": 684,
+      "content_chars": 487,
+      "has_def": true,
+      "completion_tokens": 446,
+      "finish": "stop",
+      "wall_s": 5.38
+    }
+  },
+  "engine_mtp_off": {
+    "engine": "mlx",
+    "omlx_version": "0.8.3"
+  },
+  "greedy_exact": {
+    "same_as_mtp_on": true,
+    "mtp_off_run": {
+      "reasoning": "The user asks: \"Invent a name for a fictional river and describe it in one sentence.\" Need answer concise. Need invent name and one sentence description. Ensure one sentence total? They ask invent a name and describe it in one sentence. Could provide name plus one sentence. Need be careful: \"one sentence\" likely description in one sentence. We can give: \"The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.\" That's one sentence including name. Good. Need final only. No extra explanation. Ensure fictional. Name: Luminara. Description one sentence. Could say \"The Luminara River...\" one sentence. Good.",
+      "content": "The Luminara River winds through mist-shrouded basalt canyons, carrying silver-green water toward a drowned orchard of bioluminescent willows.",
+      "completion_tokens": 213,
+      "finish": "stop",
+      "wall_s": 3.89
+    }
+  }
+}

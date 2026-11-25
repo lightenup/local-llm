@@ -1619,6 +1619,18 @@ What would settle it as a replacement for the 8-bit:
 Decision so far: no switch. It is equal on quality, faster, and the diagram
 results lean the other way.
 
+### A13. Inkling-2-Mini for `coder`, `fast` or `long` — CLOSED 2026-11-24, not taken
+
+FINDINGS §49: passes the gate beside the core lineup (+17.16 GiB) and in
+`fast`'s slot. MTP is greedy-exact and keeps sampling, but halves prefill. It
+is 2–4× slower than `fast` at decode, and the community livecodebench runs
+(71–78 at n=100) sit below the 8-bit's 82.8. Retrieval is 12/12 at 131k and
+262k, at 426 s cold for 262k (the 8-bit on Splash 765 s, Qwen3.6 214 s).
+
+Not run, and why: a paired livecodebench at 500 would most likely confirm an
+~8-point loss, and even a tie would leave it dominated by Qwen3.6 (A12).
+Reopen only if a client needs context past 262k, the one thing it alone
+offers: then run `longctx_quality.py` at 524,288 with MTP off.
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements

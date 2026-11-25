@@ -4375,3 +4375,107 @@ Splash-served model sets a cap below the shipped context.
 Trade-off: a client that calls oMLX directly, bypassing LiteLLM, can now send
 `qwen-code`, `qwen-agent` or `qwen-reason` up to 262,144 tokens. Every client
 here goes through LiteLLM.
+
+## 49. Inkling-2-Mini: fits beside the lineup, MTP is exact and costs prefill, retrieves to 262k, and takes no role
+
+First measurement of `mlx-community/Inkling-2-Mini-oQ4e-mtp` (Thinking Machines,
+`inkling2_loop`: 26.4B MoE, 3.4B active, middle 12 of 24 layers run three times,
+1M context, vision encoder, bundled DSpark MTP draft). oMLX 0.8.3, 2026-11-24,
+bare model id, no profiles, MLX engine. Checks only; no accuracy suite ran.
+Candidate for `fast` (the agent role) and `coder`, then `long`.
+
+### The board, read first (§28)
+
+Community runs of this checkpoint, 100 questions each: livecodebench 71, 72,
+75, 77, 78; mmlu_pro 70, 71; humaneval 92.7 (164); gsm8k 93. The livecodebench
+run inspected had thinking on with an 8,192 budget, TurboQuant 8-bit KV and
+FP16 activations. The bars here on the current harness: `fast`
+(gemma-26B-A4B) livecodebench 91.0, the 8-bit 82.8. ±9 points at n=100, so the
+board says a code win over `fast` is unlikely and over the 8-bit unproven.
+
+### Harness: the gate rejected an architecture oMLX loads
+
+`candidate_gate.py` and `model_scout.py export` read supported architectures
+from `mlx_lm/models` and `mlx_vlm/models`. oMLX routes `inkling2_loop` through
+its own patch (`omlx/patches/inkling2`, remapped to `inkling2`), so the gate
+would have stopped at step 1. Both now also read the `*_MODEL_TYPES` sets in
+oMLX's `model_discovery.py` (`tests/test_candidate_gate.py`);
+`scout/setup.json` gained 20 architectures on re-export, `inkling2_loop`
+among them.
+
+### Gate (`gate_inkling_*.json`)
+
+| slot | result |
+|---|---|
+| beside the core lineup (8-bit, gemma-26B-A4B, embed, rerank) | **pass**: +17.16 GiB, pool 80.55 GiB, 20.8k prompt served twice |
+| in `fast`'s slot | **pass**: pool 74.77 GiB |
+
+The first beside-run started with oQ4e also resident (the doctor loads it),
+pool 79.99 GiB; loading Inkling evicted oQ4e, embed and rerank, and that file
+was overwritten by the core-lineup rerun. 80.55 GiB leaves 10.7 GiB under the
+prefill ceiling, half the scout's 20 GiB margin, and it served anyway.
+
+### Sampling and thinking (`check_inkling_probe.json`)
+
+| check | result |
+|---|---|
+| MTP on, temperature 1.0, 4 runs | 4/4 distinct: the sampler is honoured (§39 does not recur) |
+| MTP on, temperature 0, 2 runs | identical |
+| temperature 0, MTP on against off | identical text: greedy-exact |
+| 17 × 23, every thinking control | ~120 reasoning chars, answer correct |
+| code task, default effort (0.9) | 1,314 tokens, 2,461 reasoning chars |
+| code task, `reasoning_effort: "none"` or `enable_thinking: false` | 446 tokens, 684 reasoning chars, identical output |
+
+`enable_thinking: false` reaches the template as effort `none`. That cuts the
+reasoning about 3× but never removes it, so suites need a cap with room for it.
+
+### Throughput (`tp_inkling_{mtp,plain}.json`, `decode_inkling_mtp_ab.json`)
+
+128-token sweep:
+
+| prompt | decode MTP | decode plain | prefill MTP | prefill plain | `fast` decode / prefill | 8-bit Splash decode / prefill |
+|---|---|---|---|---|---|---|
+| 1k | 42.1 | 56.4 | 909 | 1,918 | 207.8 / 3,347 | 55.9 / 1,166 |
+| 4k | 51.4 | 55.5 | 1,068 | 1,901 | 97.8 / 3,864 | 62.6 / 1,210 |
+| 16k | 50.5 | 49.2 | 1,220 | 1,868 | 92.0 / 3,556 | 83.4 / 1,033 |
+| 64k | 17.4 | 41.3 | 1,126 | 1,456 | not measured | 58.4 / 772 |
+| batch 4 at 1k, aggregate | 97.7 | 102.1 | | | | |
+
+`fast`'s row is from §41's run on an older oMLX. Long generations, cached
+prefill, alternating MTP on and off, 2 repeats:
+
+| prompt | tokens | MTP on t/s | MTP off t/s | ratio |
+|---|---|---|---|---|
+| code task | 1,314 | 78.0, 73.9 | 55.6, 53.0 | 1.40, 1.39 |
+| 16k corpus | 4,096 | 54.9, 50.2 | 42.3, 47.2 | 1.30, 1.06 |
+
+MTP pays only on long outputs. It halves prefill at 1k (0.47×, 0.77× at 64k)
+and loses on short outputs at long context. That is the opposite of the
+gemma and oQ4e MTP heads here, which cost no prefill.
+
+### Long context (`longctx_inkling.json`), added 2026-11-24
+
+MTP off, bare id, answer budget 1,024 (the harness default of 64 would be
+spent on the reasoning span). The lineup stayed resident throughout: pool
+79.86 GiB afterwards, nothing evicted. Peak memory was not recorded.
+
+| target | prompt tokens | needles | multi-hop | cold prefill |
+|---|---|---|---|---|
+| 131k | 129,795 | 5/5 | pass | 118.5 s |
+| 262k | 260,862 | 5/5 | pass | 426.0 s |
+
+Repeats hit the prefix cache 100% (3–13 s each). For comparison at 262k:
+the 8-bit on Splash took 765 s cold through `qwen-long` (§48), and Qwen3.6 on
+Splash 214 s (§46). The harness saturates for every model tried at 262k, so
+the result shows Inkling is usable to 262k, not that it beats the incumbent.
+The one thing only Inkling has is a window past 262k, which no measured client
+asks for.
+### Decision
+
+No role. For `fast` it is the wrong shape: gemma-26B-A4B decodes 2–4× and
+prefills 2–3.5× faster at 1k–16k. For `coder` it is about as fast as the 8-bit
+on Splash in 17 GiB instead of 40, and the board puts its code ~8 points below
+the 8-bit. Even a tie would leave it behind Qwen3.6, which already ties the
+8-bit at 2–3.5× its speed and was not switched (§47). For `long` it retrieves
+cleanly to 262k at 1.8× the 8-bit's cold prefill, but Qwen3.6 is 2× faster
+again. Left on disk, with no profiles and no route. Backlog A13.
