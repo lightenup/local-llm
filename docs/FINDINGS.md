@@ -4651,3 +4651,78 @@ Batch 4 is the same with either pool, so §48's 262k sizing does not explain
 §50's halving of batch decode (217.7 on Splash 1.6.0 and oMLX 0.7.4.dev1). What
 remains is Splash 1.7.3 or oMLX 0.8.4; 1.6.0 is still in the brew cellar if it
 needs separating. The 8-bit stays at 262k.
+
+## 52. Splash 1.7.3 round: Qwen3.6 ties the 8-bit on accuracy and loses on agent tasks; the oQ4e's accuracy holds on Splash, its memory does not fit
+
+Backlogs A12 and A14, `bench/splash173_round.sh`, 2026-11-27 12:26–19:36 CET,
+oMLX 0.8.4, Splash 1.7.3 (int8 KV, ANE prefill). Accuracy at 500 per suite,
+deterministic, thinking off, uploaded to omlx.ai (§11). Every arm was restored
+afterwards; quick doctor 24/24 (`doctor_after_splash173_round.json`).
+
+### Splash 1.7.3 does not change accuracy
+
+Paired against the stored Splash 1.6.0 runs (§46, §48), same questions:
+
+| arm | group | 1.6.0 → 1.7.3 | pooled p |
+|---|---|---|---|
+| Qwen3.6 | reason | 63.0 / 94.2 / 43.4 → 63.2 / 94.4 / 43.4 | 0.86 |
+| Qwen3.6 | code | 93.3 / 81.0 / 80.0 → 93.3 / 79.4 / 82.0 | 0.91 |
+| the 8-bit | reason | 64.2 / 93.2 / 43.6 → 64.4 / 94.0 / 43.6 | 0.27 |
+| the 8-bit | code | 92.7 / 79.8 / 82.8 → 92.7 / 79.4 / 83.4 | 1.00 |
+
+Reason is mmlu_pro / gsm8k / mathqa; code is humaneval / mbpp / livecodebench.
+
+### Qwen3.6 against the 8-bit (A12)
+
+| test | Qwen3.6 | the 8-bit | p |
+|---|---|---|---|
+| reason, 1,500 questions | 63.2 / 94.4 / 43.4 | 64.4 / 94.0 / 43.6 | 0.80 |
+| code, 1,164 questions | 93.3 / 79.4 / 82.0 | 92.7 / 79.4 / 83.4 | 0.71 |
+| taskbench agent (`q36-agent` vs `qwen-agent`) | 207/220, rerun 198/220 | 218/220 | 0.003, rerun < 0.001 |
+| taskbench code (`q36-code` vs `coder`) | 209/220 | 214/220 | 0.27 |
+
+Accuracy is level, as in §46. The agent gap is not: the 8-bit failed 2 of 220
+attempts, Qwen3.6 13 and then 22. §47 found the two level on an older build
+(206 vs 209), but it had no `qwen-agent` control; this round has one.
+
+The first Qwen3.6 run used a PlantUML checker that was not headless; the 8-bit's
+ran after the fix (`taskbench.py`, `-Djava.awt.headless=true`). The rerun
+(`task_splash173_q36_agent_headless.json`) rules that out: both runs fail the
+same diagram tasks, `cpuml-multi` (5/5) and `cpuml-json` (4/5, then 3/5), plus
+`bpy-nosort` 4/5. The rerun adds `hpy-stdin` 5/5, timing out at 30 s with the
+same 79 tokens the first run passed with, and `hpy-intervals` 3/5. The answers
+are not stored; a program that reads the process's stdin instead of the
+patched `sys.stdin` would hang this way (assumed). The two runs differ by 12
+against 3 attempts (p = 0.035), so Qwen3.6 under `q36-agent`'s sampling varies
+more than the 8-bit does.
+
+Long context through Splash 1.7.3, new haystack seed (cold, 0 cached):
+retrieval 15/15 and multi-hop 3/3 at 64k, 131k and 262k; first-request
+prefill 19.5 s, 59.7 s and 215.8 s. Profiles and thinking checks pass
+(`check_q36_splash173_profiles.json`).
+
+**Decision: no switch.** Equal on accuracy and long context, faster, and
+measurably less reliable on the agent and diagram work `coder` and `plan` do.
+
+### The oQ4e on Splash (A14)
+
+| check | result |
+|---|---|
+| profiles (`check_oq4e_splash173_profiles.json`) | pass |
+| temperature 0, 3 runs (`check_oq4e_splash173_greedy.json`) | identical |
+| Splash against MLX + MTP, same build, reason | 61.0 / 92.0 / 41.4 vs 60.8 / 93.2 / 41.0, p = 0.72 |
+| Splash against MLX + MTP, same build, code | 93.9 / 79.8 / 83.2 vs 93.3 / 78.6 / 81.0, p = 0.050 |
+| against the 8-bit, reason | 8-bit better: p = 0.001 (Splash), 0.004 (MLX); mmlu_pro −3.4 to −3.6 |
+| against the 8-bit, code | level, p = 0.85 (Splash), 0.21 (MLX) |
+| coexistence with the 8-bit and gemma-26B-A4B (`coexist_oq4e_splash173.json`) | **fail**: 9 of 9 calls evicted a model |
+
+The engine leaves accuracy where it was; Splash's code lead sits at the
+boundary and is not claimed. The reason gap to the 8-bit is the quant, on both
+engines. The September oQ4e livecodebench of 54.0 (§19) is not comparable to
+today's 81.0: oMLX 0.7.1rc1 re-prompted 216 of its problems (§41).
+
+The coexistence failure is memory. With no base `max_context_window`, oMLX
+started Splash at its native 262,144 and budgeted 28.13 GiB for the oQ4e
+(process 19.24 GiB). The 8-bit at 262k takes 39.79 GiB; the two make 67.92
+GiB, and gemma's 22.37 puts the sum past the ~89 GiB ceiling, so each call
+evicted the model two calls back.

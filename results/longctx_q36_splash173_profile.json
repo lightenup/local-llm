@@ -1,0 +1,354 @@
+{
+  "timestamp": "2026-11-27T11:29:26.302482+00:00",
+  "model_id": "Qwen3.6-35B-A3B-MLX-8bit:q36-long",
+  "variant": {
+    "turboquant_kv_enabled": false,
+    "turboquant_kv_scheme": "turboquant",
+    "turboquant_kv_bits": 4.0,
+    "turboquant_skip_last": true,
+    "qwen35_ane_prefill_enabled": false,
+    "qwen35_ane_prefill_sequence_length": 2048,
+    "qwen35_ane_prefill_tail_padding_min_tokens": 0,
+    "qwen35_ane_prefill_fraction": null,
+    "qwen35_ane_prefill_shared_fraction": 1.0,
+    "qwen35_ane_prefill_fused_down": false,
+    "qwen35_ane_prefill_max_layers": 64,
+    "qwen35_ane_prefill_dual_ane": true,
+    "qwen35_ane_prefill_gdn": true,
+    "qwen35_ane_prefill_gdn_fraction": 0.5,
+    "qwen35_ane_prefill_gdn_max_layers": 48,
+    "qwen35_ane_prefill_cpu_enabled": false,
+    "qwen35_ane_prefill_cpu_fraction": 0.135,
+    "qwen35_ane_prefill_cpu_down_fraction": 0.0,
+    "qwen35_ane_prefill_cpu_gdn_fraction": 0.0,
+    "qwen35_ane_prefill_cpu_threads": 8,
+    "qwen35_ane_prefill_cpu_shared_resource": true,
+    "specprefill_enabled": false,
+    "specprefill_draft_model": null,
+    "specprefill_keep_pct": null,
+    "specprefill_threshold": null,
+    "dflash_enabled": false,
+    "dflash_draft_model": "Qwen3.6-35B-A3B-DFlash2",
+    "dflash_draft_quant_enabled": null,
+    "dflash_draft_quant_weight_bits": null,
+    "dflash_draft_quant_group_size": null,
+    "dflash_draft_window_size": null,
+    "dflash_block_size": null,
+    "dflash_verify_mode": null,
+    "mtp_enabled": false,
+    "mtp_adaptive_max_depth": null,
+    "mtp_fixed_depth": null,
+    "vlm_mtp_enabled": false,
+    "vlm_mtp_draft_model": null,
+    "vlm_mtp_draft_block_size": null,
+    "external_engine": "splash"
+  },
+  "request": {
+    "lengths": [
+      65536,
+      131072
+    ],
+    "depths": [
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.95
+    ],
+    "max_tokens": 64,
+    "max_length_seconds": 5400.0,
+    "sections": 240,
+    "seed": 20261128,
+    "safety_tokens": 256,
+    "chat_extra": {}
+  },
+  "calibration": {
+    "slope": 0.168275,
+    "intercept": 1281.5,
+    "fitted": true,
+    "probes": [
+      {
+        "chars": 60000,
+        "prompt_tokens": 11378,
+        "ok": true,
+        "error": null
+      },
+      {
+        "chars": 180000,
+        "prompt_tokens": 31571,
+        "ok": true,
+        "error": null
+      }
+    ]
+  },
+  "records": [
+    {
+      "target_tokens": 65536,
+      "kind": "retrieval",
+      "depth": 0.05,
+      "expected": "49131",
+      "got": "49131",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65215,
+      "cached_tokens": 0,
+      "wall_s": 19.52,
+      "error": null
+    },
+    {
+      "target_tokens": 65536,
+      "kind": "retrieval",
+      "depth": 0.25,
+      "expected": "15364",
+      "got": "15364",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65215,
+      "cached_tokens": 65184,
+      "wall_s": 0.314,
+      "error": null
+    },
+    {
+      "target_tokens": 65536,
+      "kind": "retrieval",
+      "depth": 0.5,
+      "expected": "61103",
+      "got": "61103",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65215,
+      "cached_tokens": 65184,
+      "wall_s": 0.249,
+      "error": null
+    },
+    {
+      "target_tokens": 65536,
+      "kind": "retrieval",
+      "depth": 0.75,
+      "expected": "25887",
+      "got": "25887",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65215,
+      "cached_tokens": 65184,
+      "wall_s": 0.265,
+      "error": null
+    },
+    {
+      "target_tokens": 65536,
+      "kind": "retrieval",
+      "depth": 0.95,
+      "expected": "57660",
+      "got": "57660",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65215,
+      "cached_tokens": 65184,
+      "wall_s": 0.25,
+      "error": null
+    },
+    {
+      "target_tokens": 65536,
+      "kind": "multihop",
+      "depth": null,
+      "expected": "106791",
+      "got": "106791",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 65225,
+      "cached_tokens": 65184,
+      "wall_s": 0.242,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "retrieval",
+      "depth": 0.05,
+      "expected": "43426",
+      "got": "43426",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130748,
+      "cached_tokens": 0,
+      "wall_s": 59.732,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "retrieval",
+      "depth": 0.25,
+      "expected": "96288",
+      "got": "96288",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130748,
+      "cached_tokens": 130720,
+      "wall_s": 0.424,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "retrieval",
+      "depth": 0.5,
+      "expected": "73152",
+      "got": "73152",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130748,
+      "cached_tokens": 130720,
+      "wall_s": 0.401,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "retrieval",
+      "depth": 0.75,
+      "expected": "63281",
+      "got": "63281",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130748,
+      "cached_tokens": 130720,
+      "wall_s": 0.446,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "retrieval",
+      "depth": 0.95,
+      "expected": "44206",
+      "got": "44206",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130748,
+      "cached_tokens": 130720,
+      "wall_s": 0.393,
+      "error": null
+    },
+    {
+      "target_tokens": 131072,
+      "kind": "multihop",
+      "depth": null,
+      "expected": "87632",
+      "got": "87632",
+      "correct": true,
+      "skipped": false,
+      "prompt_tokens": 130758,
+      "cached_tokens": 130720,
+      "wall_s": 0.426,
+      "error": null
+    }
+  ],
+  "summary": {
+    "lengths": [
+      65536,
+      131072
+    ],
+    "depths": [
+      0.05,
+      0.25,
+      0.5,
+      0.75,
+      0.95
+    ],
+    "by_length": {
+      "65536": {
+        "asked": 5,
+        "scored": 5,
+        "correct": 5,
+        "skipped": 0,
+        "accuracy": 1.0,
+        "verified_prompt_tokens": 65225,
+        "repeat_requests": 5,
+        "mean_cached_fraction": 0.999
+      },
+      "131072": {
+        "asked": 5,
+        "scored": 5,
+        "correct": 5,
+        "skipped": 0,
+        "accuracy": 1.0,
+        "verified_prompt_tokens": 130758,
+        "repeat_requests": 5,
+        "mean_cached_fraction": 1.0
+      }
+    },
+    "by_depth": {
+      "0.05": {
+        "asked": 2,
+        "scored": 2,
+        "correct": 2,
+        "skipped": 0,
+        "accuracy": 1.0
+      },
+      "0.25": {
+        "asked": 2,
+        "scored": 2,
+        "correct": 2,
+        "skipped": 0,
+        "accuracy": 1.0
+      },
+      "0.5": {
+        "asked": 2,
+        "scored": 2,
+        "correct": 2,
+        "skipped": 0,
+        "accuracy": 1.0
+      },
+      "0.75": {
+        "asked": 2,
+        "scored": 2,
+        "correct": 2,
+        "skipped": 0,
+        "accuracy": 1.0
+      },
+      "0.95": {
+        "asked": 2,
+        "scored": 2,
+        "correct": 2,
+        "skipped": 0,
+        "accuracy": 1.0
+      }
+    },
+    "multihop": {
+      "65536": {
+        "correct": true,
+        "skipped": false,
+        "expected": "106791",
+        "got": "106791",
+        "error": null
+      },
+      "131072": {
+        "correct": true,
+        "skipped": false,
+        "expected": "87632",
+        "got": "87632",
+        "error": null
+      }
+    },
+    "overall_retrieval": {
+      "asked": 10,
+      "scored": 10,
+      "correct": 10,
+      "skipped": 0,
+      "accuracy": 1.0
+    }
+  },
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.6-35B-A3B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": true,
+      "max_context_window": null,
+      "planned_context": 262144,
+      "memory_budget_gb": 41.0,
+      "process_memory_gb": 40.16
+    }
+  }
+}

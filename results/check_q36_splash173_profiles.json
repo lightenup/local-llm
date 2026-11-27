@@ -1,0 +1,93 @@
+{
+  "label": "q36_splash173_profiles",
+  "timestamp": "2026-11-27T11:27:53+00:00",
+  "model_id": "Qwen3.6-35B-A3B-MLX-8bit",
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.6-35B-A3B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": true,
+      "max_context_window": null,
+      "planned_context": 262144,
+      "memory_budget_gb": 41.0,
+      "process_memory_gb": 37.58
+    }
+  },
+  "profiles": {
+    "code": "Qwen3.6-35B-A3B-MLX-8bit:q36-code",
+    "agent": "Qwen3.6-35B-A3B-MLX-8bit:q36-agent",
+    "reason": "Qwen3.6-35B-A3B-MLX-8bit:q36-reason",
+    "longctx": "Qwen3.6-35B-A3B-MLX-8bit:q36-long"
+  },
+  "checks": {
+    "client_temperature": {
+      "ok": true,
+      "distinct": 4,
+      "of": 4
+    },
+    "thinking": {
+      "ok": true,
+      "profiles": {
+        "code": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        },
+        "agent": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        },
+        "longctx": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        },
+        "reason": {
+          "ok": true,
+          "reasoning_chars": 1259,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 508
+        }
+      }
+    },
+    "budget": {
+      "ok": true,
+      "budget": 8192,
+      "max_reasoning_tokens": 8192,
+      "all_answered": true,
+      "runs": [
+        {
+          "reasoning_tokens": 8191,
+          "reasoning_tokens_reported": true,
+          "completion_tokens": 8910,
+          "finish_reason": "stop",
+          "tok_per_s": 273.92,
+          "answer_chars": 2007
+        },
+        {
+          "reasoning_tokens": 8192,
+          "reasoning_tokens_reported": true,
+          "completion_tokens": 8969,
+          "finish_reason": "stop",
+          "tok_per_s": 269.8,
+          "answer_chars": 2119
+        }
+      ]
+    }
+  },
+  "ok": true
+}
