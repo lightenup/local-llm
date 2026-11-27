@@ -4749,3 +4749,16 @@ this machine. Most of Splash's budget is fixed (weights, draft, runtime
 reserve: 22.03 GiB at 64k against MLX's 16.6 GiB estimate), not KV. The oQ4e
 stays on MLX with MTP. The cap was removed and the lineup restored; quick
 doctor 24/24.
+
+### Engines after the round (2026-11-27)
+
+Splash 1.7.3 is the newest release in `incoai/tap` and serves every model here
+it can. Splash knows the Qwen3.8-27B, Qwen3.6-35B-A3B, Qwen3.5-122B-A10B,
+Flash-Next and Flint families and Inkling-2-Mini; it serves no gemma, embedding
+or reranker. So: the 8-bit stays on Splash (`splash_262k`); the oQ4e stays on
+MLX + MTP (above); Qwen3.6, which is not in the lineup but keeps its trial
+routes `:q36-code` and `:q36-agent`, moves its base engine to Splash
+(`set_variant.py apply splash`, native 262,144 planned, 41.0 GiB budget), the
+engine its §52 accuracy and taskbench were measured on. Its 4 profiles verify;
+quick doctor 24/24. Flash-Next and Flint need GGUF; Inkling stays on MLX
+because Splash did not repeat at temperature 0 (§50).
