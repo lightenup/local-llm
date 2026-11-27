@@ -35,8 +35,13 @@ RIVER = [{"role": "user", "content":
 BUDGET_SLACK = 256
 
 
+# The oQ4e's profile names (profiles/oq4e.py) for the roles checked here.
+ROLE_ALIASES = {"oqcode": "code", "oqagent": "agent", "oqlong": "longctx"}
+
+
 def served_ids(o: Omlx, model: str) -> dict[str, str]:
-    return {p["name"]: p["model_id"] for p in o.list_profiles(model)}
+    return {ROLE_ALIASES.get(p["name"], p["name"]): p["model_id"]
+            for p in o.list_profiles(model)}
 
 
 def check_client_temperature(o: Omlx, ids: dict) -> dict:
@@ -51,7 +56,9 @@ def check_client_temperature(o: Omlx, ids: dict) -> dict:
 
 def check_thinking(o: Omlx, ids: dict) -> dict:
     rows = {}
-    for name in ("code", "agent", "longctx", "reason"):
+    # A profile set without one of these roles (the oQ4e has no reason
+    # profile) is checked on the roles it has.
+    for name in [n for n in ("code", "agent", "longctx", "reason") if n in ids]:
         resp = o.chat(
             [{"role": "user", "content": "What is 17 * 23? Answer briefly."}],
             model=ids[name], max_tokens=2000,
@@ -150,8 +157,8 @@ def main() -> int:
         Omlx.save(f"check_{args.label}", payload)
         print(f"   engine={engine_tag(payload)}  all ok={payload['ok']}")
         return 0 if payload["ok"] else 1
-    reason = next(p for p in o.list_profiles(args.model) if p["name"] == "reason")
-    budget = (reason.get("settings") or {}).get("thinking_budget_tokens") or 8192
+    reason = next((p for p in o.list_profiles(args.model) if p["name"] == "reason"), None)
+    budget = ((reason or {}).get("settings") or {}).get("thinking_budget_tokens") or 8192
 
     checks = {}
     print(f"== engine checks '{args.label}' on {args.model}")
@@ -160,7 +167,7 @@ def main() -> int:
     checks["thinking"] = check_thinking(o, ids)
     for n, r in checks["thinking"]["profiles"].items():
         print(f"   thinking {n:<8} {'ok' if r['ok'] else 'FAIL'} {r}")
-    if not args.skip_budget:
+    if not args.skip_budget and "reason" in ids:
         checks["budget"] = check_budget(o, ids, args.budget_repeats, budget)
         print(f"   budget: ok={checks['budget']['ok']} "
               f"max={checks['budget']['max_reasoning_tokens']} of {budget}")
