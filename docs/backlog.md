@@ -1631,6 +1631,15 @@ Not run, and why: a paired livecodebench at 500 would most likely confirm an
 ~8-point loss, and even a tie would leave it dominated by Qwen3.6 (A12).
 Reopen only if a client needs context past 262k, the one thing it alone
 offers: then run `longctx_quality.py` at 524,288 with MTP off.
+
+Re-measured on oMLX 0.8.4, 2026-11-27 (FINDINGS §50): about 1.5× faster
+throughout, MTP no longer costs prefill, 262k cold in 212.7 s (Qwen3.6 214 s).
+That ties Qwen3.6 for `long` without beating it. On Splash 1.7.3 it decodes
+100–114 t/s flat to 64k and fits `fast`'s slot at a 262k window (not beside
+the full lineup), but loses to gemma at 1k, writes 5–6× the tokens per answer,
+and the board puts its code ~15 points under gemma. The decision stands.
+Splash 1.7.3 now serves the 8-bit; batch decode there fell by about half, cause
+open (§50).
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements

@@ -4479,3 +4479,115 @@ the 8-bit. Even a tie would leave it behind Qwen3.6, which already ties the
 8-bit at 2–3.5× its speed and was not switched (§47). For `long` it retrieves
 cleanly to 262k at 1.8× the 8-bit's cold prefill, but Qwen3.6 is 2× faster
 again. Left on disk, with no profiles and no route. Backlog A13.
+
+## 50. Inkling-2-Mini on oMLX 0.8.4 and Splash 1.7.3: faster on both engines, still no role
+
+oMLX 0.8.4 (MLX 0.32.5, 2026-11-27) ships fused Metal kernels for
+`inkling2_loop` and runs its MTP for concurrent requests. The release notes
+claim prefill +51–124% and decode +42–100% on an M5 Ultra. Re-measured here on
+the M5 Max with §49's harness, bare id, MLX engine. No accuracy suite: the
+checkpoint is unchanged, so §49's code gap stands.
+
+### Throughput (`tp_inkling084_{mtp,plain,mtp_1k,plain_long}.json`)
+
+128-token sweep, 0.8.3 (§49) → 0.8.4:
+
+| prompt | prefill MTP | decode MTP | prefill plain | decode plain |
+|---|---|---|---|---|
+| 1k | 909 → 1,910–2,653 | 42.1 → 77–78 | 1,918 → 2,588 | 56.4 → 81.3 |
+| 4k | 1,068 → 1,935–2,086 | 51.4 → 92–109 | 1,901 → 3,328 | 55.5 → 79.7 |
+| 16k | 1,220 → 2,965 | 50.5 → 75.4 | 1,868 → 3,173 | 49.2 → 72.6 |
+| 64k | 1,126 → 2,303 | 17.4 → 51.0 | 1,456 → 2,028 | 41.3 → 58.0 |
+| 131k | | | not measured → 1,769 | not measured → 45.1 |
+| 200k | | | not measured → 1,218 | not measured → 23.4 |
+| batch 4 at 1k, aggregate | | 97.7 → 83.7–109.0 | | 102.1 → 142.6 |
+
+The first MTP sweep's 1k row (792 prefill, 40 decode) was a cold-load artefact
+and was repeated (`tp_inkling084_mtp_1k.json`). The oMLX benchmark endpoint
+accepts no prompt above 200,000 tokens.
+
+Long generations, cached prefill (`decode_inkling084_mtp_ab.json`):
+
+| prompt | tokens | MTP on t/s | MTP off t/s | ratio |
+|---|---|---|---|---|
+| code task | 1,319 | 96.6, 106.5 | 71.3, 79.9 | 1.35, 1.33 |
+| 16k corpus | 4,096 | 70.5, 75.0 | 63.6, 67.2 | 1.11, 1.12 |
+
+The two MTP faults §49 found are gone: prefill no longer halves at 1k, and
+decode at 64k no longer collapses (17.4 → 51.0).
+
+### Long context (`longctx_inkling084.json`, `longctx_inkling084_262k_cold.json`)
+
+MTP off, answer budget 1,024, core lineup resident (8-bit, gemma-26B-A4B,
+embed, rerank). Retrieval 12/12 at 131k and 262k, multi-hop correct at both.
+
+The rerun with §49's seed was not cold: `longctx_quality.py` builds the same
+haystack every time, and oMLX's SSD cache served 260,852 of 260,853 tokens of
+the first 262k request. The script now takes `--seed`; with a new seed the first
+262k request had 12,288 tokens cached (the shared instruction prefix) and took
+**212.7 s**, against 426.0 s on 0.8.3 with the same harness. For comparison:
+Qwen3.6 on Splash 214 s (§46), the 8-bit on Splash through `qwen-long` 765 s
+(§48). The pool peaked at 79.86 GiB, sampled every 5 s, and nothing was evicted.
+
+### Splash 1.7.3 under the shipped 8-bit (`tp_splash173_8bit*.json`, `doctor_splash173.json`)
+
+Inkling on Splash needs 1.7.3, so Splash went from 1.6.0 to 1.7.3 (brew, with
+install cleanup off, so the 1.6.0 cellar is still on disk). The 8-bit reloaded
+on 1.7.3 with its shipped `splash_262k` variant and doctor passed 24/24. Against
+`tp_splash_8bit.json` (Splash 1.6.0, oMLX 0.7.4.dev1, KV pool for 131k):
+
+| prompt | prefill 1.6.0 → 1.7.3 | decode 1.6.0 → 1.7.3 |
+|---|---|---|
+| 1k | 1,166 → 1,137–1,170 | 55.9 → 56.6–65.9 |
+| 4k | 1,210 → 1,098 | 62.6 → 68.4 |
+| 16k | 1,033 → 824 | 83.4 → 60.7 |
+| 64k | 772 → 654 | 58.4 → 69.7 |
+| batch 2 at 1k, aggregate | | 108.1 → 80.8, 84.2 |
+| batch 4 at 1k, aggregate | | 217.7 → 90.7, 98.9 |
+
+Prefill is 3–20% lower and batch decode about half, reproduced once. Three
+things changed at once (Splash, oMLX, and §48's 262k KV pool) and no batch
+figure exists from after §48, so the cause is open. llm_queue serves one
+request at a time (§38), where decode held. Splash 1.7.3 defaults
+`--max-concurrent-requests` to 4, and oMLX leaves it unset.
+
+### Inkling on Splash (`tp_inkling084_splash.json`, `check_inkling084_splash.json`)
+
+`external_engine: splash`, draft `incoai/Inkling-2-Mini-DFlash2`, MTP off.
+
+| prompt | Inkling Splash prefill / decode | Inkling MLX plain | `fast` (gemma-26B-A4B) on 0.8.4 |
+|---|---|---|---|
+| 1k | 3,002 / 109.0 | 2,588 / 81.3 | 3,903–4,019 / 164.5–168.5 |
+| 4k | 3,289 / 114.2 | 3,328 / 79.7 | 4,079 / 92.5 |
+| 16k | 3,106 / 105.2 | 3,173 / 72.6 | 3,550 / 101.8 |
+| 64k | 2,330 / 100.5 | 2,028 / 58.0 | 2,495 / 57.2 |
+| batch 4 at 1k, aggregate | 181.7 | 142.6 | 207.9 |
+
+The gemma rows are `tp_fast084_gemma*.json`; its first 1k and 4k rows were
+cold and were repeated. The code task at temperature 0: Inkling wrote 934 and
+1,113 tokens at 190–213 t/s (4.5–6.0 s); gemma wrote 179 at 147–153 t/s
+(1.3 s warm). Inkling's reasoning, which no control removes (§49), costs more
+wall time than its decode saves.
+
+| check | result |
+|---|---|
+| temperature 1.0, 4 runs | 4/4 distinct |
+| temperature 0, 2 runs | **not identical**; the two code runs differed in length too |
+| beside the full lineup, KV planned for 1M (default) | 34.65 GiB; evicted the lineup |
+| beside the full lineup, `max_context_window` 262,144 | loading the lineup evicted Inkling; serving Inkling evicted the 8-bit |
+| in `fast`'s slot, 262,144 | **pass**: +23.06 GiB (gemma takes 22.37), nothing evicted |
+
+Not measured on Splash: long-context retrieval and cold 262k.
+
+### Decision
+
+Still no role. `fast`: on Splash Inkling decodes faster than gemma from 4k up
+and fits its slot, but loses at 1k, prefills 10–25% slower, writes 5–6× the
+tokens per answer, and the board puts its code ~15 points under gemma's 91.0
+(§49). `coder`: speed was never the objection, and the checkpoint's code
+scores are unchanged. `long`: on MLX Inkling now ties Qwen3.6 on cold 262k
+prefill instead of trailing it 2×, so §49's argument there is gone. Qwen3.6
+still has the stronger record (equal to the 8-bit on four suite groups,
+§46–§47) and was not switched either; a tie does not make Inkling the better
+candidate. Backlog A13 stays closed. Inkling's settings are back to §49's
+(MLX, MTP on, no window cap).

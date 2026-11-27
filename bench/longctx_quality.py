@@ -541,6 +541,7 @@ def print_matrix(rows: list[dict], summary: dict) -> None:
 
 
 def main() -> int:
+    global SEED
     ap = argparse.ArgumentParser()
     ap.add_argument("--lengths", type=int, nargs="+",
                     default=[65536, 131072, 262144])
@@ -554,7 +555,12 @@ def main() -> int:
     ap.add_argument("--label", default="longctx_quality",
                     help="results/<label>.json; the previous run is evidence for "
                          "a FINDINGS claim, so overwrite it deliberately")
+    # The haystack is deterministic, so a model's SSD cache serves a rerun's
+    # "cold" request from disk. A new seed builds a haystack it has not seen.
+    ap.add_argument("--seed", type=int, default=SEED,
+                    help="haystack seed; change it to force a cold prefill")
     args = ap.parse_args()
+    SEED = args.seed
 
     o = Omlx()
     try:

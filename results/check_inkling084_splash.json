@@ -1,0 +1,90 @@
+{
+ "sampling": {
+  "temp1_distinct": 4,
+  "temp0_identical": false,
+  "temp1": [
+   "The Aurelithe River slips beneath emerald willows and glassy cataracts, carrying soft golden light from",
+   "The Whispering Amber flows through basalt canyons and silver-birch valleys, carrying the light of a sun that seems to set twice in a single day.",
+   "The Aurelith River winds through moss-draped basalt cliffs as a jade-green ribbon of misty water, carrying silver fish and the hush of an older, half-remembered age.",
+   "Aurelian Mist\u2014a winding river of pale, silver-green water that flows through basalt terraces and fades at dusk into a delta where lantern-like flowers open only in twilight."
+  ],
+  "temp0": [
+   "The Saffron Tide is a slow, amber river that threads through basalt canyons, carrying lantern-like algae and the echoes of drowned bells toward a mist-covered delta.",
+   "The Whispering Amber is a slow, emerald-tinted river that threads through basalt canyons, carrying faintly glowing silt toward a delta of floating islands."
+  ]
+ },
+ "code_decode": [
+  {
+   "wall_s": 5.961,
+   "completion_tokens": 1113,
+   "tok_per_s_overall": 186.7,
+   "finish_reason": "stop",
+   "gen_tps": 189.59,
+   "has_def": true
+  },
+  {
+   "wall_s": 4.45,
+   "completion_tokens": 934,
+   "tok_per_s_overall": 209.87,
+   "finish_reason": "stop",
+   "gen_tps": 212.86,
+   "has_def": true
+  }
+ ],
+ "coexist_262k": {
+  "loaded": [
+   "Qwen3-Embedding-0.6B-8bit",
+   "Qwen3-Reranker-0.6B-mxfp8",
+   "Qwen3.8-27B-8bit",
+   "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "pool_gib": 63.39,
+  "served_tokens": 704,
+  "after": [
+   "Inkling-2-Mini-oQ4e-mtp",
+   "Qwen3-Embedding-0.6B-8bit",
+   "Qwen3-Reranker-0.6B-mxfp8",
+   "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ]
+ },
+ "fast_slot_262k": {
+  "lineup": [
+   "Qwen3-Embedding-0.6B-8bit",
+   "Qwen3-Reranker-0.6B-mxfp8",
+   "Qwen3.8-27B-8bit"
+  ],
+  "pool_before_gib": 41.02,
+  "after_load": [
+   "Inkling-2-Mini-oQ4e-mtp",
+   "Qwen3-Embedding-0.6B-8bit",
+   "Qwen3-Reranker-0.6B-mxfp8",
+   "Qwen3.8-27B-8bit"
+  ],
+  "pool_after_load_gib": 64.08,
+  "after_serving": [
+   "Inkling-2-Mini-oQ4e-mtp",
+   "Qwen3-Embedding-0.6B-8bit",
+   "Qwen3-Reranker-0.6B-mxfp8",
+   "Qwen3.8-27B-8bit"
+  ],
+  "pool_after_serving_gib": 64.08,
+  "served_tokens": 809,
+  "coexists": true
+ },
+ "gemma_code_decode": [
+  {
+   "wall_s": 5.91,
+   "completion_tokens": 179,
+   "tok_per_s_overall": 30.29,
+   "finish_reason": "stop",
+   "gen_tps": 147.03
+  },
+  {
+   "wall_s": 1.274,
+   "completion_tokens": 179,
+   "tok_per_s_overall": 140.46,
+   "finish_reason": "stop",
+   "gen_tps": 152.96
+  }
+ ]
+}
