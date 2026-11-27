@@ -1640,6 +1640,20 @@ the full lineup), but loses to gemma at 1k, writes 5–6× the tokens per answer
 and the board puts its code ~15 points under gemma. The decision stands.
 Splash 1.7.3 now serves the 8-bit; batch decode there fell by about half, cause
 open (§50).
+### A14. The oQ4e on Splash — OPEN 2026-11-27
+
+FINDINGS §51: on Splash 1.7.3 the oQ4e decodes 1.6–2.5× and prefills 25–60%
+faster than on its shipped MLX+MTP engine, at 2 GB more memory. It serves
+opencode's `explore`, `general`, `title`, `summary` and `compaction`.
+
+What would ship it, as §44–§45 did for the 8-bit:
+1. Sampling and determinism: temperature 1.0 distinct, temperature 0 repeatable
+   (Inkling on Splash was not, §50).
+2. `profiles/oq4e.py` holds on Splash (`profiles/apply.py --verify-only`).
+3. Coexists with the 8-bit and gemma-26B-A4B and alternates without evictions
+   (README's 2.6 s, zero evictions).
+4. Accuracy at 500 on reason and code, Splash against MLX, same build.
+
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements

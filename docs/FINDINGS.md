@@ -4591,3 +4591,62 @@ still has the stronger record (equal to the 8-bit on four suite groups,
 §46–§47) and was not switched either; a tie does not make Inkling the better
 candidate. Backlog A13 stays closed. Inkling's settings are back to §49's
 (MLX, MTP on, no window cap).
+
+## 51. Splash 1.7.3 on the Qwen models: the oQ4e gains most, the 262k pool does not explain the batch drop
+
+2026-11-27, oMLX 0.8.4, Splash 1.7.3 (int8 KV, ANE prefill), the same sweep for
+every arm: 1k twice, 4k, 16k, 64k, 128 tokens, batch 2 and 4 at 1k. Every
+setting touched was restored afterwards. Not swept: Flash-Next (Splash needs
+a GGUF), Coder-Next and Coder-3B (architectures Splash does not serve).
+
+Two Splash rows are void: `tpot_ms` 0 and decode over 775,000 t/s, because
+Splash delivered all 128 tokens together with the first one. Their TTFT then
+includes the whole answer, so prefill is void too. Marked "void" below.
+`throughput.py`'s `gen_short` check does not catch this shape.
+
+### Qwen3.6-35B-A3B (`tp_splash173_q36.json`, `tp_mlx084_q36.json`)
+
+| prompt | Splash 1.6.0 (§46) prefill / decode | Splash 1.7.3 | MLX on 0.8.4 |
+|---|---|---|---|
+| 1k | 5,374 / 195.1 | 5,462–5,676 / 232.8–234.6 | 4,734 / 106.2 |
+| 4k | 6,090 / 165.5 | 6,213 / 131.7 | 2,933 / 106.1 |
+| 16k | 5,354 / 250.7 | void | 5,578 / 92.6 |
+| 64k | 3,215 / 114.5 | 3,477 / 173.8 | 3,441 / 79.0 |
+| batch 2 / 4, aggregate | 307.3 / 418.7 | 294.4 / 378.1 | 158.8 / 250.2 |
+
+About level with 1.6.0. Single-request decode moves ±20–50% by row, which at
+128 tokens of DFlash2 output is within its content noise. Splash still decodes
+1.2–2.2× MLX.
+
+### Qwen3.8-27B-oQ4e (`tp_splash173_oq4e.json`, `tp_mlx084_oq4e_mtp.json`)
+
+Never served on Splash before; draft `Qwen3.8-27B-DFlash2`, MTP off. Against
+its shipped engine, MLX with MTP, on the same build:
+
+| prompt | Splash prefill / decode | MLX + MTP prefill / decode |
+|---|---|---|
+| 1k | 916–1,092 / 111.4–112.2 | 580–650 / 15.0–34.0 |
+| 4k | 1,027 / 91.3 | 688 / 57.6 |
+| 16k | 999 / 141.3 | 776 / 57.3 |
+| 64k | 772 / 91.6 | 630 / 49.0 |
+| batch 2 / 4, aggregate | 120.6 / 128.9 | 83.2 / 118.8 |
+| peak GB | 19.5–24.5 | 17.4–22.9 |
+
+The MLX 1k rows are erratic (the first ran while Qwen3.6 was still unloading,
+peak 37.5 GB); §17's MLX figures were 59–61 t/s. Taking those, Splash decodes
+the oQ4e 1.6–2.5× faster and prefills 25–60% faster, and it decodes faster than
+the 8-bit on Splash does (56–70). Not checked on Splash: accuracy, sampling,
+profiles, coexistence with the lineup. Backlog A14.
+
+### The 8-bit with a 131k pool (`tp_splash173_8bit_131k.json`)
+
+| prompt | 262k pool (§50) | 131k pool |
+|---|---|---|
+| 1k decode | 56.6–65.9 | 66.2–73.3 |
+| 4k / 16k prefill | 1,098 / 824 | 890 / 845 |
+| batch 2 / 4, aggregate | 80.8–84.2 / 90.7–98.9 | 101.9 / 97.5 |
+
+Batch 4 is the same with either pool, so §48's 262k sizing does not explain
+§50's halving of batch decode (217.7 on Splash 1.6.0 and oMLX 0.7.4.dev1). What
+remains is Splash 1.7.3 or oMLX 0.8.4; 1.6.0 is still in the brew cellar if it
+needs separating. The 8-bit stays at 262k.
