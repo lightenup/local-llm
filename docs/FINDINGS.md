@@ -4633,7 +4633,8 @@ its shipped engine, MLX with MTP, on the same build:
 | peak GB | 19.5–24.5 | 17.4–22.9 |
 
 The MLX 1k rows are erratic (the first ran while Qwen3.6 was still unloading,
-peak 37.5 GB); §17's MLX figures were 59–61 t/s. Taking those, Splash decodes
+peak 37.5 GB); earlier MLX runs gave 59.1 and 61.5 t/s at 1k (`tp_oq4e.json`,
+`tp_a10_oq4e_mtp.json`). Taking those, Splash decodes
 the oQ4e 1.6–2.5× faster and prefills 25–60% faster, and it decodes faster than
 the 8-bit on Splash does (56–70). Not checked on Splash: accuracy, sampling,
 profiles, coexistence with the lineup. Backlog A14.
