@@ -1,0 +1,317 @@
+{
+  "timestamp": "2026-11-27T20:50:46.609011+00:00",
+  "request": {
+    "models": [
+      "Qwen3.8-27B-8bit",
+      "Qwen3.8-27B-oQ4e-mtp",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "prompt_tokens": 16384,
+    "rounds": 3,
+    "max_tokens": 128,
+    "label": "coexist_oq4e_splash173_64k"
+  },
+  "loaded_before": [
+    "Qwen3.8-27B-8bit",
+    "Qwen3.8-27B-oQ4e-mtp"
+  ],
+  "loads": [
+    {
+      "model": "Qwen3.8-27B-8bit",
+      "ok": true,
+      "s": 0.0,
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "Qwen3.8-27B-oQ4e-mtp"
+      ],
+      "pool_gib": 61.83,
+      "ceiling_gib": 87.48
+    },
+    {
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "ok": true,
+      "s": 0.0,
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "Qwen3.8-27B-oQ4e-mtp"
+      ],
+      "pool_gib": 61.83,
+      "ceiling_gib": 87.47
+    },
+    {
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "ok": true,
+      "s": 4.5,
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 44.41,
+      "ceiling_gib": 88.15
+    }
+  ],
+  "after_load": {
+    "loaded": [
+      "Qwen3.8-27B-oQ4e-mtp",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen3.8-27B-oQ4e-mtp": {
+        "estimated_gib": 16.6,
+        "actual_gib": 18.91,
+        "external_engine": null
+      },
+      "gemma-4-26B-A4B-it-oQ6e-mtp": {
+        "estimated_gib": 22.37,
+        "actual_gib": 21.42,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 44.41,
+    "ceiling_gib": 88.26,
+    "active_wired_gb": 78.56,
+    "wired_gb": 47.69
+  },
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.8-27B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": false,
+      "max_context_window": 262144,
+      "planned_context": null,
+      "memory_budget_gb": null,
+      "process_memory_gb": null
+    }
+  },
+  "calls": [
+    {
+      "ok": true,
+      "s": 29.7,
+      "prompt_tokens": 15776,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 0,
+      "model": "Qwen3.8-27B-8bit",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 62.17,
+      "ceiling_gib": 93.13,
+      "active_wired_gb": 89.89,
+      "wired_gb": 38.49,
+      "evicted": [
+        "Qwen3.8-27B-oQ4e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 26.5,
+      "prompt_tokens": 15779,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 0,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "Qwen3.8-27B-oQ4e-mtp"
+      ],
+      "pool_gib": 61.83,
+      "ceiling_gib": 87.73,
+      "active_wired_gb": 90.05,
+      "wired_gb": 58.97,
+      "evicted": [
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 9.9,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 30,
+      "finish": "stop",
+      "round": 0,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 44.41,
+      "ceiling_gib": 88.39,
+      "active_wired_gb": 81.43,
+      "wired_gb": 49.99,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 29.9,
+      "prompt_tokens": 15776,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 1,
+      "model": "Qwen3.8-27B-8bit",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 62.17,
+      "ceiling_gib": 93.24,
+      "active_wired_gb": 91.35,
+      "wired_gb": 38.49,
+      "evicted": [
+        "Qwen3.8-27B-oQ4e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 27.0,
+      "prompt_tokens": 15779,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 1,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "Qwen3.8-27B-oQ4e-mtp"
+      ],
+      "pool_gib": 61.83,
+      "ceiling_gib": 87.66,
+      "active_wired_gb": 90.13,
+      "wired_gb": 58.97,
+      "evicted": [
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 9.4,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 46,
+      "finish": "stop",
+      "round": 1,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 44.41,
+      "ceiling_gib": 87.86,
+      "active_wired_gb": 81.62,
+      "wired_gb": 50.04,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 32.0,
+      "prompt_tokens": 15776,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 2,
+      "model": "Qwen3.8-27B-8bit",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 62.17,
+      "ceiling_gib": 93.35,
+      "active_wired_gb": 91.45,
+      "wired_gb": 38.48,
+      "evicted": [
+        "Qwen3.8-27B-oQ4e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 28.0,
+      "prompt_tokens": 15779,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 2,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-8bit",
+        "Qwen3.8-27B-oQ4e-mtp"
+      ],
+      "pool_gib": 61.83,
+      "ceiling_gib": 87.65,
+      "active_wired_gb": 90.31,
+      "wired_gb": 58.96,
+      "evicted": [
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 9.8,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 33,
+      "finish": "stop",
+      "round": 2,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 44.41,
+      "ceiling_gib": 88.47,
+      "active_wired_gb": 81.21,
+      "wired_gb": 49.93,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    }
+  ],
+  "after_calls": {
+    "loaded": [
+      "Qwen3.8-27B-oQ4e-mtp",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen3.8-27B-oQ4e-mtp": {
+        "estimated_gib": 16.6,
+        "actual_gib": 19.49,
+        "external_engine": null
+      },
+      "gemma-4-26B-A4B-it-oQ6e-mtp": {
+        "estimated_gib": 22.37,
+        "actual_gib": 21.43,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 44.41,
+    "ceiling_gib": 88.5,
+    "active_wired_gb": 81.21,
+    "wired_gb": 49.93
+  },
+  "summary": {
+    "calls": 9,
+    "served": 9,
+    "calls_with_eviction": 9,
+    "peak_pool_gib": 62.17,
+    "peak_active_wired_gb": 91.45,
+    "coexists": false
+  },
+  "loaded_after_restore": [
+    "Qwen3.8-27B-8bit",
+    "Qwen3.8-27B-oQ4e-mtp"
+  ]
+}

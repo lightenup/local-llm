@@ -4726,3 +4726,26 @@ started Splash at its native 262,144 and budgeted 28.13 GiB for the oQ4e
 (process 19.24 GiB). The 8-bit at 262k takes 39.79 GiB; the two make 67.92
 GiB, and gemma's 22.37 puts the sum past the ~89 GiB ceiling, so each call
 evicted the model two calls back.
+
+### A context cap does not make it fit (`coexist_oq4e_splash173_{131k,64k}.json`)
+
+Same test, the oQ4e's base `max_context_window` capped, 21:46–21:54 CET:
+
+| oQ4e cap | Splash budget | three-model total | calls with eviction |
+|---|---|---|---|
+| none (262,144) | 28.13 GiB | ~90 GB | 9/9 |
+| 131,072 | 24.06 GiB | ~86 GB | 9/9 |
+| 65,536 | 22.03 GiB | 84.20 GB | 9/9 |
+
+The binding limit is not the admission ceiling (~88–93 GiB) but the admission
+soft target, which `engine_pool` evicts idle models down to before a load:
+`ceiling × 0.90` under the `balanced` guard tier, 78.7–83.9 GB in the server
+log. Each 65k of context costs the oQ4e about 2 GiB, so even zero context
+leaves the three models near 82 GB. The `aggressive` tier (0.95, about 83.6 GB)
+would still not hold 84.20, and §26 put that tier last.
+
+The oQ4e therefore cannot move to Splash beside the 8-bit and gemma-26B-A4B on
+this machine. Most of Splash's budget is fixed (weights, draft, runtime
+reserve: 22.03 GiB at 64k against MLX's 16.6 GiB estimate), not KV. The oQ4e
+stays on MLX with MTP. The cap was removed and the lineup restored; quick
+doctor 24/24.

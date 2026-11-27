@@ -1648,7 +1648,7 @@ the full lineup), but loses to gemma at 1k, writes 5–6× the tokens per answer
 and the board puts its code ~15 points under gemma. The decision stands.
 Splash 1.7.3 now serves the 8-bit; batch decode there fell by about half, cause
 open (§50).
-### A14. The oQ4e on Splash — OPEN 2026-11-27, blocked on memory
+### A14. The oQ4e on Splash — CLOSED 2026-11-27, not taken (memory)
 
 FINDINGS §51: on Splash 1.7.3 the oQ4e decodes 1.6–2.5× and prefills 25–60%
 faster than on its shipped MLX+MTP engine, at 2 GB more memory. It serves
@@ -1669,6 +1669,12 @@ and budgets 28.13 GiB, which with the 8-bit (39.79) and gemma (22.37) passes
 the ~89 GiB ceiling, and every call evicted a model. Next: a base
 `max_context_window` of 131,072 for the oQ4e (its `oq-code` and `oq-agent`
 routes already cap there; `oq-long` would lose 262k) and rerun coexistence.
+
+Tried the same night (FINDINGS §52): 131,072 and 65,536 both evict on 9 of 9
+calls. oMLX evicts to its soft target (0.90 of the ceiling, ~79–84 GB), and the
+three models need 84.20 GB at 64k and about 82 at zero context.
+**Decision: the oQ4e stays on MLX with MTP.** Reopen if the lineup loses a
+model, or a Splash release cuts the draft or runtime reserve by ~5 GB.
 
 ## D. Evaluation
 
