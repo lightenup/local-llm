@@ -370,9 +370,11 @@ class PlantUmlVerifier:
             return False
 
     def __init__(self):
+        # Headless: on macOS each JVM otherwise gets a Dock icon and takes focus.
         self._cmd = CommandVerifier(
             name="plantuml",
-            command=f'java -DPLANTUML_LIMIT_SIZE=16384 -jar {PLANTUML_JAR} '
+            command=f'java -Djava.awt.headless=true -Dapple.awt.UIElement=true '
+                    f'-DPLANTUML_LIMIT_SIZE=16384 -jar {PLANTUML_JAR} '
                     f'-failfast2 -checkonly {{file}}',
             extract_mode="code", suffix=".puml", timeout_s=90)
 
