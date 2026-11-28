@@ -1,0 +1,22 @@
+id      = "closed_quant4_rtn"
+title   = "Stock 4-bit Qwen3.8-27B: no better than oQ4e, worse than the 8-bit"
+status  = "dead-end"
+models  = ["Qwen3.8-27B-4bit"]
+section = 19
+section_title = "The lineup: 8-bit for quality, oQ4e for speed"
+rationale = "The round-to-nearest 4-bit build was one arm of the three-way quantisation comparison (backlog A2b). It matches oQ4e (reasoning p = 0.582, code p = 0.096), and both lose to the shipped 8-bit. oQ4e took the speed slot, and the quantisation lane closed barring a DWQ checkpoint. §13, §19."
+updated = 2026-11-28
+
+[[metrics]]
+name      = "livecodebench accuracy"
+unit      = "score"
+direction = "higher"
+headline  = true
+tooltip_what     = "LiveCodeBench accuracy, 500 problems, pre-0.7.1 harness."
+tooltip_how      = "bench/accuracy.py code, deterministic, thinking off; baseline is the 8-bit on the same harness."
+tooltip_evidence = "57.4 against the 8-bit's 59.4; the 8-bit is better than oQ4e on code at p = 0.00119; see §19."
+source_file = "acc_quant4_code.json"
+source_path  = "results[?benchmark=livecodebench].accuracy"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "acc_plain_code.json"
+baseline_source_path = "results[?benchmark=livecodebench].accuracy"
