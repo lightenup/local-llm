@@ -1600,6 +1600,16 @@ When picked up:
 The dashboard's Candidates view shows the gap: no MMLU, HellaSwag or safety
 chips on those rows.
 
+Still open after the `fast` audit (FINDINGS §54, 2026-11-28). The owner chose
+not to re-measure then. What a pickup would run, gemma-26B-A4B on oMLX 0.8.4,
+deterministic, thinking off, 500 per suite (uploads to omlx.ai, §11):
+1. code and reason, paired against `acc_g4moe_*` (0.7.1rc1) and
+   `acc_mlx084_oq4e_*`: does its lead hold on the current build (~2.5 h);
+2. general and safety, the steps above (~3 h);
+3. taskbench `g4m-agent` against `oq-agent`, 5 repeats, no upload (~1 h):
+   does the return-type weakness persist.
+mathqa was never run for gemma; run it only with D5's budget caveat in mind.
+
 ### A12. Qwen3.6-35B-A3B for the 8-bit's roles — CLOSED 2026-11-27, not taken
 
 FINDINGS §46: Qwen's own 35B-A3B matches the 8-bit on code, reason, general

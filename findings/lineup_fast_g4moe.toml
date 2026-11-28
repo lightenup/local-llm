@@ -5,7 +5,7 @@ tier    = "fast"
 models  = ["gemma-4-26B-A4B-it-oQ6e-mtp"]
 section = 41
 section_title = "The gemma round, part 2: gemma-26B-A4B takes `fast`, not `coder`"
-updated = 2026-11-06
+updated = 2026-11-28
 
 [[metrics]]
 name      = "decode @ 16k prompt"
@@ -34,9 +34,9 @@ name      = "livecodebench accuracy"
 unit      = "score"
 direction = "higher"
 headline  = false
-tooltip_what     = "LiveCodeBench competitive-programming accuracy, 500 samples, current oMLX harness."
+tooltip_what     = "LiveCodeBench competitive-programming accuracy, 500 samples, current oMLX harness prompts, measured on oMLX 0.7.1rc1."
 tooltip_how      = "bench/accuracy.py code, batch 8, thinking off, deterministic sampling."
-tooltip_evidence = "91.0 against oQ4e's 81.4 on the same harness, flips 61/13, p < 0.00001; see §41."
+tooltip_evidence = "91.0 against oQ4e's 81.4 on the same harness, flips 61/13, p < 0.00001; not re-measured on 0.8.4 (oQ4e moved 81.4 to 81.0 there); see §41, §54."
 source_file = "acc_g4moe_code.json"
 source_path  = "results[?benchmark=livecodebench].accuracy"
 
@@ -47,6 +47,6 @@ direction = "higher"
 headline  = false
 tooltip_what     = "Longest context with every needle retrieved."
 tooltip_how      = "bench/longctx_quality.py, five depths plus one multi-hop question, 65k and 131k."
-tooltip_evidence = "5/5 at 131k; the multi-hop question missed there; the slot is capped at 131,072; see §41."
+tooltip_evidence = "5/5 at 131k; the multi-hop question missed there; the slot is capped at 131,072, which its profiles only served from 2026-11-28 (65,536 before); see §41, §54."
 source_file = "a10_g4moe_longctx.json"
 source_path  = "summary.by_length.131072.verified_prompt_tokens"
