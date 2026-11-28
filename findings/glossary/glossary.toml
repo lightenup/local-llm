@@ -58,3 +58,13 @@ section = 41
 term = "16K cap"
 definition = "oMLX's livecodebench allows at most 16,384 answer tokens. A model that thinks longer is cut off and the answer counts as wrong, so a capped score understates such a model."
 section = 42
+
+[[term]]
+term = "Splash"
+definition = "An external inference engine for Apple silicon that oMLX can start for a model instead of MLX. It serves a few model families only, with a fixed KV pool sized to the planned context. The 8-bit runs on it."
+section = 48
+
+[[term]]
+term = "DFlash2"
+definition = "Splash's speculative decoding: a small draft model proposes a block of tokens and the main model verifies them in one pass. Each model family needs its own draft."
+section = 44
