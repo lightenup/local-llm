@@ -4833,3 +4833,25 @@ Wall is all completion tokens over the whole run, prefill included.
 withdrawn. The 8-bit stays on Splash 1.7.3. `throughput.py` batch rows from
 before oMLX 0.8.4 overstate aggregate decode whenever the requests did not
 prefill together, which on Splash is always.
+
+### The 8-bit's correctness checks on 1.7.3
+
+Run 2026-11-28, after the upgrade, because §44's checks and §48's 262k
+retrieval were on 1.6.0:
+
+| check | 1.6.0 (§44, §48) | 1.7.3 |
+|---|---|---|
+| profile sampling; client `temperature: 0` ignored (`check_splash173_8bit_profiles.json`) | 4/4 distinct | 4/4 distinct |
+| thinking only on `reason`; budget 8192 | yes; max 8192 | yes; max 8192 |
+| 262k through `qwen-long`, new seed (`longctx_splash173_8bit_262k.json`) | 5/5, 765 s cold | 5/5 and multi-hop, 693 s cold |
+| temperature 0 repeats, forced sampling off (`check_8bit_splash173_greedy.json`) | not run | **no**: 2 of 3 identical |
+
+The base model forces sampling at 0.6, so a client's temperature 0 is ignored
+by design; the greedy check switched that off for its three calls only. Splash's
+help says greedy output repeats only with `--verify-rows all`; the default
+`auto` picks each cycle's verified rows by expected acceptance. The same was seen
+for Inkling (§50), while the oQ4e repeated 3/3 (§52). Not established: whether
+1.6.0 repeated, since §44 did not run this check. Served traffic samples anyway.
+The accuracy suites run deterministic, and 1.7.3 matched 1.6.0 on them
+(p = 0.27 and 1.00), so the variation is small next to suite noise (assumed
+from that match, not measured).
