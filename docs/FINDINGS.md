@@ -4551,6 +4551,9 @@ figure exists from after §48, so the cause is open. llm_queue serves one
 request at a time (§38), where decode held. Splash 1.7.3 defaults
 `--max-concurrent-requests` to 4, and oMLX leaves it unset.
 
+**Correction (2026-11-28, §53):** there was no halving. oMLX 0.8.4 changed its batch
+formula; Splash 1.6.0 under 0.8.4 gives the same batch-4 figure (93.9).
+
 ### Inkling on Splash (`tp_inkling084_splash.json`, `check_inkling084_splash.json`)
 
 `external_engine: splash`, draft `incoai/Inkling-2-Mini-DFlash2`, MTP off.
@@ -4651,6 +4654,9 @@ Batch 4 is the same with either pool, so §48's 262k sizing does not explain
 §50's halving of batch decode (217.7 on Splash 1.6.0 and oMLX 0.7.4.dev1). What
 remains is Splash 1.7.3 or oMLX 0.8.4; 1.6.0 is still in the brew cellar if it
 needs separating. The 8-bit stays at 262k.
+
+**Correction (2026-11-28, §53):** separated. It is oMLX 0.8.4's corrected batch formula,
+not Splash 1.7.3 or the pool.
 
 ## 52. Splash 1.7.3 round: Qwen3.6 ties the 8-bit on accuracy and loses on agent tasks; the oQ4e's accuracy holds on Splash, its memory does not fit
 
@@ -4762,3 +4768,90 @@ routes `:q36-code` and `:q36-agent`, moves its base engine to Splash
 engine its §52 accuracy and taskbench were measured on. Its 4 profiles verify;
 quick doctor 24/24. Flash-Next and Flint need GGUF; Inkling stays on MLX
 because Splash did not repeat at temperature 0 (§50).
+
+## 53. The 8-bit's batch decode did not halve: oMLX 0.8.4 corrected its batch formula
+
+§50 and §51 reported the 8-bit's batch-4 decode at 1k falling from 217.7 t/s
+(Splash 1.6.0, oMLX 0.7.4.dev1) to 90.7–98.9 (Splash 1.7.3, oMLX 0.8.4), with the
+cause open. The cause is the instrument. 2026-11-28, oMLX 0.8.4.
+
+### oMLX changed what `tg_tps` counts
+
+`omlx/admin/benchmark.py::_run_batch_test` in 0.8.4 counts only the tokens
+produced after the last request's first token, over that window. Its comment
+says the earlier formula also counted tokens that early requests produced
+while later ones were still queued or in prefill, which "made a batch wider
+than the concurrency cap report about batch_size / cap times its real
+throughput". The stored 1.6.0 row fits that shape: each stream reported
+54.4 t/s, the same as a single request (55.9), and the batch took 8.39 s
+wall, against 8.28–10.38 s on 1.7.3. A real halving of decode would have
+roughly doubled the wall time.
+
+### Splash 1.6.0 under oMLX 0.8.4 (`tp_splash160_8bit_omlx084_batch.json`)
+
+oMLX's `splash_path` was pointed at the 1.6.0 cellar through a wrapper: the
+cellar's own `bin/splash` runs `/opt/homebrew/opt/splash`, which is 1.7.3, and
+oMLX then reports 1.7.3 serving. The run was repeated after that was found.
+Same KV pool (262k), same draft, admin benchmark, 1k prompt, 128 tokens:
+
+| | single decode | batch 2 aggregate | batch 4 aggregate | batch 4 wall |
+|---|---|---|---|---|
+| Splash 1.6.0, oMLX 0.7.4.dev1 (§44) | 55.9 | 108.1 | 217.7 | 8.39 s |
+| Splash 1.6.0, oMLX 0.8.4 | 64.6 | 87.5 | 93.9 | 9.41 s |
+| Splash 1.7.3, oMLX 0.8.4 (§50, §51, rerun) | 56.6–80.5 | 80.8–101.9 | 90.7–114.0 | 8.28–10.38 s |
+
+On the same oMLX build the two Splash versions agree; only the oMLX version
+moves the batch figure.
+
+### Decode measured from each stream (`bench/batch_probe.py`)
+
+The admin figure depends on the formula, so `batch_probe.py` sends N streaming
+requests straight to oMLX (not through llm_queue) with unique ~1k-token
+prompts and 512 tokens each, timestamps every chunk, and reports the decode
+rate while all N streams are generating. Two repeats each
+(`batchprobe_splash173_8bit.json`, `batchprobe_splash160_8bit_omlx084.json`):
+
+| width | 1.6.0 while all decode | 1.7.3 while all decode | 1.6.0 wall | 1.7.3 wall | last first token, 1.6.0 / 1.7.3 |
+|---|---|---|---|---|---|
+| 1 | 78.8, 82.9 | 102.6, 98.8 | 58.4, 56.7 | 73.3, 71.9 | 2.3–2.9 / 1.9–2.0 s |
+| 2 | 155.6, 149.4 | 172.6, 174.7 | 81.0, 74.5 | 90.5, 90.2 | 6.4 / 5.2–5.6 s |
+| 4 | 263.4, 290.8 | 277.8, 285.2 | 91.9, 84.2 | 101.0, 101.7 | 15.4–16.1 / 13.8–13.9 s |
+
+Wall is all completion tokens over the whole run, prefill included.
+
+- Both versions batch decode: four streams decode at 2.6–2.9× one stream.
+- Prefill does not overlap. The first tokens arrive about 2.8 s apart, one
+  request after another, so at width 4 the streams all decode together for only
+  2–3.5 s of a 15–19 s run. That is why wall throughput rises only 1.4–1.6× from
+  width 1 to 4, as the concurrency dead end (§8) found on MLX.
+- 1.7.3 is the faster release: about 20% on single-stream decode at 512 tokens
+  and 10–20% on wall throughput at every width. The homelab llm-router was live
+  during both runs; llm_queue was idle when they started (assumed for the rest
+  of each run, as it was not sampled).
+
+**Corrections:** §50's "batch decode about half" and §51's open cause are
+withdrawn. The 8-bit stays on Splash 1.7.3. `throughput.py` batch rows from
+before oMLX 0.8.4 overstate aggregate decode whenever the requests did not
+prefill together, which on Splash is always.
+
+### The 8-bit's correctness checks on 1.7.3
+
+Run 2026-11-28, after the upgrade, because §44's checks and §48's 262k
+retrieval were on 1.6.0:
+
+| check | 1.6.0 (§44, §48) | 1.7.3 |
+|---|---|---|
+| profile sampling; client `temperature: 0` ignored (`check_splash173_8bit_profiles.json`) | 4/4 distinct | 4/4 distinct |
+| thinking only on `reason`; budget 8192 | yes; max 8192 | yes; max 8192 |
+| 262k through `qwen-long`, new seed (`longctx_splash173_8bit_262k.json`) | 5/5, 765 s cold | 5/5 and multi-hop, 693 s cold |
+| temperature 0 repeats, forced sampling off (`check_8bit_splash173_greedy.json`) | not run | **no**: 2 of 3 identical |
+
+The base model forces sampling at 0.6, so a client's temperature 0 is ignored
+by design; the greedy check switched that off for its three calls only. Splash's
+help says greedy output repeats only with `--verify-rows all`; the default
+`auto` picks each cycle's verified rows by expected acceptance. The same was seen
+for Inkling (§50), while the oQ4e repeated 3/3 (§52). Not established: whether
+1.6.0 repeated, since §44 did not run this check. Served traffic samples anyway.
+The accuracy suites run deterministic, and 1.7.3 matched 1.6.0 on them
+(p = 0.27 and 1.00), so the variation is small next to suite noise (assumed
+from that match, not measured).

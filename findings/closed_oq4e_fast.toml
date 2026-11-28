@@ -4,8 +4,8 @@ status  = "retired"
 models  = ["Qwen3.8-27B-oQ4e"]
 section = 41
 section_title = "The gemma round, part 2: gemma-26B-A4B takes `fast`, not `coder`"
-rationale = "Shipped the fast tier from §19 until 2026-10-20. Paired against gemma-4-26B-A4B it loses code 81.5 vs 88.2 (flips 28/91, p < 0.00001) and reasoning 76.9 vs 83.2 (p < 0.00001), at a quarter of the prefill speed and 27 against 98 t/s with 8 requests in flight. It still wins taskbench, 100% against 87%, so it stays configured as the fallback for opencode's general agent if the MoE's loose return types show up there."
-updated = 2026-11-06
+rationale = "Shipped the fast tier from §19 until 2026-10-20. Paired against gemma-4-26B-A4B it loses code 81.5 vs 88.2 (flips 28/91, p < 0.00001) and reasoning 76.9 vs 83.2 (p < 0.00001), at a quarter of the prefill speed and 27 against 98 t/s with 8 requests in flight. It still serves opencode directly through oq-agent, for the explore, general, title, summary and compaction agents, on MLX with MTP. Splash 1.7.3 would decode it 1.6-2.5x faster at the same accuracy (reason p = 0.72, code p = 0.050), but beside the 8-bit and gemma-26B-A4B every call evicts a model, even at a 64k cap, so it stays on MLX. §41, §51, §52, backlog A14."
+updated = 2026-11-27
 
 [[metrics]]
 name      = "decode @ 16k prompt"

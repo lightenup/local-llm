@@ -1,11 +1,11 @@
 id      = "trial_qwen36_35b"
-title   = "Qwen3.6-35B-A3B matches the 8-bit at 5x its decode"
-status  = "on-trial"
+title   = "Qwen3.6-35B-A3B matches the 8-bit on accuracy, not on agent tasks"
+status  = "dead-end"
 models  = ["Qwen3.6-35B-A3B-MLX-8bit"]
-section = 47
-section_title = "Qwen3.6-35B-A3B in the 8-bit's roles: fits, profiles hold, tool use perfect, diagrams weaker"
-updated = 2026-11-11
-rationale = "Equal to the 8-bit on all four suite groups (code p = 0.64, reason 1.0, general 0.85, safety 0.42) and on taskbench (q36-code 201/220, q36-agent 206/220 against coder's 209/220, p = 0.18 and 0.68). It passes the gate in the 8-bit's slot on MLX and Splash, its profiles hold, and it retrieves to 262k. It differs in kind: every tool call and chain passes, PlantUML is weaker. It loses fast's slot to gemma-26B-A4B on code and reason (p < 0.001). Profiles q36-code and q36-agent are LiteLLM trial routes behind no alias; still open are a supervised opencode session and the diagram question. §46-§47, backlog A12."
+section = 52
+section_title = "Splash 1.7.3 round: Qwen3.6 ties the 8-bit on accuracy and loses on agent tasks; the oQ4e's accuracy holds on Splash, its memory does not fit"
+updated = 2026-11-27
+rationale = "Not taken for the 8-bit's roles. On Splash 1.7.3 it ties the 8-bit on reason (p = 0.80) and code (p = 0.71), as on every suite group in §46, retrieves 15/15 cold to 262k, and decodes 2-3.5x faster. Against the qwen-agent control it loses taskbench agent work, 207 and 198 of 220 against 218 (p = 0.003, < 0.001), failing the same PlantUML tasks in both runs; code tasks 209 against 214 (p = 0.27). Its trial routes q36-code and q36-agent stay in LiteLLM, served on Splash. §46, §47, §52, backlog A12."
 
 [[metrics]]
 name      = "decode @ 16k prompt"

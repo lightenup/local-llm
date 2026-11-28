@@ -1646,8 +1646,8 @@ That ties Qwen3.6 for `long` without beating it. On Splash 1.7.3 it decodes
 100–114 t/s flat to 64k and fits `fast`'s slot at a 262k window (not beside
 the full lineup), but loses to gemma at 1k, writes 5–6× the tokens per answer,
 and the board puts its code ~15 points under gemma. The decision stands.
-Splash 1.7.3 now serves the 8-bit; batch decode there fell by about half, cause
-open (§50).
+Splash 1.7.3 now serves the 8-bit; batch decode there appeared to fall by
+about half (§50); §53 traced that to oMLX 0.8.4's corrected batch formula.
 ### A14. The oQ4e on Splash — CLOSED 2026-11-27, not taken (memory)
 
 FINDINGS §51: on Splash 1.7.3 the oQ4e decodes 1.6–2.5× and prefills 25–60%

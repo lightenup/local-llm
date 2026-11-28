@@ -1,0 +1,33 @@
+id      = "closed_inkling2mini"
+title   = "Inkling-2-Mini fits and retrieves to 262k, and takes no role"
+status  = "dead-end"
+models  = ["Inkling-2-Mini-oQ4e-mtp"]
+section = 50
+section_title = "Inkling-2-Mini on oMLX 0.8.4 and Splash 1.7.3: faster on both engines, still no role"
+rationale = "Passes the gate beside the lineup (+17.16 GiB) and in fast's slot, and retrieves 5/5 at 262k. On oMLX 0.8.4 it runs about 1.5x faster than on 0.7.x and MTP no longer costs prefill; cold 262k takes 212.7 s, a tie with Qwen3.6. It still loses fast to gemma-26B-A4B at 1k, writes 5-6x the tokens per answer, and the community livecodebench runs (71-78 at n=100) sit below the 8-bit's 82.8. On Splash 1.7.3 it decodes 100-114 t/s, but does not repeat at temperature 0 and does not fit beside the full lineup. Reopen only for context past 262k. §49, §50, backlog A13."
+updated = 2026-11-27
+
+[[metrics]]
+name      = "decode @ 16k prompt"
+unit      = "tok/s"
+direction = "higher"
+headline  = true
+tooltip_what     = "Sustained decode throughput at a 16,384-token prompt, single stream, on MLX without MTP."
+tooltip_how      = "bench/throughput.py, code_python context, 128-token generations, oMLX 0.8.4; baseline is fast (gemma-26B-A4B) on the same build."
+tooltip_evidence = "72.6 against gemma's 101.8 at 16k, 81.3 against 92.4 at 1k; on Splash 1.7.3 it reaches 105.2; see §50."
+source_file = "tp_inkling084_plain.json"
+source_path  = "summary[?pp=16384].decode_tps"
+baseline_label = "gemma-4-26B-A4B (fast)"
+baseline_source_file = "tp_fast084_gemma.json"
+baseline_source_path = "summary[?pp=16384].decode_tps"
+
+[[metrics]]
+name      = "context verified"
+unit      = "tokens"
+direction = "higher"
+headline  = false
+tooltip_what     = "Longest context with every needle retrieved, on MLX, cold."
+tooltip_how      = "bench/longctx_quality.py, five depths, a new haystack seed so the SSD cache cannot answer the first request."
+tooltip_evidence = "5/5 at 262k, first request 212.7 s; Qwen3.6 214 s on the same build; see §50."
+source_file = "longctx_inkling084_262k_cold.json"
+source_path  = "summary.by_length.262144.verified_prompt_tokens"

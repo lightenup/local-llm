@@ -1,6 +1,6 @@
-"""Trial profiles for `Qwen3.6-35B-A3B-MLX-8bit`, a candidate for the 8-bit's roles.
+"""Trial profiles for `Qwen3.6-35B-A3B-MLX-8bit`, measured for the 8-bit's roles.
 
-Backlog A12, 2026-11-11. FINDINGS §46: on the bare id with thinking off this
+Backlog A12, 2026-11-11; closed 2026-11-27, not taken (FINDINGS §52). FINDINGS §46: on the bare id with thinking off this
 checkpoint matches the 8-bit on code, reason, general and safety and decodes
 5-6x faster on MLX. These profiles exist so the roles can be measured the way
 clients use them (taskbench, agent sessions). Not wired to any alias.
