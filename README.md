@@ -25,6 +25,11 @@ DFlash2 speculative decoding, FINDINGS §44–§45, §48): **~56–83 tok/s** de
 code prompts against ~16–17 in-process on MLX, at the same accuracy. MTP was the
 shipped speed-up until §39 found its decode path ignored the sampler.
 
+Splash 1.7.3 (brew `incoai/tap/splash`) has served it since 2026-11-27, on oMLX
+0.8.4: accuracy unchanged, 262k retrieval in 693 s cold, single-stream decode
+about 20% above 1.6.0 on the same oMLX build (§52–§53). Greedy output does not
+repeat on Splash's default `--verify-rows auto`; served traffic samples.
+
 Splash needs more than installing it: the drafter
 `incoai/Qwen3.8-27B-DFlash2` downloaded and registered (restart oMLX), and the
 base model set to `external_engine: splash`, that drafter named explicitly and
@@ -36,7 +41,7 @@ and checks Splash is serving; `apply plain` rolls back to in-process MLX.
 
 | | baseline | shipped |
 |---|---|---|
-| decode @ 16k prompt | 16.1 t/s (MLX, `plain`) | **83.4 t/s** (Splash, 5.2×) |
+| decode @ 16k prompt | 16.1 t/s (MLX, `plain`) | **83.4 t/s** (Splash 1.6.0, 5.2×) |
 | max usable context | 32,768 (config cap) | **262,144** (verified) |
 | `top_k` | 0 (disabled — a defect) | 20 (per checkpoint) |
 

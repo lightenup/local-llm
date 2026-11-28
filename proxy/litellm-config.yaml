@@ -187,9 +187,9 @@ model_list:
       max_input_tokens: 131072
       notes: "behind the fast alias"
 
-  # ---- Qwen3.6-35B-A3B-MLX-8bit, trial for the 8-bit's roles ------------
-  # Backlog A12, FINDINGS §46. Not behind any alias; here so taskbench and a
-  # supervised session can reach the profiles through the same path.
+  # ---- Qwen3.6-35B-A3B-MLX-8bit, closed for the 8-bit's roles ----------
+  # Backlog A12 closed 2026-11-27, not taken (FINDINGS §46, §52). Not behind
+  # any alias; kept so taskbench can reach the profiles through the same path.
 
   - model_name: Qwen3.6-35B-A3B-MLX-8bit:q36-code
     litellm_params:
