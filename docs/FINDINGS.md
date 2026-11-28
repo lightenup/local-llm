@@ -4855,3 +4855,61 @@ for Inkling (§50), while the oQ4e repeated 3/3 (§52). Not established: whether
 The accuracy suites run deterministic, and 1.7.3 matched 1.6.0 on them
 (p = 0.27 and 1.00), so the variation is small next to suite noise (assumed
 from that match, not measured).
+
+## 54. `fast` audited: gemma-26B-A4B's win holds, its profiles served half the decided context
+
+2026-11-28, oMLX 0.8.4. The owner asked whether an older model holding `fast`
+was measured right. A read-only review of §40–§53 and the result files, then
+three checks on the live engine.
+
+### The evidence for the slot is sound
+
+- **Same prompts.** Every comparison of gemma's livecodebench 91.0 (§41, §42,
+  §46, §50, the dashboard card) is against runs whose stored prompts match it
+  on all 500 questions: the 0.7.1rc1-or-later harness (§41). The prompts have
+  not changed through 0.8.4.
+- **Paired and thinking off.** Its wins over oQ4e (§41), Qwen3.6 (§46) and
+  Flint (§42) are per-question McNemar on the same questions. Flint ran with
+  thinking on, which it cannot switch off.
+- **The known pitfalls count against it.** 20 livecodebench answers hit the
+  16K cap, 16 of them looping, all scored wrong; mbpp lost 13 at its 2,048
+  budget, gsm8k 8. Nothing was scored in its favour.
+- **Where the slot was not won on everything.** Taskbench favoured oQ4e,
+  191/220 against 219/220 (p = 0.00004, §41): gemma loosens return-type
+  contracts. The decision weighed public suites and speed above that, and
+  says so (`profiles/gemma4moe.py`).
+
+### Defect: the profiles capped `fast` at 65,536, LiteLLM at 131,072
+
+§41 decided 131,072, and its commit message and the profile docstring say so,
+but `profiles/gemma4moe.py` stored `VERIFIED_CONTEXT = 65536` from 2026-10-20.
+LiteLLM's `fast` admits 131,072 (`max_input_tokens`), so every prompt between
+the two passed the proxy and was refused by oMLX: HTTP 400 "Prompt is too long:
+… > 65536 maximum context length". Fixed to 131,072 and applied; an
+84,414-token prompt to `g4m-agent` now answers (37 s cold). How many real
+requests hit this is not known. `tests/test_context_caps.py` now fails if any
+LiteLLM route admits more than its profile serves; it fails on the old value.
+
+### MTP on the `fast` profiles (`check_g4moe_mtp_084.json`)
+
+| check | result |
+|---|---|
+| `g4m-agent` and `g4m-code` sample at the profile temperature | 4/4 distinct each |
+| temperature 0, MTP on, same prompt twice | 4 of 5 identical |
+| temperature 0, MTP on against off | 3 of 5 identical |
+
+The differences are late rewordings, after 285–487 characters, and the MTP-off
+answer equals the second MTP-on answer in the one prompt that did not repeat.
+So this is run-to-run numerical variation at near-ties, not MTP changing what
+the model writes (assumed from these 5 prompts; §49's Inkling check used the
+same method). The doctor's sampling check (§39) did not cover `g4m-agent`; it
+does now.
+
+### Not re-measured on 0.8.4
+
+gemma's accuracy and taskbench exist only from 0.7.1rc1 (`acc_g4moe_*`,
+`task_a10d3_g4moe_*`). Its throughput on 0.8.4 is higher than on rc1 (101.8
+against 92.0 t/s at 16k, §50). oQ4e re-measured on 0.8.4 moved 81.4 → 81.0 on
+livecodebench, which suggests little drift between builds; for gemma that is
+assumed. mathqa was never run for it, and general and safety suites were never
+run for `fast` at all (backlog A11).

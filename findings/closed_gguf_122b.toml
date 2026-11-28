@@ -1,0 +1,19 @@
+id      = "closed_gguf_122b"
+title   = "Qwen3.5-122B-A10B at 4-5 bits loses code to the dense 27B"
+status  = "dead-end"
+models  = ["Qwen3.5-122B-A10B-Q4_K_M", "Qwen3.5-122B-A10B-Q5_K_S"]
+section = 22
+section_title = "Parameter count is not the lever on 128 GB — the GGUF probe, closed"
+rationale = "The GGUF probe for the larger-model question (backlog A4, B5), served by llama.cpp on the same 150 livecodebench questions the shipped 8-bit answered. Q5_K_S scores 56.7% and Q4_K_M 55.3% against the 8-bit's 63.3% (p = 0.087 and 0.043), and Q5 over Q4 buys nothing (p = 0.790), so quantisation does not explain the gap. With Coder-Next (§13) it makes three measurements that agree: parameter count is not the lever on this machine. The GGUF lane closed and llama.cpp was uninstalled. §22."
+updated = 2026-11-28
+
+[[metrics]]
+name      = "livecodebench accuracy"
+unit      = "score"
+direction = "higher"
+headline  = true
+tooltip_what     = "LiveCodeBench accuracy on the 150 questions the shipped 8-bit answered, Q5_K_S build, pre-0.7.1 harness."
+tooltip_how      = "bench/gguf_probe.py: the same questions replayed through llama.cpp and graded by the same extract-and-execute path."
+tooltip_evidence = "56.7% against the 8-bit's 63.3% (p = 0.087); Q4_K_M 55.3% (p = 0.043); see §22."
+source_file = "acc_gguf_q5ks.json"
+source_path  = "results[?benchmark=livecodebench].accuracy"

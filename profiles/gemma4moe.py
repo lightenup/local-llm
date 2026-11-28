@@ -1,4 +1,4 @@
-"""Trial profiles for `gemma-4-26B-A4B-it-oQ6e-mtp`, a fast-slot challenger.
+"""Profiles for `gemma-4-26B-A4B-it-oQ6e-mtp`, the `fast` role since 2026-10-20 (§41).
 
 Backlog A10 step 2, 2026-10-19. The question is whether this checkpoint can
 take the fast slot from `Qwen3.8-27B-oQ4e-mtp` (oq4e.py): the slot behind the
@@ -35,7 +35,8 @@ hpy-intervals where oQ4e, the 8-bit and gemma-31B pass. That is why it holds
 
 from __future__ import annotations
 
-VERIFIED_CONTEXT = 65536
+# §41 decided 131,072; this stored 65,536 until 2026-11-28 (FINDINGS §54).
+VERIFIED_CONTEXT = 131072
 CHECKPOINT_CONTEXT = 262144
 
 VENDOR_TOP_K = 64

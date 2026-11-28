@@ -1,0 +1,22 @@
+id      = "closed_flint"
+title   = "Flint loses code to every lineup model and cannot switch off thinking"
+status  = "dead-end"
+models  = ["flint-mixed-3-4bit", "flint-oQ8e"]
+section = 42
+section_title = "Flint: both builds pass the gate; thinking cannot be switched off; neither beats the lineup at code"
+rationale = "Both builds pass the gate (flint-mixed beside the lineup, flint-oQ8e in the 8-bit's slot) and score the same on livecodebench 500 (72.4 vs 73.0, p = 0.78). Both lose to every lineup model by 8-19 points, all at p below 1e-4: fast 91.0, gemma-31B 90.8, oQ4e 81.4, the 8-bit 81.3 on the stdin problems. The model decides per turn whether to reason, with no switch and no budget, so it cannot match the thinking-off coder and long profiles, and 91% of its wrong answers hit the 16K answer cap any client below 32K would also meet. Not run: a 32K livecodebench (about 6 h per build), general, safety and taskbench. Reopen only if a build with a thinking switch appears. §42."
+updated = 2026-11-28
+
+[[metrics]]
+name      = "livecodebench accuracy"
+unit      = "score"
+direction = "higher"
+headline  = true
+tooltip_what     = "LiveCodeBench accuracy, 500 problems, current oMLX harness, flint-mixed-3-4bit."
+tooltip_how      = "bench/accuracy.py code via bench/flint_lcb.sh, thinking on (it cannot be switched off), model sampling, batch 8, 16K answer cap; baseline is fast on the same harness."
+tooltip_evidence = "72.4 against fast's 91.0, flips 6 / 99, p = 8e-23; flint-oQ8e 73.0; 132 answers hit the cap; see §42."
+source_file = "acc_flint_mixed_lcb500.json"
+source_path  = "results[?benchmark=livecodebench].accuracy"
+baseline_label = "gemma-4-26B-A4B (fast)"
+baseline_source_file = "acc_g4moe_code.json"
+baseline_source_path = "results[?benchmark=livecodebench].accuracy"
