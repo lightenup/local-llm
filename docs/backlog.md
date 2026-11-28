@@ -1600,7 +1600,7 @@ When picked up:
 The dashboard's Candidates view shows the gap: no MMLU, HellaSwag or safety
 chips on those rows.
 
-### A12. Qwen3.6-35B-A3B for the 8-bit's roles — PARTLY DONE 2026-11-11
+### A12. Qwen3.6-35B-A3B for the 8-bit's roles — CLOSED 2026-11-27, not taken
 
 FINDINGS §46: Qwen's own 35B-A3B matches the 8-bit on code, reason, general
 and safety (all p > 0.4) and decodes 5–6× faster on MLX, 2–3.5× on Splash. It
@@ -1619,6 +1619,14 @@ What would settle it as a replacement for the 8-bit:
 Decision so far: no switch. It is equal on quality, faster, and the diagram
 results lean the other way.
 
+Re-measured on Splash 1.7.3 and oMLX 0.8.4, 2026-11-27 (FINDINGS §52), with
+the `qwen-agent` control: accuracy level again (reason p = 0.80, code p = 0.71),
+retrieval 15/15 cold to 262k, but taskbench agent 207/220 and 198/220 against
+the 8-bit's 218/220 (p = 0.003, < 0.001). The diagram tasks fail in both runs.
+**Decision: no switch.** Reopen with a new Qwen3.6 build or a taskbench change
+that removes the PlantUML gap; the supervised opencode session is not worth
+running while the gap stands.
+
 ### A13. Inkling-2-Mini for `coder`, `fast` or `long` — CLOSED 2026-11-24, not taken
 
 FINDINGS §49: passes the gate beside the core lineup (+17.16 GiB) and in
@@ -1631,6 +1639,43 @@ Not run, and why: a paired livecodebench at 500 would most likely confirm an
 ~8-point loss, and even a tie would leave it dominated by Qwen3.6 (A12).
 Reopen only if a client needs context past 262k, the one thing it alone
 offers: then run `longctx_quality.py` at 524,288 with MTP off.
+
+Re-measured on oMLX 0.8.4, 2026-11-27 (FINDINGS §50): about 1.5× faster
+throughout, MTP no longer costs prefill, 262k cold in 212.7 s (Qwen3.6 214 s).
+That ties Qwen3.6 for `long` without beating it. On Splash 1.7.3 it decodes
+100–114 t/s flat to 64k and fits `fast`'s slot at a 262k window (not beside
+the full lineup), but loses to gemma at 1k, writes 5–6× the tokens per answer,
+and the board puts its code ~15 points under gemma. The decision stands.
+Splash 1.7.3 now serves the 8-bit; batch decode there fell by about half, cause
+open (§50).
+### A14. The oQ4e on Splash — CLOSED 2026-11-27, not taken (memory)
+
+FINDINGS §51: on Splash 1.7.3 the oQ4e decodes 1.6–2.5× and prefills 25–60%
+faster than on its shipped MLX+MTP engine, at 2 GB more memory. It serves
+opencode's `explore`, `general`, `title`, `summary` and `compaction`.
+
+What would ship it, as §44–§45 did for the 8-bit:
+1. Sampling and determinism: temperature 1.0 distinct, temperature 0 repeatable
+   (Inkling on Splash was not, §50).
+2. `profiles/oq4e.py` holds on Splash (`profiles/apply.py --verify-only`).
+3. Coexists with the 8-bit and gemma-26B-A4B and alternates without evictions
+   (README's 2.6 s, zero evictions).
+4. Accuracy at 500 on reason and code, Splash against MLX, same build.
+
+Measured 2026-11-27 (FINDINGS §52): 1, 2 and 4 pass. Temperature 0 repeats;
+profiles hold; accuracy is level with MLX + MTP (reason p = 0.72, code
+p = 0.050, Splash ahead). 3 fails: Splash plans the oQ4e at its native 262,144
+and budgets 28.13 GiB, which with the 8-bit (39.79) and gemma (22.37) passes
+the ~89 GiB ceiling, and every call evicted a model. Next: a base
+`max_context_window` of 131,072 for the oQ4e (its `oq-code` and `oq-agent`
+routes already cap there; `oq-long` would lose 262k) and rerun coexistence.
+
+Tried the same night (FINDINGS §52): 131,072 and 65,536 both evict on 9 of 9
+calls. oMLX evicts to its soft target (0.90 of the ceiling, ~79–84 GB), and the
+three models need 84.20 GB at 64k and about 82 at zero context.
+**Decision: the oQ4e stays on MLX with MTP.** Reopen if the lineup loses a
+model, or a Splash release cuts the draft or runtime reserve by ~5 GB.
+
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements

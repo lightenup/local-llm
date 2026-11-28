@@ -1,11 +1,20 @@
 {
-  "at": "2026-10-20T06:07:14",
+  "at": "2026-11-27T23:59:49",
+  "at_epoch": 1795820389,
+  "quick": true,
   "results": [
     {
       "name": "sleep prevented during inference",
       "ok": true,
       "kind": "config",
       "detail": "inference_awake running, AC sleep=15",
+      "layer": "host"
+    },
+    {
+      "name": "stack supervisor agent running",
+      "ok": true,
+      "kind": "config",
+      "detail": "stack-supervisor running",
       "layer": "host"
     },
     {
@@ -54,49 +63,28 @@
       "name": "8-bit base engine variant is the shipped one",
       "ok": true,
       "kind": "config",
-      "detail": "base == set_variant 'plain'",
+      "detail": "base == set_variant 'splash_262k'",
+      "layer": "engine"
+    },
+    {
+      "name": "8-bit served by the shipped engine",
+      "ok": true,
+      "kind": "behaviour",
+      "detail": "splash 1.7.3 int8, planned context 262144 (need 262144)",
       "layer": "engine"
     },
     {
       "name": "no retired profiles still served",
       "ok": true,
       "kind": "behaviour",
-      "detail": "18 served",
-      "layer": "engine"
-    },
-    {
-      "name": "profile samples: Qwen3.8-27B-8bit:qwen-code",
-      "ok": true,
-      "kind": "behaviour",
-      "detail": "4/4 distinct",
-      "layer": "engine"
-    },
-    {
-      "name": "profile samples: Qwen3.8-27B-8bit:qwen-agent",
-      "ok": true,
-      "kind": "behaviour",
-      "detail": "4/4 distinct",
-      "layer": "engine"
-    },
-    {
-      "name": "profile samples: Qwen3.8-27B-oQ4e-mtp:oq-agent",
-      "ok": true,
-      "kind": "behaviour",
-      "detail": "4/4 distinct",
-      "layer": "engine"
-    },
-    {
-      "name": "speculative decode active: Qwen3.8-27B-oQ4e-mtp",
-      "ok": true,
-      "kind": "behaviour",
-      "detail": "78.7 tok/s (floor 44.0; below means speculative decoding is NOT engaging)",
+      "detail": "22 served",
       "layer": "engine"
     },
     {
       "name": "llm_queue reachable",
       "ok": true,
       "kind": "behaviour",
-      "detail": "depth=0 running=None granted=9344",
+      "detail": "depth=0 running=None granted=6918",
       "layer": "queue"
     },
     {
@@ -104,13 +92,6 @@
       "ok": true,
       "kind": "config",
       "detail": "LIVE (queued): http://host.docker.internal:8001/v1",
-      "layer": "queue"
-    },
-    {
-      "name": "a LiteLLM request passes through the queue",
-      "ok": true,
-      "kind": "behaviour",
-      "detail": "fast: queue granted 9344 -> 9345",
       "layer": "queue"
     },
     {
@@ -139,6 +120,13 @@
       "ok": true,
       "kind": "behaviour",
       "detail": "answers; served as 'fast'",
+      "layer": "proxy"
+    },
+    {
+      "name": "role alias answers: long",
+      "ok": true,
+      "kind": "behaviour",
+      "detail": "answers; served as 'long'",
       "layer": "proxy"
     },
     {

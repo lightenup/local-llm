@@ -1,0 +1,80 @@
+{
+  "label": "inkling084_mtp_ab",
+  "model_id": "Inkling-2-Mini-oQ4e-mtp",
+  "timestamp": "2026-11-27T09:59:46+00:00",
+  "note": "wall-clock rate after a cached prefill; temperature 0, default effort",
+  "rows": [
+    {
+      "rep": 0,
+      "mtp": true,
+      "prompt": "code_short",
+      "completion_tokens": 1319,
+      "wall_s": 13.66,
+      "tok_per_s_wall": 96.6,
+      "finish": "stop"
+    },
+    {
+      "rep": 0,
+      "mtp": true,
+      "prompt": "corpus_16k",
+      "completion_tokens": 4096,
+      "wall_s": 58.11,
+      "tok_per_s_wall": 70.5,
+      "finish": "length"
+    },
+    {
+      "rep": 0,
+      "mtp": false,
+      "prompt": "code_short",
+      "completion_tokens": 1319,
+      "wall_s": 18.5,
+      "tok_per_s_wall": 71.3,
+      "finish": "stop"
+    },
+    {
+      "rep": 0,
+      "mtp": false,
+      "prompt": "corpus_16k",
+      "completion_tokens": 4096,
+      "wall_s": 64.43,
+      "tok_per_s_wall": 63.6,
+      "finish": "length"
+    },
+    {
+      "rep": 1,
+      "mtp": true,
+      "prompt": "code_short",
+      "completion_tokens": 1319,
+      "wall_s": 12.39,
+      "tok_per_s_wall": 106.5,
+      "finish": "stop"
+    },
+    {
+      "rep": 1,
+      "mtp": true,
+      "prompt": "corpus_16k",
+      "completion_tokens": 4096,
+      "wall_s": 54.63,
+      "tok_per_s_wall": 75.0,
+      "finish": "length"
+    },
+    {
+      "rep": 1,
+      "mtp": false,
+      "prompt": "code_short",
+      "completion_tokens": 1319,
+      "wall_s": 16.5,
+      "tok_per_s_wall": 79.9,
+      "finish": "stop"
+    },
+    {
+      "rep": 1,
+      "mtp": false,
+      "prompt": "corpus_16k",
+      "completion_tokens": 4096,
+      "wall_s": 60.95,
+      "tok_per_s_wall": 67.2,
+      "finish": "length"
+    }
+  ]
+}

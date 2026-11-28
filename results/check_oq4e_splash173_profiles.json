@@ -1,0 +1,61 @@
+{
+  "label": "oq4e_splash173_profiles",
+  "timestamp": "2026-11-27T12:01:11+00:00",
+  "model_id": "Qwen3.8-27B-oQ4e-mtp",
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.8-27B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": true,
+      "max_context_window": null,
+      "planned_context": 262144,
+      "memory_budget_gb": 28.13,
+      "process_memory_gb": 19.41
+    }
+  },
+  "profiles": {
+    "code": "Qwen3.8-27B-oQ4e-mtp:oq-code",
+    "agent": "Qwen3.8-27B-oQ4e-mtp:oq-agent",
+    "longctx": "Qwen3.8-27B-oQ4e-mtp:oq-long"
+  },
+  "checks": {
+    "client_temperature": {
+      "ok": true,
+      "distinct": 4,
+      "of": 4
+    },
+    "thinking": {
+      "ok": true,
+      "profiles": {
+        "code": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        },
+        "agent": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        },
+        "longctx": {
+          "ok": true,
+          "reasoning_chars": 0,
+          "think_tag_in_content": false,
+          "answer_has_391": true,
+          "completion_tokens": 4
+        }
+      }
+    }
+  },
+  "ok": true
+}
