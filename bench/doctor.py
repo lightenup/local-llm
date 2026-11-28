@@ -90,7 +90,8 @@ SHIPPED_VARIANT = "splash_262k"
 # Served chat profiles whose sampling must be live (§39). Thinking-off profiles
 # are the ones a speculative decode path takes, so they are the ones at risk.
 SAMPLING_PROFILES = ["Qwen3.8-27B-8bit:qwen-code", "Qwen3.8-27B-8bit:qwen-agent",
-                     "Qwen3.8-27B-oQ4e-mtp:oq-agent"]
+                     "Qwen3.8-27B-oQ4e-mtp:oq-agent",
+                     "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-agent"]  # `fast`, MTP on
 
 ROLE_ALIASES = {"coder": "qwen-code", "reasoner": "qwen-reason",
                 "fast": "g4m-agent", "long": "qwen-long"}

@@ -35,7 +35,7 @@ hpy-intervals where oQ4e, the 8-bit and gemma-31B pass. That is why it holds
 
 from __future__ import annotations
 
-VERIFIED_CONTEXT = 65536
+VERIFIED_CONTEXT = 131072
 CHECKPOINT_CONTEXT = 262144
 
 VENDOR_TOP_K = 64
