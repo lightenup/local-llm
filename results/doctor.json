@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-28T12:26:07",
-  "at_epoch": 1795865167,
+  "at": "2026-11-29T14:07:19",
+  "at_epoch": 1795957640,
   "quick": true,
   "results": [
     {
@@ -77,14 +77,14 @@
       "name": "no retired profiles still served",
       "ok": true,
       "kind": "behaviour",
-      "detail": "22 served",
+      "detail": "26 served",
       "layer": "engine"
     },
     {
       "name": "llm_queue reachable",
       "ok": true,
       "kind": "behaviour",
-      "detail": "depth=0 running=None granted=7395",
+      "detail": "depth=0 running=None granted=9984",
       "layer": "queue"
     },
     {
