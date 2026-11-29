@@ -27,3 +27,6 @@ site/*.tmp
 
 # A chain's declared steps (bench/run_plan.py), read by dashboard/live.py.
 results/.run_plan.json
+
+# bench/kld.py reference caches: bf16 top-K log-probs, regenerable, tens of MB.
+results/kld_cache/

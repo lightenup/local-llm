@@ -1833,6 +1833,11 @@ Coder-Next (A1/A3b), the GGUF MoEs (§22) and Flash-Next (A6) were each retired
 after the expensive measurement rather than before it. §27 and §28 make the cheap
 checks explicit. Run these **in order**, and stop at the first failure:
 
+0. **Another build of a shipped model: KL against bf16 first** (D9, §57).
+   `bench/kld.py compare` against the cached bf16 reference, about 6 minutes,
+   with the lineup unloaded and the queue quiet (B7). Mean KL ≥ 0.27 or top-1
+   ≤ 90% closes it with the number; ≤ 0.11 and ≥ 95% goes on to the suites
+   expecting level; anything between runs the suites and joins §57's table.
 1. **Read the leaderboard first.** `omlx.ai/benchmarks/intelligence?model=<name>`
    is free and often already holds the suite being contemplated. It answered A6's
    8 h code suite outright (§28). Treat scores as configuration reports, not
@@ -1996,6 +2001,29 @@ The scout is now a daily Hermes Agent no-agent cron job (`scout/hermes-cron.sh`,
 - `scan --since 3` no longer reports Qwen3.8-27B or gemma-4-31B variants as new
   models.
 - Every reported candidate names a role.
+
+### D9. KL against bf16 as the first step for another build of a shipped model — ADOPTED 2026-11-29 (D3 step 0)
+
+`bench/kld.py` (FINDINGS §57) ranks builds of one checkpoint by how far their
+next-token predictions move from bf16, in about 6 minutes per build once a bf16
+reference is cached. On the 27B its order matched every paired accuracy result
+on file. Adopted into D3 as step 0: when a candidate is another build of a model already
+in the lineup (a new oQ level, an Unsloth or DWQ quant, a re-quant after an
+oMLX change), run KL first.
+
+- At or above the closed 4-bit builds (mean KL ≥ 0.27, top-1 ≤ 90% on the
+  27B): close it with the number, no 8-hour suites.
+- At or below the oQ6 (≤ 0.11, ≥ 95%): accuracy at 500 and taskbench as
+  usual, expecting level.
+- Between: nothing is calibrated there yet; run the suites, and add the
+  result to §57's table so the gap narrows.
+
+Limits: same checkpoint only; weights only, not Splash's KV or drafter; the
+thresholds are five points of calibration. Needs a bf16 reference per model
+family (one download, 54 GB for the 27B; the cache is 49 MB, so the bf16 can
+be deleted afterwards; the 27B's was, 2026-11-29, and a corpus change needs it
+downloaded again). The scout (D7) could tag such candidates. **Cost:** none;
+the tool exists and D3 carries the step. **Depends on:** nothing.
 
 ### D4. Make `bench/report.py` honour `gen_short`
 

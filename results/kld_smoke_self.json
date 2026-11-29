@@ -1,0 +1,139 @@
+{
+  "label": "kld_smoke_self",
+  "model": "mlx-community/Qwen3.8-27B-oQ6",
+  "reference": "mlx-community/Qwen3.8-27B-oQ6",
+  "reference_cache": "smoke_oq6",
+  "method": {
+    "top_k": 64,
+    "seq_len": 4096,
+    "step": 1024,
+    "skip": 16,
+    "engine": "MLX in-process (mlx_lm), not oMLX or Splash"
+  },
+  "timestamp": "2026-11-29T10:44:47.719711+00:00",
+  "summary": {
+    "positions": 52495,
+    "kl_mean": 0.0,
+    "kl_median": 0.0,
+    "kl_p90": 0.0,
+    "kl_p99": 0.0,
+    "kl_p999": 0.0,
+    "kl_max": 0.0,
+    "top1_agree": 1.0,
+    "dnll": 0.0
+  },
+  "by_source": {
+    "gsm8k": {
+      "positions": 3961,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "mmlu_pro": {
+      "positions": 3853,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "humaneval": {
+      "positions": 3931,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "livecodebench": {
+      "positions": 3920,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "code": {
+      "positions": 4079,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "long": {
+      "positions": 32751,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    }
+  },
+  "long_by_depth": {
+    "<1024": {
+      "positions": 1008,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "<4096": {
+      "positions": 3072,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "<16384": {
+      "positions": 12288,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    },
+    "<32768": {
+      "positions": 16383,
+      "kl_mean": 0.0,
+      "kl_median": 0.0,
+      "kl_p90": 0.0,
+      "kl_p99": 0.0,
+      "kl_p999": 0.0,
+      "kl_max": 0.0,
+      "top1_agree": 1.0,
+      "dnll": 0.0
+    }
+  }
+}

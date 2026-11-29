@@ -68,3 +68,13 @@ section = 48
 term = "DFlash2"
 definition = "Splash's speculative decoding: a small draft model proposes a block of tokens and the main model verifies them in one pass. Each model family needs its own draft."
 section = 44
+
+[[term]]
+term = "KL divergence"
+definition = "Kullback-Leibler divergence: how far one next-token distribution sits from another, in nats per token. Here, a quantised build against the bf16 original; 0 means identical predictions."
+section = 57
+
+[[term]]
+term = "top-1 agreement"
+definition = "The share of positions where a build's most likely next token is the same as bf16's. Below 100% is where greedy decoding can take a different path."
+section = 57

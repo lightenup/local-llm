@@ -5111,3 +5111,99 @@ Throughput) reached the 8-bit at 09:11 and 09:16 during the cold 262k prefill
 and loaded it beside the oQ6. Retrieval is unaffected; the 636 s is an upper
 bound for the oQ6, not a measurement against the 8-bit's 693 s.
 
+## 57. KL divergence against bf16 ranks the 27B's builds; the oQ6 sits nearer the 8-bit than the 4-bits
+
+A new instrument, `bench/kld.py`, 2026-11-29, oMLX's MLX 0.32.5 and mlx_lm
+in-process (not oMLX or Splash, so it measures the weights, not the engine).
+`mlx-community/Qwen3.8-27B-bf16` ran once over 220,537 tokens of text none of
+the builds wrote, storing its top 64 log-probabilities per position
+(`results/kld_cache/`, untracked, regenerable). Each build then ran over the
+same tokens; KL(bf16 ‖ build) per position, with the mass outside bf16's top 64
+as one tail bucket, so the figure is a lower bound on the true KL. Corpus:
+GSM8K questions with their human step solutions, MMLU-Pro with the keyed
+answer, HumanEval prompts, LiveCodeBench statements, this repo's Python, and a
+32,768-token stretch of this file. Checks before the run: a build against its
+own reference gives exactly 0 (`kld_smoke_self.json`); the vectorised formula
+matches plain Python to 6e-7 and never exceeds the exact KL (`kld.py selftest`,
+`tests/test_kld.py`).
+
+### Results (`kld_27b_*.json`)
+
+| build | KL mean | KL median | KL p99 | top-1 agree | KL, code + long text | reason vs the 8-bit (paired, 1,500) |
+|---|---|---|---|---|---|---|
+| 8-bit | 0.045 | 0.0004 | 0.63 | 97.2% | 0.0009 / 0.0013 | (control) |
+| oQ6 | 0.110 | 0.0014 | 2.44 | 95.0% | 0.0028 / 0.0040 | −0.4 pts, p = 0.50 (§56) |
+| OptiQ-4bit | 0.268 | 0.0086 | 6.53 | 89.7% | 0.014 / 0.022 | −1.5 pts, p = 0.07 |
+| oQ4e | 0.314 | 0.0127 | 7.19 | 87.5% | 0.017 / 0.026 | −1.7 pts, p = 0.03; on Splash −2.5, p = 0.001 |
+| 4-bit (RTN) | 0.452 | 0.0164 | 12.10 | 86.9% | 0.029 / 0.048 | −2.3 pts, p = 0.008 (§19) |
+
+The paired column comes from `bench/paired_compare.py` on the stored reason
+runs (each against the 8-bit control of its own build and engine). Every
+column gives the same order, and it is the order of the measured losses.
+The shipped 8-bit is not lossless either: one position in 36 picks a different
+top token than bf16.
+
+What the scale says, with five points: the three 4-bit builds sit at mean KL
+0.27–0.45 and top-1 87–90%, and each lost 1.5–2.5 points of reasoning. The oQ6
+sits at 0.11 and 95.0%, about 2.5× the 8-bit's distance and a third of the
+nearest 4-bit's, and scored level. No build falls between 0.11 and 0.27, so
+where a measurable loss begins inside that gap is open.
+
+Depth: on the 32k stretch KL grows slowly with position for every build (the
+oQ6 0.0027 below 1k to 0.0042 at 16–32k; the 4-bit 0.036 to 0.052) and never
+jumps, so the loss accumulates over long context but does not break down.
+
+### Caveats
+
+- The chat-turn sources carry far higher KL than plain text (the oQ6: 0.29 on
+  LiveCodeBench statements, 0.003 on code) and a *negative* change in
+  perplexity for every build (the oQ4e −1.34 nats on MMLU-Pro). Those sources
+  pack turns whose next text is not what the model would write: a user turn
+  after a generation prompt, or a terse human solution where the model expects
+  its own. A flatter, more quantised distribution scores better on such text,
+  so dNLL there means nothing. Plain text (code, long, HumanEval) gives the
+  expected order: dNLL 0.000, +0.001, +0.010, +0.013, +0.021 on code. KL stays
+  valid as a distance on every source; it is just largest where the model is
+  least sure.
+- One corpus, one seed, five builds. The ranking matches the accuracy losses;
+  a threshold read from it is a calibration of five points, not a law.
+- Weights only. Splash adds int8 KV and the drafter; the served stack still
+  needs the task tests.
+- Builds of one checkpoint only. A different model has a different tokenizer
+  and a different right answer.
+
+### Running it broke the 8-bit twice
+
+The bf16 pass (`bench/kld_round.sh`) unloaded the oMLX models to fit bf16's
+54 GB. At 11:55 a queue probe made oMLX start the 8-bit on Splash; Splash's
+memory planning found a 31.0 GB Metal budget against 33.3 GB needed and exited.
+oMLX caches a failed load ("unavailable after a previous load failure") until
+a model-discovery refresh, so the 8-bit stayed down until `POST
+/admin/api/reload` at 12:09. Claude Code killed that run for low system memory
+during the first comparison; the bf16 reference had been saved.
+
+The comparisons (`bench/kld_compare.sh`) left the lineup loaded, assuming one
+build of 15–28 GB fits beside it. It did not: oMLX's admission soft target
+counts memory used outside oMLX, fell to 31–36 GB, and each probe burst made
+it evict the 8-bit for gemma and gemma for the 8-bit (12:21, 12:27). The 12:27
+reload failed Splash's memory audit; the failure was cached and the 8-bit was
+down 12:28–12:47, until the script's restore called the reload. About 35
+minutes of the quality tier lost in one day.
+
+Two things follow. Any process that holds tens of GB beside oMLX shrinks its
+admission target and can make it thrash the lineup; run it only with oMLX's
+models deliberately unloaded and the queue quiet, or not beside the live stack.
+And a cached load failure is invisible to supervision: neither the stack
+supervisor nor the quick doctor clears it, though one call to oMLX's reload
+does. That reload also unloads every model (seen again when the bf16 was
+deleted later the same day), so the lineup has to be loaded after it.
+
+### Adopted as a gate step
+
+On 2026-11-29 the owner adopted KL as step 0 of the candidate gate (backlog
+D3, D9) for any new build of a model already in the lineup. A mean KL of 0.27
+or more, or top-1 agreement of 90% or less, closes the build without the
+suites. 0.11 or less with 95% or more goes on to the suites expecting level.
+Anything between runs the suites and adds a row here. The bf16 weights were
+deleted after the run; the cached reference serves any build of the 27B, and
+a corpus change needs the 54 GB download again.

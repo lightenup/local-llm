@@ -250,6 +250,19 @@ links = [
 findings = [27, 42]
 
 [[suite]]
+id = "kld"
+name = "KL divergence against bf16"
+group = "harness"
+harness = true
+measures = "How far a quantised build's next-token predictions move from the bf16 original: KL per position, the share of positions whose top token matches bf16's, and the change in perplexity. Ranks builds of one checkpoint before any loss reaches an answer."
+size = "220,537 tokens of text no build wrote: GSM8K and MMLU-Pro with human answers, HumanEval and LiveCodeBench prompts, this repo's code, a 32k stretch of FINDINGS"
+how_we_run = "bf16 once, top 64 log-probs per position cached; each build compared against the cache on MLX in-process, so it measures the weights, not Splash. Same checkpoint only."
+links = [
+  { label = "script", url = "../bench/kld.py" },
+]
+findings = [57]
+
+[[suite]]
 id = "throughput"
 name = "Throughput and context"
 group = "harness"
