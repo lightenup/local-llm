@@ -1,0 +1,316 @@
+{
+  "timestamp": "2026-11-28T19:45:09.132189+00:00",
+  "request": {
+    "models": [
+      "Qwen3.8-27B-oQ6",
+      "Qwen3.8-27B-oQ4e-mtp",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "prompt_tokens": 16384,
+    "rounds": 3,
+    "max_tokens": 128,
+    "label": "coexist_a15_oq6_oq4e_clean"
+  },
+  "loaded_before": [
+    "Qwen3.8-27B-oQ4e-mtp",
+    "Qwen3.8-27B-oQ6"
+  ],
+  "loads": [
+    {
+      "model": "Qwen3.8-27B-oQ6",
+      "ok": true,
+      "s": 0.0,
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6"
+      ],
+      "pool_gib": 62.14,
+      "ceiling_gib": 90.1
+    },
+    {
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "ok": true,
+      "s": 0.0,
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6"
+      ],
+      "pool_gib": 62.14,
+      "ceiling_gib": 90.1
+    },
+    {
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "ok": true,
+      "s": 5.4,
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 50.5,
+      "ceiling_gib": 91.53
+    }
+  ],
+  "after_load": {
+    "loaded": [
+      "Qwen3.8-27B-oQ4e-mtp",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen3.8-27B-oQ4e-mtp": {
+        "estimated_gib": 16.6,
+        "actual_gib": 18.91,
+        "external_engine": null
+      },
+      "gemma-4-26B-A4B-it-oQ6e-mtp": {
+        "estimated_gib": 22.37,
+        "actual_gib": 21.38,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 50.5,
+    "ceiling_gib": 91.53,
+    "active_wired_gb": 66.04,
+    "wired_gb": 47.29
+  },
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.8-27B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": false,
+      "max_context_window": 262144,
+      "planned_context": null,
+      "memory_budget_gb": null,
+      "process_memory_gb": null
+    }
+  },
+  "calls": [
+    {
+      "ok": true,
+      "s": 27.4,
+      "prompt_tokens": 15774,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 0,
+      "model": "Qwen3.8-27B-oQ6",
+      "loaded": [
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 56.39,
+      "ceiling_gib": 95.84,
+      "active_wired_gb": 74.95,
+      "wired_gb": 31.89,
+      "evicted": [
+        "Qwen3.8-27B-oQ4e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 27.3,
+      "prompt_tokens": 15777,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 0,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 96.65,
+      "active_wired_gb": 92.35,
+      "wired_gb": 52.38,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 5.6,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 51,
+      "finish": "stop",
+      "round": 0,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 90.36,
+      "active_wired_gb": 96.55,
+      "wired_gb": 76.61,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 17.5,
+      "prompt_tokens": 15774,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 1,
+      "model": "Qwen3.8-27B-oQ6",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 96.41,
+      "active_wired_gb": 94.78,
+      "wired_gb": 53.09,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 17.9,
+      "prompt_tokens": 15777,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 1,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 96.71,
+      "active_wired_gb": 93.26,
+      "wired_gb": 53.76,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 5.8,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 49,
+      "finish": "stop",
+      "round": 1,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 91.04,
+      "active_wired_gb": 98.95,
+      "wired_gb": 78.13,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 19.5,
+      "prompt_tokens": 15774,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 2,
+      "model": "Qwen3.8-27B-oQ6",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 97.0,
+      "active_wired_gb": 94.34,
+      "wired_gb": 54.47,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 19.5,
+      "prompt_tokens": 15777,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 2,
+      "model": "Qwen3.8-27B-oQ4e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 98.04,
+      "active_wired_gb": 92.57,
+      "wired_gb": 55.15,
+      "evicted": []
+    },
+    {
+      "ok": true,
+      "s": 5.8,
+      "prompt_tokens": 15300,
+      "cached_tokens": 0,
+      "completion_tokens": 30,
+      "finish": "stop",
+      "round": 2,
+      "model": "gemma-4-26B-A4B-it-oQ6e-mtp",
+      "loaded": [
+        "Qwen3.8-27B-oQ4e-mtp",
+        "Qwen3.8-27B-oQ6",
+        "gemma-4-26B-A4B-it-oQ6e-mtp"
+      ],
+      "pool_gib": 84.52,
+      "ceiling_gib": 92.3,
+      "active_wired_gb": 99.59,
+      "wired_gb": 79.61,
+      "evicted": []
+    }
+  ],
+  "after_calls": {
+    "loaded": [
+      "Qwen3.8-27B-oQ4e-mtp",
+      "Qwen3.8-27B-oQ6",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen3.8-27B-oQ4e-mtp": {
+        "estimated_gib": 16.6,
+        "actual_gib": 20.78,
+        "external_engine": null
+      },
+      "Qwen3.8-27B-oQ6": {
+        "estimated_gib": 22.78,
+        "actual_gib": 27.05,
+        "external_engine": null
+      },
+      "gemma-4-26B-A4B-it-oQ6e-mtp": {
+        "estimated_gib": 22.37,
+        "actual_gib": 21.38,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 84.52,
+    "ceiling_gib": 92.32,
+    "active_wired_gb": 99.67,
+    "wired_gb": 79.61
+  },
+  "summary": {
+    "calls": 9,
+    "served": 9,
+    "calls_with_eviction": 1,
+    "peak_pool_gib": 84.52,
+    "peak_active_wired_gb": 99.59,
+    "coexists": false
+  },
+  "loaded_after_restore": [
+    "Qwen3.8-27B-oQ4e-mtp",
+    "Qwen3.8-27B-oQ6",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ]
+}

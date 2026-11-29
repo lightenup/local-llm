@@ -80,6 +80,10 @@ PLANTUML_JAR = Path.home() / ".local/share/plantuml/plantuml.jar"
 
 
 def _key() -> str:
+    # PROXY_KEY goes with a PROXY_BASE that is not LiteLLM, e.g. the queue for
+    # a model LiteLLM has no route for (backlog A15).
+    if os.environ.get("PROXY_KEY"):
+        return os.environ["PROXY_KEY"]
     env = ROOT / "proxy" / ".env"
     if env.exists():
         for line in env.read_text().splitlines():

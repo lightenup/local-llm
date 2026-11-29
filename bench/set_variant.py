@@ -31,6 +31,8 @@ SPLASH_DRAFTS = {
     "Qwen3.6-35B-A3B-MLX-8bit": "Qwen3.6-35B-A3B-DFlash2",
     # Same 27B architecture as MODEL, so the same drafter (FINDINGS §51).
     "Qwen3.8-27B-oQ4e-mtp": SPLASH_DRAFT,
+    # The 6-bit candidate for the 8-bit's roles (backlog A15), same architecture.
+    "Qwen3.8-27B-oQ6": SPLASH_DRAFT,
 }
 
 # Every engine-level key we touch, so each variant is a full reset rather

@@ -1,0 +1,267 @@
+{
+  "label": "a15r2_oq6_r3",
+  "model_id": "Qwen3.8-27B-oQ6",
+  "request": {
+    "prompt_lengths": [
+      16384,
+      32768,
+      65536
+    ],
+    "generation_length": 512,
+    "batch_sizes": [],
+    "context_profile": "code_python",
+    "warmup_mode": "quick",
+    "align_prompt_to_ane": false
+  },
+  "variant": {
+    "qwen35_ane_prefill_enabled": false,
+    "qwen35_ane_prefill_sequence_length": 2048,
+    "qwen35_ane_prefill_fraction": null,
+    "qwen35_ane_prefill_gdn": true,
+    "qwen35_ane_prefill_gdn_fraction": 0.5,
+    "qwen35_ane_prefill_cpu_enabled": false,
+    "qwen35_ane_prefill_cpu_fraction": 0.135,
+    "turboquant_kv_enabled": false,
+    "turboquant_kv_bits": 4.0,
+    "mtp_enabled": false,
+    "vlm_mtp_enabled": false,
+    "vlm_mtp_draft_model": null,
+    "vlm_mtp_draft_block_size": null,
+    "dflash_enabled": false,
+    "dflash_draft_model": "Qwen3.8-27B-DFlash2",
+    "specprefill_enabled": false,
+    "external_engine": "splash",
+    "qwen4_ple_ssd_offload": false
+  },
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.4",
+    "splash": {
+      "version": "1.7.3",
+      "draft_model": "Qwen3.8-27B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": true,
+      "max_context_window": 262144,
+      "planned_context": 262144,
+      "memory_budget_gb": 34.02,
+      "process_memory_gb": 25.76
+    }
+  },
+  "summary": [
+    {
+      "test": "single",
+      "pp": 16423,
+      "tg": 512,
+      "batch_size": null,
+      "ttft_ms": 14470.4,
+      "tpot_ms": 6.82,
+      "prefill_tps": 1134.9,
+      "decode_tps": 146.9,
+      "decode_tps_per_stream": 146.9,
+      "total_tps": 943.1,
+      "e2e_s": 17.957,
+      "gen_tokens": 512,
+      "gen_short": false,
+      "peak_gb": 26.26,
+      "mlx_active_peak_gb": 0.0,
+      "gpu_util_avg": 99.1
+    },
+    {
+      "test": "single",
+      "pp": 32822,
+      "tg": 512,
+      "batch_size": null,
+      "ttft_ms": 35192.6,
+      "tpot_ms": 8.85,
+      "prefill_tps": 932.6,
+      "decode_tps": 113.2,
+      "decode_tps_per_stream": 113.2,
+      "total_tps": 839.3,
+      "e2e_s": 39.715,
+      "gen_tokens": 512,
+      "gen_short": false,
+      "peak_gb": 27.42,
+      "mlx_active_peak_gb": 0.0,
+      "gpu_util_avg": 97.8
+    },
+    {
+      "test": "single",
+      "pp": 65592,
+      "tg": 512,
+      "batch_size": null,
+      "ttft_ms": 81246.0,
+      "tpot_ms": 12.34,
+      "prefill_tps": 807.3,
+      "decode_tps": 81.2,
+      "decode_tps_per_stream": 81.2,
+      "total_tps": 755.0,
+      "e2e_s": 87.554,
+      "gen_tokens": 512,
+      "gen_short": false,
+      "peak_gb": 29.58,
+      "mlx_active_peak_gb": 0.0,
+      "gpu_util_avg": 97.4
+    }
+  ],
+  "raw": {
+    "bench_id": "bench-6cdf05a32ea9",
+    "status": "completed",
+    "context_profile": "code_python",
+    "results": [
+      {
+        "test_type": "single",
+        "pp": 16423,
+        "requested_pp": 16384,
+        "tg": 512,
+        "ttft_ms": 14470.4,
+        "tpot_ms": 6.82,
+        "gen_tps": 146.9,
+        "processing_tps": 1134.9,
+        "e2e_latency_s": 17.957,
+        "total_throughput": 943.1,
+        "peak_memory_bytes": 28191997024,
+        "prompt_tokens": 16423,
+        "completion_tokens": 512,
+        "cached_tokens": 0,
+        "system_metrics": {
+          "sample_count": 70,
+          "interval_s": 0.25,
+          "cpu": {
+            "total_avg": 4.7,
+            "total_max": 12.2,
+            "p_avg": 2.6,
+            "e_avg": 5.8
+          },
+          "memory": {
+            "phys_footprint_peak": 1.3,
+            "mlx_active_peak": 0.0,
+            "mlx_cache_peak": 0.0,
+            "system_used_peak": 61.81,
+            "system_wired_peak": 30.39,
+            "total_ram": 128
+          },
+          "gpu": {
+            "util_avg": 99.1,
+            "util_max": 100.0
+          },
+          "thermal": {
+            "start": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "test_type": "single",
+        "pp": 32822,
+        "requested_pp": 32768,
+        "tg": 512,
+        "ttft_ms": 35192.6,
+        "tpot_ms": 8.85,
+        "gen_tps": 113.2,
+        "processing_tps": 932.6,
+        "e2e_latency_s": 39.715,
+        "total_throughput": 839.3,
+        "peak_memory_bytes": 29444701712,
+        "prompt_tokens": 32822,
+        "completion_tokens": 512,
+        "cached_tokens": 0,
+        "system_metrics": {
+          "sample_count": 154,
+          "interval_s": 0.25,
+          "cpu": {
+            "total_avg": 4.5,
+            "total_max": 16.6,
+            "p_avg": 2.5,
+            "e_avg": 5.5
+          },
+          "memory": {
+            "phys_footprint_peak": 1.3,
+            "mlx_active_peak": 0.0,
+            "mlx_cache_peak": 0.0,
+            "system_used_peak": 63.01,
+            "system_wired_peak": 31.56,
+            "total_ram": 128
+          },
+          "gpu": {
+            "util_avg": 97.8,
+            "util_max": 100.0
+          },
+          "thermal": {
+            "start": 0,
+            "max": 0
+          }
+        }
+      },
+      {
+        "test_type": "single",
+        "pp": 65592,
+        "requested_pp": 65536,
+        "tg": 512,
+        "ttft_ms": 81246.0,
+        "tpot_ms": 12.34,
+        "gen_tps": 81.2,
+        "processing_tps": 807.3,
+        "e2e_latency_s": 87.554,
+        "total_throughput": 755.0,
+        "peak_memory_bytes": 31761514864,
+        "prompt_tokens": 65592,
+        "completion_tokens": 512,
+        "cached_tokens": 0,
+        "system_metrics": {
+          "sample_count": 339,
+          "interval_s": 0.25,
+          "cpu": {
+            "total_avg": 4.6,
+            "total_max": 22.5,
+            "p_avg": 2.4,
+            "e_avg": 5.7
+          },
+          "memory": {
+            "phys_footprint_peak": 1.41,
+            "mlx_active_peak": 0.0,
+            "mlx_cache_peak": 0.0,
+            "system_used_peak": 65.49,
+            "system_wired_peak": 33.97,
+            "total_ram": 128
+          },
+          "gpu": {
+            "util_avg": 97.4,
+            "util_max": 100.0
+          },
+          "thermal": {
+            "start": 0,
+            "max": 2
+          }
+        }
+      }
+    ],
+    "error": null,
+    "upload_state": {
+      "phase": "skipped",
+      "results": [],
+      "total": 0,
+      "success_count": 0,
+      "failed_count": 0,
+      "owner_hash": null,
+      "skipped_reason": "custom_generation_length",
+      "skipped_features": [],
+      "feature_flags": []
+    }
+  },
+  "quiet": {
+    "burst_seen": true,
+    "burst_requests": 3.0,
+    "waited_s": 121,
+    "loaded_before": [
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "queue_busy_s": 0,
+    "queue_models": [],
+    "queue_requests_finished": 0.0,
+    "loaded_after": [],
+    "clean": true
+  }
+}

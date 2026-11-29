@@ -1164,6 +1164,32 @@ under an hour; step 2 one evening; step 3 an hour. **Depends on:** nothing.
 
 ---
 
+### B7. Benchmarks beside the live stack: probe bursts and cached load failures — OPEN 2026-11-29
+
+Two faults found while measuring A15 (FINDINGS §56, §57).
+
+1. A burst of three requests (qwen-code, qwen-reason, g4m-agent) reaches
+   llm_queue every ~5 minutes. It landed inside three of six throughput rounds
+   in A15's first pass and loaded the 8-bit beside the model under test. Every
+   timing in FINDINGS taken beside the live stack may carry it; accuracy does
+   not (answers do not depend on load). Trace the source, then decide: pause
+   it during benchmark windows, or start timed runs through
+   `bench/quiet_tp.py`, which waits out a burst and records queue traffic
+   per run.
+2. oMLX caches a failed model load until a model-discovery refresh. On
+   2026-11-29 two failed Splash starts (memory) left the 8-bit down for 16 and
+   19 minutes; the stack supervisor and the quick doctor did not notice, and
+   one `POST /admin/api/reload` cleared each. Add a check: a lineup model that
+   answers 409 "unavailable after a previous load failure" gets the reload and
+   an alert. The reload also unloads every model (seen 2026-11-29 after the
+   bf16 was deleted), so the check must load the lineup again afterwards.
+
+Also from §57: a process holding tens of GB beside oMLX shrinks oMLX's
+admission target, and the probe bursts then make it evict the 8-bit and gemma
+in turn. Heavy in-process work (bf16, `bench/kld.py`) runs only with the
+lineup unloaded and the queue quiet. **Cost:** an hour to trace, an hour for
+the check. **Depends on:** the homelab side if the bursts come from there.
+
 ## C. Routing — LiteLLM as the unified interface
 
 Decision already taken in the notes: the proxy runs on the Mac, since that is
@@ -1741,6 +1767,63 @@ calls. oMLX evicts to its soft target (0.90 of the ceiling, ~79–84 GB), and th
 three models need 84.20 GB at 64k and about 82 at zero context.
 **Decision: the oQ4e stays on MLX with MTP.** Reopen if the lineup loses a
 model, or a Splash release cuts the draft or runtime reserve by ~5 GB.
+
+### A15. A 6-bit or mxfp8 build of the 27B — CLOSED 2026-11-29, passes but the 8-bit stays (FINDINGS §56)
+
+Raised by a blind-spot review on 2026-11-28. Only two weight formats of the 27B
+have been compared: 8-bit affine (shipped) and the 4-bit builds, which lost on
+code and reasoning (§19). Nothing in between was measured: 6-bit affine,
+mxfp8, nvfp4, or Unsloth's MLX dynamic quants. Someone's community quality
+test on oMLX (jundot/omlx discussion #945) ranks UD over oQ over plain quants.
+That test is not ours and covers other models.
+
+The case is memory, not speed. A 6-bit build saves about 6.7 GB of weights
+against the 8-bit. That is more than the ~5 GB A14 needs to put the oQ4e on
+Splash beside the 8-bit and gemma-26B-A4B. Decode gains are uncertain: Splash
+decodes through a drafter, and the target's bandwidth is only part of the cost.
+
+Unknowns that can kill it early, cheapest first:
+1. Whether Splash serves a 6-bit or mxfp8 target at all, and whether the
+   DFlash2 drafter's acceptance rate holds when the target is quantised
+   further. The drafter reads the target's hidden states, so acceptance may
+   drop. Check `incoai` docs, then measure acceptance on one 16k prompt.
+2. Whether a build exists. None is on disk; `mlx_lm.convert` from the bf16
+   source works if no hub build exists (about 54 GB to download).
+3. Memory as Splash budgets it, not as the weights add up. Coexistence of the
+   8-bit's replacement, gemma-26B-A4B and the oQ4e on Splash, 9 calls, zero
+   evictions (A14's test).
+
+Then accuracy, paired against the stored 8-bit Splash runs (§52), reason and
+code at 500, plus taskbench `agent` and `code`. 500 questions cannot prove
+equality (§28: floor ~8.7 points), so the gate is a loss below significance on
+every suite and no taskbench regression. §19 found 4-bit's loss at p = 0.001,
+so a real loss of that size would show.
+
+**Adopt only if** all three of: the loss gate passes, coexistence passes with
+the oQ4e on Splash, and Splash decode does not drop more than 10% at 16k.
+Otherwise close it with the numbers. **Cost:** step 1 an hour; the full run one
+unattended night. **Depends on:** nothing.
+
+**Measured 2026-11-28 (FINDINGS §56)** with `mlx-community/Qwen3.8-27B-oQ6`
+(23.3 GB; it saves 5.8 GiB of Splash budget, not the 6.7 GB estimated above).
+mxfp8 was dropped: at ~8 bits it frees no memory. Accuracy level (reason
+p = 0.50, code p = 0.57), taskbench level, profiles and temperature 0 hold,
+decode 94–100 t/s against 57–68 below 64k in one run each, a lead that did
+not repeat. Two passes of three alternating rounds on 2026-11-29, the second
+isolated from the queue's probe bursts: level at 16k and 32k, the oQ6 about
+20% faster at 64k (85.3 vs 71.1 t/s, p = 0.004), prefill not settled.
+Coexistence with the oQ4e on Splash
+and gemma: one eviction when the oQ6's Splash process starts, then 8 of 8 calls
+clean, so the strict gate fails on the first call only. Retrieval holds:
+5/5 and multi-hop at both 131k and 262k (2026-11-29). KL against bf16
+(§57): mean 0.110 and top-1 agreement 95.0%, against the 8-bit's 0.045 and
+97.2% and the 4-bit builds' 0.27–0.45 and 87–90%.
+
+**Closed 2026-11-29: the owner keeps the 8-bit for its quality.** The oQ6
+passes every gate except the first coexistence call, but its token-level
+loss is 2.5 times the 8-bit's, and the suites cannot rule out a small loss.
+Reopen only if memory becomes the constraint (a third Splash model the
+8-bit blocks); the wiring is listed in §56.
 
 ## D. Evaluation
 

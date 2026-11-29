@@ -4959,3 +4959,155 @@ September. `bench/regrade.py`'s
 documented invocation also needed oMLX 0.8.4's bundled `site-packages` on
 `PYTHONPATH`; fixed.
 
+## 56. The 6-bit oQ6 matches the 8-bit on Splash in less memory and nearly lets the oQ4e join it
+
+Backlog A15, 2026-11-28, oMLX 0.8.4, Splash 1.7.3 (int8 KV, ANE prefill),
+`bench/a15_round.sh`, `bench/a15_coexist_rerun.sh`, `bench/a15_taskbench.sh`.
+`mlx-community/Qwen3.8-27B-oQ6` (23.3 GB on disk against the 8-bit's 28 GB),
+the same DFlash2 drafter, the 8-bit's four profiles applied to it unchanged.
+Every arm was restored afterwards; quick doctor 24/24.
+
+### Accuracy: level
+
+Paired against `acc_splash173_8bit_*` (§52), same build and grader, 500 per
+suite, deterministic, thinking off, uploaded (§11).
+
+| group | the 8-bit | the oQ6 | flips to 8-bit / oQ6 | pooled p |
+|---|---|---|---|---|
+| reason: mmlu_pro / gsm8k / mathqa | 64.4 / 94.0 / 43.6 | 64.0 / 94.4 / 42.4 | 31 / 25 | 0.50 |
+| code: humaneval / mbpp / livecodebench | 92.7 / 79.4 / 83.4 | 95.1 / 80.4 / 83.0 | 51 / 58 | 0.57 |
+
+500 questions cannot show equality (§28), but §19's 4-bit loss was p = 0.001
+on the same instrument, and nothing of that size appears.
+
+Taskbench, both arms through llm_queue directly, alternated, 44 tasks × 5:
+`qwen-agent` 216/220 each; `qwen-code` 212/220 (8-bit) against 213/220. No
+task discriminates, so this rules out a large agentic regression and nothing
+finer (§31). The round's own taskbench runs went to LiteLLM, which has no
+route for the oQ6, and failed on every call; those files
+(`task_a15_oq6_agent.json`, `task_a15_oq6_code.json`) are empty records.
+
+### Profiles and determinism: hold
+
+All four profiles answer; client temperature is overridden (4/4 distinct);
+thinking off where set and on with the 8,192 budget for `qwen-reason`;
+temperature 0 repeats 3/3 (`check_oq6_splash_profiles.json`,
+`check_oq6_splash_greedy.json`).
+
+### Throughput: level up to 32k, the oQ6 about 20% faster at 64k
+
+`tp_tp_a15_oq6_splash.json` (the label doubled its prefix) against
+`tp_splash173_8bit.json`, 128-token generations, a day apart:
+
+| | the 8-bit | the oQ6 |
+|---|---|---|
+| decode 1k / 4k / 16k / 64k | 56.6 / 68.4 / 60.7 / 69.7 | 100.4 / 93.5 / 94.4 / 62.5 |
+| prefill 16k | 824 | 950 |
+| batch 2 / 4 aggregate decode | 80.8 / 90.7 | 113.6 / 107.5 |
+| peak memory at 16k | 32.7 GB | 26.5 GB |
+| Splash budget at 262k | 39.79 GiB | 34.02 GiB |
+
+Short generations make decode noisy, and drafter acceptance varies by prompt,
+so the 55–75% gain below 64k is likely rather than settled. At 64k the oQ6 was
+slower.
+
+**Pass 1, 2026-11-29.** `bench/a15_tp_repeat.sh`: three
+rounds per model at 16k, 32k and 64k, 512 tokens generated, order 8-bit/oQ6,
+oQ6/8-bit, 8-bit/oQ6, both planned at 262,144 tokens, only the model under test
+loaded of the two. Medians in `tp_a15_repeat_summary.json`
+(`bench/a15_tp_summary.py`), each round's value in brackets:
+
+| prompt | decode, the 8-bit | decode, the oQ6 | prefill, 8-bit / oQ6 |
+|---|---|---|---|
+| 16k | 122.6 (122.6, 127.1, 67.3) | 98.2 (132.0, 98.2, 73.3) | 1016 / 1073 |
+| 32k | 108.3 (40.0, 114.7, 108.3) | 97.5 (88.9, 102.3, 97.5) | 932 / 963 |
+| 64k | 72.2 (81.9, 72.2, 66.0) | 85.1 (87.2, 85.1, 84.0) | 765 / 790 |
+
+Pass 1 was not isolated. A burst of three requests (qwen-code, qwen-reason,
+g4m-agent) reaches llm_queue every ~5 minutes; Prometheus places bursts inside
+three of the six rounds, two of them oQ6 rounds where the probe loaded the
+8-bit beside the model under test. Where the bursts come from was not traced.
+
+**Pass 2, isolated.** `bench/a15_tp_pass2.sh`, same design, order reversed
+(oQ6 first). `bench/quiet_tp.py` starts each run after a burst has finished,
+unloads the other model, and polls the queue every second while the benchmark
+runs. The first 8-bit run caught a burst (its wait ended after one request of
+three); it is kept as `tp_a15r2_8bit_r1_contaminated.json` and was rerun. All
+six kept runs saw no queue traffic (`quiet.clean`). Medians in
+`tp_a15_pass2_summary.json`:
+
+| prompt | decode, the 8-bit | decode, the oQ6 | prefill, 8-bit / oQ6 |
+|---|---|---|---|
+| 16k | 130.2 (131.1, 130.2, 107.1) | 116.8 (116.8, 98.0, 146.9) | 1113 / 1133 |
+| 32k | 89.4 (87.7, 89.4, 91.2) | 94.9 (89.4, 94.9, 113.2) | 911 / 933 |
+| 64k | 69.9 (54.0, 75.9, 69.9) | 85.5 (86.4, 85.5, 81.2) | 802 / 807 |
+
+Exact rank test over both passes' twelve rounds per length (6 against 6):
+
+| prompt | decode medians, 8-bit / oQ6 | p | prefill medians | p |
+|---|---|---|---|---|
+| 16k | 124.9 / 107.5 | 0.94 | 1099 / 1115 | 0.31 |
+| 32k | 90.3 / 96.2 | 0.62 | 918 / 933 | 0.09 |
+| 64k | 71.1 / 85.3 | 0.004 | 782 / 803 | 0.18 |
+
+One difference is real: at 64k the oQ6 decodes about 20% faster, every oQ6
+round in 81–87 t/s and five of six 8-bit rounds in 54–76, in both passes.
+Below that the two are level; decode at 16k spreads 67–147 t/s within one
+model, so a single run says nothing (the day-old 60.7 vs 94.4 was two draws
+from that spread). Prefill leans to the oQ6 by 1–3% and is not settled.
+
+### Coexistence: one eviction at Splash start, then none
+
+The oQ4e on Splash beside the oQ6 and gemma-26B-A4B, 3 rounds of 16k, twice:
+once with the 8-bit reloaded by live traffic (`coexist_a15_oq6_oq4e`), once
+with it unloaded (`coexist_a15_oq6_oq4e_clean`). Both runs behave the same.
+The first call to the oQ6 starts its Splash process and evicts the oQ4e; the
+oQ4e reloads on its call, and from then all three stay resident at a pool of
+84.52 GiB, 8 of 8 calls without eviction, peak active wired memory 99.6 GB.
+With the 8-bit in the oQ6's place (A14, §52) every one of 9 calls evicted.
+The strict test fails on the first call; in use the cost is one oQ4e reload
+(~25 s) after each oMLX restart.
+Checked afterwards against Prometheus: the clean rerun (20:44:31–20:47:41)
+fell between two queue probe bursts (20:43:30, 20:48:30), so no outside request
+reached a model during it.
+
+### KL against bf16 (§57)
+
+Mean KL 0.110 and top-1 agreement 95.0% against bf16, where the 8-bit gives
+0.045 and 97.2% and the three 4-bit builds, each of which lost 1.5–2.5 points
+of reasoning, give 0.27–0.45 and 87–90%. The 6-bit loses measurably more than
+the 8-bit at the token level and stays well short of the builds whose loss
+reached the answers.
+
+### Decision: the 8-bit stays (2026-11-29)
+
+The owner kept the 8-bit for its quality. Nothing measured here shows the
+oQ6 losing answers, but its KL against bf16 is 2.5 times the 8-bit's, and
+500 questions per suite cannot rule out a loss smaller than ~8.7 points
+(§28). The memory and 64k decode it buys were not worth that. The wiring
+that a swap would have needed is kept below for a later reopen.
+
+### What it would have taken to ship
+
+LiteLLM's four `Qwen3.8-27B-8bit:*` routes
+and the role aliases, opencode's model ids, `doctor.SHIPPED_VARIANT` and the
+`splash_262k` context variant (keyed to the 8-bit), and the oQ4e moved to
+Splash (A14) with its profiles verified there.
+
+### Long context: holds at 131k and 262k (`longctx_a15_oq6_262k.json`)
+
+`bench/a15_longctx.sh`, 2026-11-29, `Qwen3.8-27B-oQ6:qwen-long` on Splash 1.7.3
+planned at 262,144 tokens (budget 34.02 GiB), the 8-bit unloaded. Same harness
+and depths as §45.
+
+| length | prompt tokens | retrieval | multi-hop | cold prefill |
+|---|---|---|---|---|
+| 131k | 130,760 | 5/5 | ok | 196 s |
+| 262k | 261,826 | 5/5 | ok | 636 s |
+
+Every repeat request hit the prefix cache (cached fraction 1.0 at 131k, 0.997
+at 262k). The prefill times are not a comparison: queue probe bursts (see
+Throughput) reached the 8-bit at 09:11 and 09:16 during the cold 262k prefill
+and loaded it beside the oQ6. Retrieval is unaffected; the 636 s is an upper
+bound for the oQ6, not a measurement against the 8-bit's 693 s.
+

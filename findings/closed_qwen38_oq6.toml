@@ -1,0 +1,107 @@
+id      = "closed_qwen38_oq6"
+title   = "Qwen3.8-27B-oQ6: level with the 8-bit in 5.8 GiB less, kept out for quality"
+status  = "dead-end"
+models  = ["Qwen3.8-27B-oQ6"]
+engine  = "splash"
+section = 56
+section_title = "The 6-bit oQ6 matches the 8-bit on Splash in less memory and nearly lets the oQ4e join it"
+updated = 2026-11-29
+rationale = "Closed 2026-11-29: the owner kept the 8-bit for its quality. On Splash 1.7.3 it ties the 8-bit on reason (p = 0.50) and code (p = 0.57), on taskbench agent (216 vs 216 of 220) and code (213 vs 212), keeps the four profiles and temperature 0 repeatability, and retrieves 5/5 with multi-hop at 131k and 262k. Its Splash budget at 262k is 34.02 GiB against 39.79. Beside the oQ4e on Splash and gemma it evicts once when its Splash process starts, then 8 of 8 calls clean. The one-run decode lead at 16k (94.4 vs 60.7) did not repeat. Over two passes of three alternating rounds, the second isolated from the queue's probe bursts, decode is level at 16k and 32k and about 20% faster at 64k (85.3 vs 71.1 t/s, p = 0.004); prefill not settled. Against bf16 its mean KL is 0.110 and top-1 agreement 95.0%, the 8-bit's 0.045 and 97.2%, the three 4-bit builds that lost accuracy 0.27-0.45 and 87-90%. The suites cannot rule out a loss under ~8.7 points, and the token-level loss is 2.5 times the 8-bit's, so the memory and 64k decode were not worth the swap. Reopen only if memory becomes the constraint. §56, §57, backlog A15."
+
+[[metrics]]
+name      = "Splash budget at 262k"
+unit      = "GiB"
+direction = "lower"
+headline  = true
+tooltip_what     = "Memory Splash reserves for the model with its KV pool planned at 262,144 tokens, as Splash reports it."
+tooltip_how      = "Splash's memory_budget_gb recorded by bench/throughput.py, both models on Splash 1.7.3, int8 KV, the same drafter."
+tooltip_evidence = "5.8 GiB less than the 8-bit; enough for the oQ4e on Splash beside it and gemma after one eviction at start; see §56."
+source_file = "tp_a15_pass2_summary.json"
+source_path  = "memory_budget_gb.oq6"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "tp_a15_pass2_summary.json"
+baseline_source_path = "memory_budget_gb.8bit"
+
+[[metrics]]
+name      = "decode @ 64k prompt"
+unit      = "tok/s"
+direction = "higher"
+headline  = false
+tooltip_what     = "Median single-stream decode of three isolated rounds at a 65,536-token prompt, on Splash 1.7.3."
+tooltip_how      = "bench/a15_tp_pass2.sh: code_python context, 512-token generations, rounds alternating with the 8-bit, each started by bench/quiet_tp.py after a queue probe burst with no traffic during the run; medians from bench/a15_tp_summary.py --pass 2."
+tooltip_evidence = "About 20% faster in both passes (12 rounds, p = 0.004); level at 16k and 32k, where one model's rounds spread 67-147 t/s; see §56."
+source_file = "tp_a15_pass2_summary.json"
+source_path  = "summary[?key=oq6_65536].decode_tps"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "tp_a15_pass2_summary.json"
+baseline_source_path = "summary[?key=8bit_65536].decode_tps"
+
+[[metrics]]
+name      = "context verified"
+unit      = "tokens"
+direction = "higher"
+headline  = false
+tooltip_what     = "Longest context with every needle retrieved, through qwen-long on Splash 1.7.3 planned at 262,144 tokens."
+tooltip_how      = "bench/longctx_quality.py, five depths plus one multi-hop question per length, the 8-bit unloaded."
+tooltip_evidence = "5/5 and multi-hop correct at 131k and 262k; the prefill times are not comparable, queue probes loaded the 8-bit during the run; see §56."
+source_file = "longctx_a15_oq6_262k.json"
+source_path  = "summary.by_length.262144.verified_prompt_tokens"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "longctx_splash173_8bit_262k.json"
+baseline_source_path = "summary.by_length.262144.verified_prompt_tokens"
+
+[[metrics]]
+name      = "mmlu_pro accuracy"
+unit      = "score"
+direction = "higher"
+headline  = false
+tooltip_what     = "MMLU-Pro accuracy, 500 questions, on Splash 1.7.3."
+tooltip_how      = "bench/accuracy.py reason, deterministic sampling, thinking off; paired by question against the 8-bit's Splash 1.7.3 run."
+tooltip_evidence = "Reason group 64.0 vs 64.4 against the 8-bit, p = 0.50; see §56."
+source_file = "acc_a15_oq6_reason.json"
+source_path  = "results[?benchmark=mmlu_pro].accuracy"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "acc_splash173_8bit_reason.json"
+baseline_source_path = "results[?benchmark=mmlu_pro].accuracy"
+
+[[metrics]]
+name      = "livecodebench accuracy"
+unit      = "score"
+direction = "higher"
+headline  = false
+tooltip_what     = "LiveCodeBench accuracy, 500 samples, current oMLX harness, on Splash 1.7.3."
+tooltip_how      = "bench/accuracy.py code, deterministic sampling, thinking off; paired by question against the 8-bit's Splash 1.7.3 run."
+tooltip_evidence = "Code group level against the 8-bit, p = 0.57; see §56."
+source_file = "acc_a15_oq6_code.json"
+source_path  = "results[?benchmark=livecodebench].accuracy"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "acc_splash173_8bit_code.json"
+baseline_source_path = "results[?benchmark=livecodebench].accuracy"
+
+[[metrics]]
+name      = "KL against bf16"
+unit      = "nats/token"
+direction = "lower"
+headline  = false
+tooltip_what     = "Mean KL divergence of the build's next-token distribution from bf16's, over 220,537 tokens no build wrote."
+tooltip_how      = "bench/kld.py on MLX in-process: bf16's top 64 log-probs cached once, the build compared position by position; the weights, not the Splash engine."
+tooltip_evidence = "2.5x the 8-bit's distance, a third of the nearest 4-bit's; the three 4-bit builds at 0.27-0.45 each lost 1.5-2.5 points of reasoning; see §57."
+source_file = "kld_27b_oq6.json"
+source_path  = "summary.kl_mean"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "kld_27b_8bit.json"
+baseline_source_path = "summary.kl_mean"
+
+[[metrics]]
+name      = "top-1 agreement with bf16"
+unit      = "share"
+direction = "higher"
+headline  = false
+tooltip_what     = "Share of positions where the build's most likely next token matches bf16's."
+tooltip_how      = "bench/kld.py, same run as the KL figure."
+tooltip_evidence = "95.0% against the 8-bit's 97.2% and 87-90% for the 4-bit builds; see §57."
+source_file = "kld_27b_oq6.json"
+source_path  = "summary.top1_agree"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "kld_27b_8bit.json"
+baseline_source_path = "summary.top1_agree"

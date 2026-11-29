@@ -1,0 +1,133 @@
+{
+  "label": "tp_a15_repeat_summary",
+  "rounds": 3,
+  "order": "ABBA-AB",
+  "source": [
+    "tp_a15r_8bit_r1.json",
+    "tp_a15r_8bit_r2.json",
+    "tp_a15r_8bit_r3.json",
+    "tp_a15r_oq6_r1.json",
+    "tp_a15r_oq6_r2.json",
+    "tp_a15r_oq6_r3.json"
+  ],
+  "clean": {
+    "8bit": [
+      null,
+      null,
+      null
+    ],
+    "oq6": [
+      null,
+      null,
+      null
+    ]
+  },
+  "memory_budget_gb": {
+    "8bit": 39.79,
+    "oq6": 34.02
+  },
+  "summary": [
+    {
+      "key": "8bit_16384",
+      "model": "Qwen3.8-27B-8bit",
+      "pp": 16384,
+      "decode_tps": 122.6,
+      "prefill_tps": 1015.7,
+      "decode_tps_runs": [
+        122.6,
+        127.1,
+        67.3
+      ],
+      "prefill_tps_runs": [
+        1088.2,
+        1015.7,
+        994.8
+      ]
+    },
+    {
+      "key": "8bit_32768",
+      "model": "Qwen3.8-27B-8bit",
+      "pp": 32768,
+      "decode_tps": 108.3,
+      "prefill_tps": 932.3,
+      "decode_tps_runs": [
+        40.0,
+        114.7,
+        108.3
+      ],
+      "prefill_tps_runs": [
+        846.2,
+        941.9,
+        932.3
+      ]
+    },
+    {
+      "key": "8bit_65536",
+      "model": "Qwen3.8-27B-8bit",
+      "pp": 65536,
+      "decode_tps": 72.2,
+      "prefill_tps": 765.1,
+      "decode_tps_runs": [
+        81.9,
+        72.2,
+        66.0
+      ],
+      "prefill_tps_runs": [
+        744.8,
+        771.7,
+        765.1
+      ]
+    },
+    {
+      "key": "oq6_16384",
+      "model": "Qwen3.8-27B-oQ6",
+      "pp": 16384,
+      "decode_tps": 98.2,
+      "prefill_tps": 1073.4,
+      "decode_tps_runs": [
+        132.0,
+        98.2,
+        73.3
+      ],
+      "prefill_tps_runs": [
+        1100.7,
+        1044.3,
+        1073.4
+      ]
+    },
+    {
+      "key": "oq6_32768",
+      "model": "Qwen3.8-27B-oQ6",
+      "pp": 32768,
+      "decode_tps": 97.5,
+      "prefill_tps": 962.9,
+      "decode_tps_runs": [
+        88.9,
+        102.3,
+        97.5
+      ],
+      "prefill_tps_runs": [
+        989.8,
+        962.9,
+        914.8
+      ]
+    },
+    {
+      "key": "oq6_65536",
+      "model": "Qwen3.8-27B-oQ6",
+      "pp": 65536,
+      "decode_tps": 85.1,
+      "prefill_tps": 790.3,
+      "decode_tps_runs": [
+        87.2,
+        85.1,
+        84.0
+      ],
+      "prefill_tps_runs": [
+        837.1,
+        790.3,
+        777.3
+      ]
+    }
+  ]
+}
