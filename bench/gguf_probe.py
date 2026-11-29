@@ -49,6 +49,9 @@ from lcb_audit import classify, extract_last_code_block, load_dataset, suite  # 
 from omlx_client import RESULTS_DIR  # noqa: E402
 
 ENDPOINT = os.environ.get("GGUF_BASE", "http://127.0.0.1:8080")
+# Backlog B6 points the same replay at vllm-metal; both default to llama.cpp.
+REQUEST_MODEL = os.environ.get("GGUF_REQUEST_MODEL", "local")
+SERVED_BY = os.environ.get("GGUF_SERVED_BY", "llama.cpp")
 
 
 def complete(prompt: str, max_tokens: int, temperature: float,
@@ -59,7 +62,7 @@ def complete(prompt: str, max_tokens: int, temperature: float,
     # frequently never arrives before max_tokens -- a first probe returned an
     # EMPTY content field after 200 tokens of thinking. Every question would
     # have scored zero for a reason that has nothing to do with the model.
-    body = {"model": "local", "temperature": temperature,
+    body = {"model": REQUEST_MODEL, "temperature": temperature,
             "max_tokens": max_tokens,
             "chat_template_kwargs": {"enable_thinking": False},
             "messages": [{"role": "user", "content": prompt}]}
@@ -117,7 +120,8 @@ def main() -> int:
         good = bucket == "passes_now"
         ok += good
         rows.append({"id": q["id"], "correct": good, "question": q["question"],
-                     "predicted": text[:2000], "bucket": bucket,
+                     "predicted": text[:2000], "raw_response": text,
+                     "bucket": bucket,
                      "time_s": round(wall, 1),
                      "completion_tokens": usage.get("completion_tokens", 0)})
         if i % 10 == 0 or i == len(qs):
@@ -130,7 +134,7 @@ def main() -> int:
         "label": args.label, "group": "code", "model_id": args.model_id,
         "request": {"benchmarks": {"livecodebench": len(qs)}, "batch_size": 1,
                     "enable_thinking": False, "sampling_profile": "deterministic"},
-        "variant": {"served_by": "llama.cpp", "endpoint": ENDPOINT,
+        "variant": {"served_by": SERVED_BY, "endpoint": ENDPOINT,
                     "temperature": args.temperature},
         "results": [{
             "model_id": args.model_id, "benchmark": "livecodebench",
@@ -141,7 +145,7 @@ def main() -> int:
         }],
         "note": ("Replay of the same livecodebench questions the reference arm "
                  "answered, graded by the same extract-and-execute path, served "
-                 "by llama.cpp instead of oMLX."),
+                 f"by {SERVED_BY} instead of oMLX."),
     }
     path = RESULTS_DIR / f"acc_{args.label}.json"
     path.write_text(json.dumps(out, indent=2))

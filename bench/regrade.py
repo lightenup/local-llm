@@ -16,6 +16,7 @@ format_prompt are reported and dropped from the comparison, not re-scored.
 
 Must run under oMLX's own interpreter so it imports the installed graders:
 
+    PYTHONPATH=/Applications/oMLX.app/Contents/Resources/Python/framework-mlx-base/lib/python3.11/site-packages \\
     /Applications/oMLX.app/Contents/Resources/Python/cpython-3.11/bin/python3.11 \\
         bench/regrade.py acc_oq4e_code acc_g4moe_code ...
 

@@ -18,6 +18,12 @@ bundled dataset and sorts each failure into a bucket.
 
     python3 bench/lcb_audit.py acc_ship_code acc_codernext_code
 
+STALE FOR FUNCTIONAL PROBLEMS: this replays the extraction of oMLX before
+0.7.1rc1. On 2026-10-15 oMLX re-prompted and re-scored livecodebench's 216
+functional problems, and this file scores every `class Solution` answer as
+no_output. For results collected since, grade with bench/regrade.py (FINDINGS
+§55).
+
 SECURITY: this executes model-generated code, exactly as oMLX already did when
 the suite ran. Same mitigations as its harness -- subprocess, wall-clock timeout,
 address-space cap, temp file cleanup, minimal env. Do not point it at results

@@ -1106,6 +1106,62 @@ than drifting into it.
 
 **Depends on:** whether A4 is worth running.
 
+### B6. A second engine as a cross-check and for overlapping traffic — CLOSED 2026-11-28, kept as a cross-check (FINDINGS §55)
+
+Raised by a blind-spot review on 2026-11-28. Every model runs on oMLX, and the
+8-bit on Splash; both have small maintainer teams. That layer has produced
+three silent defects that a second engine on the same weights would have shown
+as a mismatch: the sampler ignored on the MTP path (§39), DFlash accepted and
+doing nothing (§23), profiles capped at half the decided context (§54). §22
+closed the GGUF lane because the 122B *model* lost, not the engine, so no
+engine has been compared on the same weights.
+
+The second reason is traffic. Use is one opencode stream, but Hermes on the
+homelab sometimes calls in, and llm_queue has one slot: an overlapping request
+waits for the whole of the other. Splash's speed-up is single-stream (§51,
+§53). vllm-metal (vLLM project, announced 2026-09-22: paged KV, continuous
+batching, MLX underneath) and the separate vllm-mlx are the candidates; their
+throughput claims are their own.
+
+Measure first, cheapest first:
+1. **Does overlap happen enough to matter?** Prometheus on `<monitoring-host>`
+   already has `llm_queue_depth` and `llm_queue_oldest_wait_seconds`. Over the
+   last 30 days: how many minutes had depth ≥ 1, and the p95 wait. No Mac time.
+   If the p95 wait is under ~30 s and overlap is rare, the concurrency half
+   closes here.
+2. **Cross-check value, without serving anything.** Install vllm-metal beside
+   oMLX, not behind LiteLLM. Run the 8-bit at temperature 0 on the 150
+   livecodebench questions of §22 and compare verdicts with the stored oMLX
+   run. Match the chat template first (§22: thinking defaulted on there).
+   Agreement makes it a reference engine for future defect hunts; a large gap
+   is a finding about one of the two engines.
+3. **Only if 1 shows real overlap:** decode at batch 1 and batch 2 on the 8-bit,
+   vllm-metal against Splash, same prompts.
+
+**Step 1 measured 2026-11-28** (Prometheus, the full 15-day retention,
+2026-11-13 20:00 to 2026-11-28 12:46, 15 s scrapes): a request was waiting in
+165 of ~85,000 samples, about 41 minutes in total (0.2% of the time), in 90
+episodes. 84 episodes stayed under 60 s; 6 passed 100 s, the longest 157 s
+(2026-11-27 10:44). Queue depth peaked at 5. About 15,100 gated requests in the
+window, 23 upstream errors. The p95 of waiting samples is 110 s, over the
+30 s line, but long waits weigh more in that figure because they span more
+samples. The queue has no client label, so Hermes cannot be told apart from
+opencode or benchmark runs here; LiteLLM's spend log can if needed. Reading:
+overlap is rare, and batching could recover at most those 41 minutes. **Step 3
+is not worth running; step 2 stands on its own.**
+
+**Step 2 measured 2026-11-28 (FINDINGS §55):** Splash 129/150, vllm-metal
+125/150 on the same questions, p = 0.34. vllm-metal stays installed and
+unserved as the reference engine; B6 closes with it, since step 3 was already
+ruled out.
+
+**Adopt into serving only if** step 3 beats Splash's aggregate at batch 2 by at
+least 1.5× without losing more than 20% at batch 1, and step 1 showed overlap
+worth that. A served second engine means a second model store and profile
+set, which §22 already priced as not worth it on its own. The likeliest
+outcome is a cross-check tool that is installed and not served. **Cost:** step 1
+under an hour; step 2 one evening; step 3 an hour. **Depends on:** nothing.
+
 ---
 
 ## C. Routing — LiteLLM as the unified interface

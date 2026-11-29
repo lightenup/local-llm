@@ -4913,3 +4913,49 @@ against 92.0 t/s at 16k, §50). oQ4e re-measured on 0.8.4 moved 81.4 → 81.0 on
 livecodebench, which suggests little drift between builds; for gemma that is
 assumed. mathqa was never run for it, and general and safety suites were never
 run for `fast` at all (backlog A11).
+
+## 55. vllm-metal agrees with Splash on the 8-bit's answers; `lcb_audit` cannot grade functional problems
+
+Backlog B6 step 2, 2026-11-28. A second engine on the same weights, as a
+cross-check for silent defects in oMLX or Splash (§23, §39, §54). vllm-metal
+0.34.0 (Homebrew, own venv), the on-disk `mlx-community/Qwen3.8-27B-8bit`
+loaded directly, `--language-model-only`, `--max-num-seqs 1`,
+`--gpu-memory-utilization 0.30` beside the running lineup, no speculative
+decoding. The first 150 livecodebench questions of `acc_splash173_8bit_code`
+(§52) replayed through `bench/gguf_probe.py` at temperature 0, thinking off,
+16,384-token cap. Both arms graded by oMLX 0.8.4's own grader.
+
+| | Splash 1.7.3 (§52) | vllm-metal 0.34.0 |
+|---|---|---|
+| correct of 150 | 129 (86.0%) | 125 (83.3%) |
+| only this engine right | 7 | 3 |
+| completion tokens | 219,306 | 214,407 |
+
+Exact McNemar p = 0.34: no difference this run can detect. All 150 prompts
+match oMLX's `format_prompt`; no answer hit the cap; no request failed.
+44 of 150 answers are byte-identical. The rest diverge as greedy decoding on
+different kernels does at near-ties (§54 saw the same between MTP on and off);
+token totals are within 2.3%. Result: `acc_vllm_metal_8bit_lcb150.json`.
+
+**What this buys.** A reference engine that loads the same weights with no
+conversion, starts in under a minute and does not touch oMLX's settings. The
+next time a Splash or oMLX number looks wrong, the same replay settles whether
+the engine or the model is responsible, in about 3 hours. It stays installed
+and unserved. Its speed was not measured fairly: 16.6 t/s plain, and 4.5–7.5
+t/s while oMLX served opencode on the same GPU.
+
+### Defect: `lcb_audit` scores every functional answer as wrong
+
+The probe's live score read 68/150 (45.3%). `bench/lcb_audit.py` replays oMLX's
+extraction from before 0.7.1rc1; since 2026-10-15 oMLX re-prompts and re-scores
+the 216 functional livecodebench problems (§40), and `lcb_audit` returns
+`no_output` for every `class Solution` answer. Re-graded with `lcb_audit`, the
+Splash reference fails the same questions, so the grader, not the engine, made
+the 40-point gap. The results file now carries oMLX's verdicts, with the old
+buckets kept as `lcb_audit_bucket`. No finding after 2026-10-15 used
+`lcb_audit`, and its docstring now warns; the tools that import it
+(`best_of_n.py`, `c9_decide.py`, `lcb_io_fix.py`) belong to lanes closed in
+September. `bench/regrade.py`'s
+documented invocation also needed oMLX 0.8.4's bundled `site-packages` on
+`PYTHONPATH`; fixed.
+
