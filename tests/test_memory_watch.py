@@ -3,6 +3,7 @@
 - vm_stat, swapusage and ps parsing
 - rates skip reboots, long gaps and counter resets
 - summary groups by wired limit, computes fit_limit, finds refusals in range
+- --lineup drops other loaded sets; --workhours splits weekday 08-18
 """
 
 import sys
@@ -23,11 +24,12 @@ Swapins:                                        1244.
 """
 
 
-def sample(ts, limit=0, boot="b1", swapins=0, free=65536, used=10.0):
+def sample(ts, limit=0, boot="b1", swapins=0, free=65536, used=10.0, loaded=("m",)):
     return {"ts": ts, "boot": boot, "wired_limit_mb": limit,
             "memorystatus_level": 50, "swap_used_gib": 0.0,
             "vm": {"page_size": 16384, "free": free, "swapins": swapins},
-            "omlx": {"used_gib": used, "max_gib": 91.2}, "top": []}
+            "omlx": {"used_gib": used, "max_gib": 91.2, "loaded": list(loaded)},
+            "top": []}
 
 
 class ParseTests(unittest.TestCase):
@@ -77,6 +79,19 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(base["fit_limit_gib"]["min"], 3.0)
         self.assertEqual(s["phases"]["114688"]["refusals"], 0)
         self.assertIn("114688 MB", mw.render(s))
+        # ceiling 91.2 - (used 10 + available 1)
+        self.assertEqual(base["ceiling_gap_gib"]["p50"], 80.2)
+
+    def test_lineup_and_workhours(self):
+        ss = [sample("2026-11-25T09:00:00+01:00"),                  # Wednesday, work
+              sample("2026-11-25T20:00:00+01:00"),                  # Wednesday, off
+              sample("2026-11-28T10:00:00+01:00"),                  # Saturday, off
+              sample("2026-11-25T10:00:00+01:00", loaded=("m", "x"))]
+        s = mw.summarise(ss, margin=8.0, logs=Path("/nonexistent"),
+                         lineup={"m"}, workhours=True)
+        self.assertEqual(s["phases"]["0/work"]["samples"], 1)
+        self.assertEqual(s["phases"]["0/off"]["samples"], 2)
+        self.assertIn("default (0), work", mw.render(s))
 
 
 if __name__ == "__main__":

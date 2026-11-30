@@ -5207,3 +5207,85 @@ suites. 0.11 or less with 95% or more goes on to the suites expecting level.
 Anything between runs the suites and adds a row here. The bf16 weights were
 deleted after the run; the cached reference serves any build of the 27B, and
 a corpus change needs the 54 GB download again.
+
+## 58. Raising `iogpu.wired_limit_mb` would not give the models more memory: oMLX's guard binds first
+
+Question: can the kernel's Metal limit (`iogpu.wired_limit_mb`, default `0`,
+about 107.5 GiB on 128 GiB) go up so the models get more memory? §27 put ~97%
+in thrashing territory; the band between was unmeasured. `bench/memory_watch.py`
+ran as a LaunchAgent every 30 s from 2026-11-24 21:03 to 2026-11-29 14:25:
+13,410 samples, no gaps, one boot, all at the default limit. The planned
+second phase, one raised step, was not run: the baseline answered the
+question. The agent is removed (`proxy/launchd/install.sh memory-watch`
+restores it); the raw samples stay local.
+
+### The lineup at rest (`memory_watch_lineup.json`)
+
+`summary --lineup <the four lineup models> --workhours` keeps the 9,308
+samples with exactly the 8-bit, gemma-26B-A4B, the embedder and the reranker
+loaded (63.39 GiB), which drops the benchmark windows. Weekday 08–18 covers
+2.5 workdays.
+
+| | work hours (2,779) | other hours (6,529) |
+|---|---|---|
+| available (free + inactive + speculative + purgeable), p1 / p5 / p50 | 30.6 / 32.0 / 37.4 GiB | 34.2 / 35.8 / 37.9 GiB |
+| oMLX ceiling (`model_memory_max`), p5 / p50 / p95 | 84.6 / 88.3 / 92.5 GiB | 87.5 / 89.1 / 104.9 GiB |
+| fit limit (largest oMLX that keeps 8 GiB reclaimable), p1 / p5 | 86.0 / 87.3 GiB | 89.6 / 91.2 GiB |
+| compressor, p50 / max | 8.6 / 16.4 GiB | 8.1 / 18.6 GiB |
+| swap used, max | 0.04 GiB | 14.1 GiB (left over from 2026-11-29, below) |
+| `kern.memorystatus_level`, min | 39 | 24 |
+
+oMLX logged no memory refusal in the whole run.
+
+### What binds
+
+1. **oMLX's memory guard, not the Metal limit.** On the `balanced` tier the
+   ceiling oMLX reports sits at its used memory plus the host's available
+   memory, less about 12 GiB (ceiling − (used + available), p50 −12.4 GiB at
+   work, −12.1 GiB otherwise). It reaches the Metal limit only when the host
+   is idle: the work-hours maximum was 95.0 GiB, 12.5 below the 107.5 GiB
+   limit. A higher limit would move the cap that is already out of reach.
+   This is §27's finding again (the dynamic prefill ceiling sat below the
+   admission cap) seen from the host side over five days.
+2. **The default limit already exceeds what a workday can hold.** The fit
+   limit says oMLX could grow to about 86 GiB at the worst 1% of work hours
+   and still leave 8 GiB reclaimable; that is 21 GiB below the default limit.
+   The fit limit is an estimate (it assumes growth comes out of reclaimable
+   pages first); the guard's own ceiling, measured, lands in the same place.
+3. **The real headroom is about 21 GiB beside the lineup.** The lineup holds
+   63.4 GiB; the work-hours ceiling's p5 is 84.6 GiB. That is the room for
+   KV and context or one more small model, and it moves with what else runs
+   on the Mac (apps, the Docker VM), not with a sysctl.
+
+So the lever for more model memory on this Mac is the guard (its tier or
+`memory_guard_custom_ceiling_gb`) and what runs beside oMLX. The guard would
+then be trading the 8 GiB margin away, so any change there needs the same
+swap and refusal check this run made. Raising `iogpu.wired_limit_mb` is closed
+as a dead end for day-to-day use; it matters only for a session with every
+other application closed.
+
+### The only swap came from a benchmark (`memory_watch_all.json`)
+
+Across all samples, swap peaked at 55.1 GiB, the compressor at 94.7 GiB,
+available fell to 7.4 GiB and `memorystatus_level` to 10. All 316 samples with
+swap over 1 GiB fall after 2026-11-29 11:40: the bf16 download and the
+`bench/kld.py` passes of §57, which held about 50 GiB outside oMLX. oMLX's guard
+lowered its ceiling to 61.8 GB at 11:40 and evicted the lineup in turn, as §57
+describes; the sampled ceiling went as low as 23.7 GiB. About 13 GiB of swap
+was still allocated when sampling stopped. The other stress windows
+(2026-11-27 11:00–12:00 and 2026-11-28 14:00–18:00, extra models or Splash
+loaded) took available to 10–12 GiB and wired memory to 89 GiB but caused no
+swap. The whole-run figures are therefore a benchmark worst case, not a
+workday one (fit limit p1 47.8 GiB, min 3.8).
+
+### Caveats
+
+- 4.7 days of one owner's work, 2.5 workdays at rest, one of them (2026-11-27)
+  cut by benchmark runs. A heavier application mix moves every number above.
+- `model_memory_max` is the guard's ceiling at the moment of the sample, not
+  a promise; it moved 82.9–95.0 GiB within work hours.
+- "Available" leaves out memory macOS could get by compressing applications.
+  Using it would mean pressure on them, which is what the 8 GiB margin keeps
+  away from.
+- The `memory_watch.py` docstring said the oMLX ceiling follows the Metal
+  limit and would prove a raise took effect. It does not; corrected.

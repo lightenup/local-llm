@@ -1,0 +1,87 @@
+{
+  "margin_gib": 8.0,
+  "lineup": null,
+  "phases": {
+    "0": {
+      "samples": 13410,
+      "from": "2026-11-24T21:03:42+01:00",
+      "to": "2026-11-29T14:25:34+01:00",
+      "omlx_max_gib": {
+        "min": 23.66,
+        "p5": 83.5,
+        "p50": 89.06,
+        "p95": 96.99,
+        "max": 109.25
+      },
+      "omlx_used_gib": {
+        "p50": 63.39,
+        "p95": 63.39,
+        "max": 84.52
+      },
+      "available_gib": {
+        "min": 7.4,
+        "p1": 15.15,
+        "p5": 30.29,
+        "p50": 38.06
+      },
+      "fit_limit_gib": {
+        "min": 3.82,
+        "p1": 47.81,
+        "p5": 66.67
+      },
+      "ceiling_gap_gib": {
+        "p5": -13.38,
+        "p50": -12.14,
+        "p95": -0.45
+      },
+      "wired_gib": {
+        "p50": 57.58,
+        "max": 90.56
+      },
+      "swap_used_gib": {
+        "p50": 0.04,
+        "max": 55.1
+      },
+      "compressor_gib": {
+        "p50": 9.03,
+        "max": 94.66
+      },
+      "memorystatus_level": {
+        "min": 10,
+        "p50": 48
+      },
+      "per_min": {
+        "pageouts": {
+          "p95": 0.0,
+          "max": 3950.32
+        },
+        "swapins": {
+          "p95": 0.0,
+          "max": 898422.0
+        },
+        "swapouts": {
+          "p95": 0.0,
+          "max": 4663734.19
+        },
+        "compressions": {
+          "p95": 0.0,
+          "max": 19511150.91
+        }
+      },
+      "refusals": 0,
+      "refusal_times": [],
+      "top_peak_rss_gib": {
+        "omlx-server": 33.4,
+        "python3.11": 21.38,
+        "splash": 9.99,
+        "com.apple.Virtualization.VirtualMachine": 8.58,
+        "Microsoft Teams WebView Helper (Aperitif Renderer)": 2.02,
+        "Microsoft Edge Helper (Aperitif Renderer)": 2.02,
+        "Microsoft.CodeAnalysis.LanguageServer": 1.92,
+        "Python": 1.9,
+        "patch": 1.85,
+        "Microsoft PowerPoint": 1.61
+      }
+    }
+  }
+}

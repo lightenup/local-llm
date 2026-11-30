@@ -2335,6 +2335,11 @@ an earlier draft's "largest remaining win" claim was wrong); `chunked_prefill` (
 effect); `specprefill` on a dense checkpoint (no effect, revisit only for A1);
 raising the concurrency limit; and `qwen-code` temperature 0.7 vs 0.3.
 
+**Raising `iogpu.wired_limit_mb` for more model memory** (§58, 2026-11-29): five
+days of host sampling show oMLX's memory guard capping it at 85–93 GiB on a
+workday, below the default 107.5 GiB Metal limit, so a raise changes nothing
+day to day. The lever is the guard and what runs beside oMLX.
+
 **"Verify whether oMLX exposes draft-model / MTP speculative decoding" — already
 done, and the notes' reasoning is wrong.** MTP is shipped and validated: 17.3 →
 34.0 t/s at a 16k prompt, output-neutral across 1,664 questions. But it does *not*

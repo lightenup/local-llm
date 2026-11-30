@@ -15,8 +15,9 @@ Per sample (one JSON line):
   - wired limit, vm_stat page counts and cumulative counters (swapins,
     swapouts, pageouts, compressions), swap used, kern.memorystatus_level
   - oMLX /api/status: model_memory_used and model_memory_max. The max is
-    oMLX's own ceiling, derived from the Metal limit; seeing it move after a
-    raise is the evidence the raise took effect (§24).
+    oMLX's own ceiling. It is not the Metal limit: the memory guard sets it to
+    about used + available - 10 GiB and only caps it at the Metal limit
+    (FINDINGS §58), so it moves after a raise only when the host is idle.
   - the top processes by RSS
 
 `summary` reports, per limit: p50/p95/max swap used, swap-in/out and pageout
@@ -26,10 +27,16 @@ that would still have left --margin GiB reclaimable had oMLX grown to it:
 available + oMLX used - margin, where available = free + inactive +
 speculative + purgeable. It is an estimate (assumed: oMLX growth comes out of
 reclaimable pages first); swap and refusal rates are the measured check.
+`ceiling_gap` is oMLX's ceiling minus (oMLX used + available).
+
+`--lineup` keeps only samples whose oMLX loaded set is exactly the given
+models, which drops benchmark windows; `--workhours` splits each limit into
+weekday 08-18 and the rest.
 
     python3 bench/memory_watch.py sample --out ~/Library/Logs/llm_queue/memory_watch.jsonl
     python3 bench/memory_watch.py summary --in ~/Library/Logs/llm_queue/memory_watch.jsonl
     python3 bench/memory_watch.py summary --in ... --json results/memory_watch_summary.json
+    python3 bench/memory_watch.py summary --in ... --lineup A,B,C --workhours
 """
 
 from __future__ import annotations
@@ -195,17 +202,32 @@ def refusals(since: dt.datetime, until: dt.datetime, logs: Path = OMLX_LOGS) -> 
     return hits
 
 
-def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS) -> dict:
+def is_workhours(s: dict) -> bool:
+    t = dt.datetime.fromisoformat(s["ts"])
+    return t.weekday() < 5 and 8 <= t.hour < 18
+
+
+def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS,
+              lineup: set[str] | None = None, workhours: bool = False) -> dict:
+    if lineup is not None:
+        samples = [s for s in samples
+                   if s.get("omlx") and set(s["omlx"]["loaded"]) == lineup]
     phases: dict[str, list[dict]] = {}
     for s in samples:
-        phases.setdefault(str(s.get("wired_limit_mb")), []).append(s)
-    out = {"margin_gib": margin, "phases": {}}
+        key = str(s.get("wired_limit_mb"))
+        if workhours:
+            key += "/work" if is_workhours(s) else "/off"
+        phases.setdefault(key, []).append(s)
+    out = {"margin_gib": margin, "lineup": sorted(lineup) if lineup else None,
+           "phases": {}}
     for limit, ss in phases.items():
         r = rates(ss)
         used = [s["omlx"]["used_gib"] for s in ss if s.get("omlx")]
         ceil = [s["omlx"]["max_gib"] for s in ss if s.get("omlx")]
         fit = [available_gib(s) + (s["omlx"]["used_gib"] if s.get("omlx") else 0) - margin
                for s in ss]
+        gap = [s["omlx"]["max_gib"] - s["omlx"]["used_gib"] - available_gib(s)
+               for s in ss if s.get("omlx")]
         tops: dict[str, float] = {}
         for s in ss:
             for p in s.get("top", []):
@@ -215,12 +237,15 @@ def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS) -> dic
         ref = refusals(first, last, logs)
         out["phases"][limit] = {
             "samples": len(ss), "from": ss[0]["ts"], "to": ss[-1]["ts"],
-            "omlx_max_gib": {"min": pct(ceil, 0), "p50": pct(ceil, 50), "max": pct(ceil, 100)},
+            "omlx_max_gib": {"min": pct(ceil, 0), "p5": pct(ceil, 5), "p50": pct(ceil, 50),
+                             "p95": pct(ceil, 95), "max": pct(ceil, 100)},
             "omlx_used_gib": {"p50": pct(used, 50), "p95": pct(used, 95), "max": pct(used, 100)},
             "available_gib": {"min": pct([available_gib(s) for s in ss], 0),
+                              "p1": pct([available_gib(s) for s in ss], 1),
                               "p5": pct([available_gib(s) for s in ss], 5),
                               "p50": pct([available_gib(s) for s in ss], 50)},
             "fit_limit_gib": {"min": pct(fit, 0), "p1": pct(fit, 1), "p5": pct(fit, 5)},
+            "ceiling_gap_gib": {"p5": pct(gap, 5), "p50": pct(gap, 50), "p95": pct(gap, 95)},
             "wired_gib": {"p50": pct([gib(s["vm"], "wired") for s in ss], 50),
                           "max": pct([gib(s["vm"], "wired") for s in ss], 100)},
             "swap_used_gib": {"p50": pct([s["swap_used_gib"] or 0 for s in ss], 50),
@@ -238,15 +263,21 @@ def summarise(samples: list[dict], margin: float, logs: Path = OMLX_LOGS) -> dic
 
 def render(summary: dict) -> str:
     lines = [f"margin {summary['margin_gib']} GiB"]
-    for limit, p in summary["phases"].items():
-        label = "default (0)" if limit == "0" else f"{limit} MB"
+    if summary.get("lineup"):
+        lines.append("lineup only: " + ", ".join(summary["lineup"]))
+    for key, p in summary["phases"].items():
+        limit, _, part = key.partition("/")
+        label = ("default (0)" if limit == "0" else f"{limit} MB") + (f", {part}" if part else "")
         lines += [
             f"\n== iogpu.wired_limit_mb {label}: {p['samples']} samples, {p['from']} .. {p['to']}",
             f"oMLX ceiling min/p50/max {p['omlx_max_gib']['min']}/{p['omlx_max_gib']['p50']}/"
             f"{p['omlx_max_gib']['max']} GiB; used p50/p95/max "
             f"{p['omlx_used_gib']['p50']}/{p['omlx_used_gib']['p95']}/{p['omlx_used_gib']['max']}",
-            f"available min/p5/p50 {p['available_gib']['min']}/{p['available_gib']['p5']}/{p['available_gib']['p50']} GiB",
+            f"available min/p1/p5/p50 {p['available_gib']['min']}/{p['available_gib']['p1']}/"
+            f"{p['available_gib']['p5']}/{p['available_gib']['p50']} GiB",
             f"fit limit min/p1/p5 {p['fit_limit_gib']['min']}/{p['fit_limit_gib']['p1']}/{p['fit_limit_gib']['p5']} GiB",
+            f"ceiling - (used + available) p5/p50/p95 {p['ceiling_gap_gib']['p5']}/"
+            f"{p['ceiling_gap_gib']['p50']}/{p['ceiling_gap_gib']['p95']} GiB",
             f"wired p50/max {p['wired_gib']['p50']}/{p['wired_gib']['max']} GiB",
             f"swap used p50/max {p['swap_used_gib']['p50']}/{p['swap_used_gib']['max']} GiB; "
             f"compressor p50/max {p['compressor_gib']['p50']}/{p['compressor_gib']['max']} GiB; "
@@ -279,6 +310,10 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--margin", type=float, default=8.0,
                    help="GiB to keep reclaimable for macOS (default 8)")
     b.add_argument("--json", type=Path, help="also write the summary here")
+    b.add_argument("--lineup", help="comma-separated oMLX models; keep only samples "
+                   "with exactly this set loaded")
+    b.add_argument("--workhours", action="store_true",
+                   help="split each limit into weekday 08-18 and the rest")
     args = ap.parse_args(argv)
 
     if args.cmd == "sample":
@@ -290,7 +325,8 @@ def main(argv: list[str] | None = None) -> int:
     if not samples:
         print(f"no samples in {args.inp}", file=sys.stderr)
         return 1
-    summary = summarise(samples, args.margin)
+    lineup = set(args.lineup.split(",")) if args.lineup else None
+    summary = summarise(samples, args.margin, lineup=lineup, workhours=args.workhours)
     print(render(summary))
     if args.json:
         args.json.write_text(json.dumps(summary, indent=2) + "\n")

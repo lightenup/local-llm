@@ -1,0 +1,29 @@
+id      = "deadend_wired_limit_raise"
+title   = "Raising the kernel Metal limit (iogpu.wired_limit_mb)"
+status  = "dead-end"
+models  = []
+section = 58
+section_title = "Raising `iogpu.wired_limit_mb` would not give the models more memory: oMLX's guard binds first"
+rationale = "Five days of host sampling at the default limit (about 107.5 GiB) with the lineup loaded at 63.4 GiB: oMLX's memory guard sets its ceiling to used + available - about 12 GiB, which sat at 84.6-92.5 GiB (p5-p95) in work hours and never above 95 GiB. The Metal limit is out of reach on a workday, so raising it changes nothing. Real headroom beside the lineup is about 21 GiB; the only swap in the run came from the bf16 KL benchmark."
+updated = 2026-11-29
+
+[[metrics]]
+name      = "oMLX ceiling, work hours p5"
+unit      = "GiB"
+direction = "higher"
+headline  = true
+tooltip_what     = "oMLX's own memory ceiling (model_memory_max) at the 5th percentile of weekday 08-18 samples, lineup loaded."
+tooltip_how      = "bench/memory_watch.py every 30 s, 2026-11-24 to 2026-11-29; summary --lineup --workhours."
+tooltip_evidence = "2,779 samples; the default Metal limit is about 107.5 GiB; see §58."
+source_file = "memory_watch_lineup.json"
+source_path  = "phases.0/work.omlx_max_gib.p5"
+
+[[metrics]]
+name      = "fit limit, work hours p1"
+unit      = "GiB"
+direction = "higher"
+tooltip_what     = "Largest oMLX footprint that would still leave 8 GiB reclaimable, worst 1% of work-hours samples."
+tooltip_how      = "available + oMLX used - 8 GiB margin, per sample; summary --lineup --workhours."
+tooltip_evidence = "An estimate; the measured guard ceiling lands in the same place; see §58."
+source_file = "memory_watch_lineup.json"
+source_path  = "phases.0/work.fit_limit_gib.p1"
