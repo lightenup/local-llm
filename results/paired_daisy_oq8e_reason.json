@@ -1,0 +1,106 @@
+{
+  "arm_a": "acc_splash173_8bit_reason",
+  "arm_b": "acc_daisy_oq8e_reason",
+  "suites": {
+    "mmlu_pro": {
+      "n_shared": 500,
+      "both_correct": 312,
+      "neither_correct": 171,
+      "only_a_correct": 10,
+      "only_b_correct": 7,
+      "discordant": 17,
+      "net_to_b": -3,
+      "score_a": 64.4,
+      "score_b": 63.8,
+      "p_value": 0.62906,
+      "flips_to_a_sample": [
+        "10001",
+        "1181",
+        "4222",
+        "4226",
+        "4282",
+        "4344",
+        "5849",
+        "8038"
+      ],
+      "flips_to_b_sample": [
+        "11019",
+        "4899",
+        "4993",
+        "5020",
+        "6821",
+        "777",
+        "7884"
+      ]
+    },
+    "gsm8k": {
+      "n_shared": 500,
+      "both_correct": 461,
+      "neither_correct": 24,
+      "only_a_correct": 9,
+      "only_b_correct": 6,
+      "discordant": 15,
+      "net_to_b": -3,
+      "score_a": 94.0,
+      "score_b": 93.4,
+      "p_value": 0.60724,
+      "flips_to_a_sample": [
+        "1030",
+        "234",
+        "250",
+        "334",
+        "340",
+        "409",
+        "635",
+        "752"
+      ],
+      "flips_to_b_sample": [
+        "1067",
+        "181",
+        "394",
+        "534",
+        "607",
+        "675"
+      ]
+    },
+    "mathqa": {
+      "n_shared": 500,
+      "both_correct": 204,
+      "neither_correct": 272,
+      "only_a_correct": 14,
+      "only_b_correct": 10,
+      "discordant": 24,
+      "net_to_b": -4,
+      "score_a": 43.6,
+      "score_b": 42.8,
+      "p_value": 0.54126,
+      "flips_to_a_sample": [
+        "101",
+        "1018",
+        "1167",
+        "1276",
+        "1286",
+        "1470",
+        "1765",
+        "2166"
+      ],
+      "flips_to_b_sample": [
+        "1087",
+        "1717",
+        "1751",
+        "1894",
+        "2684",
+        "326",
+        "382",
+        "438"
+      ]
+    }
+  },
+  "pooled": {
+    "questions": 1500,
+    "flips_to_a": 33,
+    "flips_to_b": 23,
+    "p_value": 0.22881
+  },
+  "verdict": "no significant difference (p=0.22881); A leads but within chance"
+}

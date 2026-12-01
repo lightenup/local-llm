@@ -33,6 +33,10 @@ SPLASH_DRAFTS = {
     "Qwen3.8-27B-oQ4e-mtp": SPLASH_DRAFT,
     # The 6-bit candidate for the 8-bit's roles (backlog A15), same architecture.
     "Qwen3.8-27B-oQ6": SPLASH_DRAFT,
+    # DaisyRose is an RL fine-tune of the 27B; whether the drafter still fits
+    # it is what the selection round measures.
+    "DaisyRose-27B-oQ8e-mtp": SPLASH_DRAFT,
+    "DaisyRose-27B-MLX-8bit": SPLASH_DRAFT,
 }
 
 # Every engine-level key we touch, so each variant is a full reset rather

@@ -1,0 +1,22 @@
+{
+  "label": "daisy_oq8e_mlx_mtp",
+  "model_id": "DaisyRose-27B-oQ8e-mtp",
+  "settings": {
+    "external_engine": null,
+    "mtp_enabled": true
+  },
+  "distinct": 4,
+  "of": 4,
+  "wall_tok_per_s": [
+    16.1,
+    20.7,
+    22.9,
+    18.6
+  ],
+  "outputs": [
+    "The **Whispering Veil** is a shimmering, silver-threaded river that flows silently through a misty forest, carrying the faint echoes of ancient songs in its current.",
+    "The **Velvetis** is a serpentine river of liquid indigo that hums with a low, melodic resonance, flowing silently through the heart of the Whispering Peaks.",
+    "The **Whispering Veil** is a translucent, slow-moving river in the misty highlands that hums with the low, mournful voices of ancient spirits trapped within its silver waters.",
+    "The **Velum** is a spectral, silver-threaded river that flows through the heart of the Whispering Peaks, carrying fragments of forgotten memories downstream to the sea of stars."
+  ]
+}

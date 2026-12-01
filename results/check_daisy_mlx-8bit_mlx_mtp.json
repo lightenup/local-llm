@@ -1,0 +1,22 @@
+{
+  "label": "daisy_mlx-8bit_mlx_mtp",
+  "model_id": "DaisyRose-27B-MLX-8bit",
+  "settings": {
+    "external_engine": null,
+    "mtp_enabled": true
+  },
+  "distinct": 4,
+  "of": 4,
+  "wall_tok_per_s": [
+    17.3,
+    25.9,
+    30.2,
+    29.9
+  ],
+  "outputs": [
+    "The **Velvethorn River** winds through twilight forests, its waters shimmering with an unnatural indigo glow that whispers secrets to those who listen closely at midnight.",
+    "The **Aurelian Vein** is a shimmering, gold-tinted waterway that winds through the heart of the misty Thornwood, glowing softly at night as if illuminated by the buried memories of ancient starlight.",
+    "The **Veil of Aethelgard**, a luminescent river of liquid silver that flows silently through the mist-shrouded valleys of the Northern Expanse, reflecting the stars so brightly that it illuminates the darkness like a second moon.",
+    "The **Velvet Argo** is a silvery-blue river that flows through the mist-shrouded highlands, known for its whisper-like current and the rare, luminescent flowers that bloom only along its banks."
+  ]
+}

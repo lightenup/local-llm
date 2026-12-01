@@ -5198,6 +5198,19 @@ supervisor nor the quick doctor clears it, though one call to oMLX's reload
 does. That reload also unloads every model (seen again when the bf16 was
 deleted later the same day), so the lineup has to be loaded after it.
 
+### A second checkpoint: DaisyRose-27B (added 2026-11-30, §59)
+
+The same corpus against `RadixArk/DaisyRose-27B` in bf16, its own reference
+(`results/kld_cache/daisyrose_27b_bf16.*`, untracked). The last row compares
+two bf16 checkpoints, so it measures how far RL training moved the model and
+ranks nothing.
+
+| build | reference | KL mean | KL median | KL p99 | top-1 agree | KL, code + long text |
+|---|---|---|---|---|---|---|
+| `krisfremen/DaisyRose-27B-oQ8e-mtp` | DaisyRose bf16 | 0.032 | 0.0002 | 0.39 | 97.7% | 0.0006 / 0.0010 |
+| `netprojects/DaisyRose-27B-MLX-8bit` | DaisyRose bf16 | 0.046 | 0.0004 | 0.67 | 97.2% | 0.0009 / 0.0013 |
+| DaisyRose bf16 | Qwen3.8-27B bf16 | 0.094 | 0.0015 | 1.82 | 95.2% | 0.0061 / 0.0104 |
+
 ### Adopted as a gate step
 
 On 2026-11-29 the owner adopted KL as step 0 of the candidate gate (backlog
@@ -5289,3 +5302,219 @@ workday one (fit limit p1 47.8 GiB, min 3.8).
   away from.
 - The `memory_watch.py` docstring said the oMLX ceiling follows the Metal
   limit and would prove a raise took effect. It does not; corrected.
+
+## 59. DaisyRose-27B: both 8-bit builds serve on Splash with the 27B's drafter; the oQ8e sits nearer its bf16
+
+DaisyRose-27B (`RadixArk/DaisyRose-27B`) is Qwen3.8-27B with RL training
+only, same architecture, 262,144 context. Two community 8-bit MLX builds were
+candidates for the 8-bit's roles, `long` first. `bench/daisy_select.sh`,
+2026-11-30 12:37–14:21, oMLX 0.8.4, Splash 1.7.3. The 8-bit was unloaded for
+the round. The card benchmarks of both builds and the base were not used.
+
+| | `krisfremen/DaisyRose-27B-oQ8e-mtp` | `netprojects/DaisyRose-27B-MLX-8bit` |
+|---|---|---|
+| build | oMLX 0.8.0 oQ: 98.1% at 8-bit g64, 1.9% at bf16 | mlx-vlm 8-bit affine g64, MTP in a separate file |
+| size | 30.0 GB | 29.9 GB |
+
+### Engine checks: both pass (`check_daisy_*.json`)
+
+On Splash with `Qwen3.8-27B-DFlash2` as drafter, both serve. The 8-bit's four
+profiles apply and verify unchanged. Thinking is off for code, agent and long
+and on for reason, and the 8,192-token budget holds (max 8,192 of 8,192). A
+client's temperature is overridden (4/4 distinct). Temperature 0 repeats
+three times. A tool call through `qwen-agent` returns `read_file` with the
+right path. On MLX with in-model MTP, temperature 1 gives 4/4 distinct
+answers, so §39's greedy path does not apply to either.
+
+### KL decides (§57)
+
+Against DaisyRose's own bf16 the oQ8e is lower on every source and at every
+depth to 32k: mean 0.032 against 0.046, top-1 97.7% against 97.2%. The gap,
+0.015, is above the tie line set for this round (0.01). The oQ8e sits nearer
+its bf16 than the shipped 8-bit sits to Qwen's (0.045), which points at oQ's
+mixed precision. A Qwen oQ8e was not measured.
+
+DaisyRose's bf16 against Qwen's: mean 0.094, top-1 95.2%, about the distance
+of the oQ6 from Qwen (0.110). Most of the change is on chat-shaped sources
+(livecodebench 0.27, mmlu_pro 0.11), little on plain code or long text (0.006,
+0.010). The RL training moved the model moderately. Whether it moved it for
+the better is for the suites.
+
+**Decision:** the oQ8e goes on to the suites. The netprojects build and the
+bf16 weights can be deleted; the KL cache keeps the reference.
+
+### Throughput on Splash, one run each (`tp_daisy_*_splash.json`)
+
+| prompt tokens | the 8-bit, stored (`tp_splash173_8bit`) | oQ8e | netprojects |
+|---|---|---|---|
+| 1k | 1,137 / 57 | 822 / 74 | 828 / 67 |
+| 4k | 1,098 / 68 | 808 / 59 | 767 / 67 |
+| 16k | 824 / 61 | 781 / 125 | 613 / 23 |
+| 64k | 654 / 70 | 604 / 65 | 547 / 58 |
+
+Prefill / decode, tokens per second. Decode is level with the 8-bit, so the
+drafter still fits the fine-tune. The 125 and 23 at 16k are single outliers,
+likely a probe burst (backlog B7). Prefill is 28% lower at 1–4k and 5–8% lower
+at 16–64k, unexplained. `long` work is mostly prefill, so this needs a quiet
+repeat before it counts.
+
+### Cost to the live stack
+
+The 8-bit was down 13:23–14:21. At the restore its Splash start failed and
+oMLX cached the failure (backlog B7); the script's reload cleared it and the
+quick doctor passed 24/24.
+
+### Caveats
+
+- One corpus, one seed. The tie line of 0.01 was set for this round, from
+  §57's smallest gap that came with level accuracy (0.045 to 0.110).
+- Throughput beside the live stack, one run per build, no quiet repeat.
+- The suites follow below.
+
+### The suites (2026-11-30 to 2026-12-01)
+
+The oQ8e on Splash 1.7.3 with the 8-bit's four profiles, against the 8-bit
+on the same engine. Paired McNemar on the questions where the two differ
+(`bench/paired_compare.py`).
+
+| test | the 8-bit | oQ8e | 8-bit only / oQ8e only | p |
+|---|---|---|---|---|
+| reason, thinking off: mmlu_pro / gsm8k / mathqa (`paired_daisy_oq8e_reason`) | 64.4 / 94.0 / 43.6 | 63.8 / 93.4 / 42.8 | 33 / 23 | 0.23 |
+| code, thinking off: humaneval / mbpp / livecodebench (`paired_daisy_oq8e_code`) | 92.7 / 79.4 / 83.4 | 93.9 / 81.0 / 85.8 | 39 / 61 | **0.035** |
+| reason, thinking on: mmlu_pro / gsm8k (`paired_daisy_oq8e_reason_think`) | 81.2 / 97.2 | 80.6 / 97.4 | 16 / 14 | 0.86 |
+| taskbench agent through llm_queue (`task_a15_8bit_agent_q`, `task_daisy_oq8e_agent_q`) | 216/220 | 212/220 | 8 / 4 attempts | 0.39 |
+| taskbench code through llm_queue (`task_a15_8bit_code_q`, `task_daisy_oq8e_code_q`) | 212/220 | 211/220 | 6 / 5 attempts | 1.0 |
+| retrieval and multi-hop at 131k and 262k through `qwen-long` (`longctx_daisy_oq8e_262k`) | 5/5 and multi-hop at 262k, 693 s cold (§53) | 10/10 and both multi-hops; 276 s cold at 131k, 849 s at 262k | | |
+
+- **Reason, thinking off.** A tie, and a close one: the two differ on 17 of
+  500 mmlu_pro questions, near Splash's repeat noise (§45).
+- **Code.** The oQ8e is better pooled; no suite is significant alone. The
+  8-bit's arm is from 2026-11-27, not the same night, and Splash's 0.7% repeat
+  flips (§45) are about 8 of the 100 discordant answers. Read it as a lead to
+  confirm, not a win.
+- **Reason, thinking on.** The first paired run in the served shape (open
+  item 1 in `docs/METHOD.md`), as near as oMLX's harness allows: thinking on,
+  answers capped at 8,192 tokens. A tie. The cap hit the same hard questions:
+  49 and 51 mmlu_pro answers capped, 34 by both; on the answers that finished,
+  90.0 and 89.8. gsm8k: 3 and 2 capped. The 8-bit's 81.2 / 97.2 is the first
+  thinking-on reference here.
+- **taskbench.** Level in total. One task flips every time:
+  `hschema-nested`, where the oQ8e passes `env` as a list of
+  `{"name", "value"}` pairs instead of the object the schema asks for, 5 of 5.
+  The 8-bit passes it 5 of 5. One task is no significant difference, but it
+  is deterministic and it is the JSON contract the agent clients depend on.
+- **Long.** Retrieval passes everywhere, so it cannot prefer either. The cold
+  262k prefill took 849 s against the 8-bit's 693 s, 22% slower, in line with
+  the lower prefill above.
+- **The first taskbench run is void.** The round sent it through LiteLLM,
+  which has no route for the oQ8e's profiles; all 440 calls returned 400
+  (`task_daisy_oq8e_task_*`). It was rerun through llm_queue, as for the oQ6
+  (backlog A15).
+
+### Reading
+
+Against the adoption rule (no paired loss on a suite that decides the role,
+no taskbench regression; `docs/METHOD.md`):
+
+| role | verdict |
+|---|---|
+| `reasoner` | ties, thinking off and on; no reason to change |
+| `coder` | a pooled lead (p = 0.035) against a stored arm; needs a same-night 8-bit code run before it decides anything |
+| `long` | passes; prefill 22% slower at 262k, so worse for this role as it stands |
+| agent profiles | level, with one deterministic schema failure |
+
+The oQ8e is not adopted. The open question is the code lead: a same-night
+paired rerun of the 8-bit's code suites (about 50 min, the 8-bit stays up)
+settles whether it is real.
+
+The 2026-11-30 round also triggered the outage in §60: its restore reloaded
+oMLX with a request in flight.
+
+## 60. An unload drops a request without ending its response; llm_queue held every model behind it for 11 hours
+
+*Added 2026-12-01. oMLX 0.8.4, Splash 1.7.3, LiteLLM as deployed since
+2026-11-21.*
+
+From 2026-11-30 21:12 to the next morning every role answered 429 after
+600 s. Nothing alerted.
+
+### What happened
+
+| time | event | source |
+|---|---|---|
+| 21:12:06 | a probe started the 8-bit's load | oMLX `server.log` |
+| 21:12:13 | the round's restore asked for the same load, got 409 "already loading", took it for a cached failure (backlog B7) and called `/admin/api/reload` | `daisy_round.log` |
+| 21:12:23.401 | llm_queue granted a probe's streaming gemma request | queue log |
+| 21:12:23.820 | gemma started it | `MTP path activated uid=18` |
+| 21:12:23.824 | the reload unloaded gemma: `Unloading model: gemma… (immediate abort)` | oMLX `server.log` |
+| after | oMLX reported 0 active requests and `request_abort: true`, but kept the response open and sent keep-alive frames | `/admin/api/stats`, `nettop` |
+
+At 08:02 the next morning the queue's socket to oMLX and LiteLLM's socket to
+the queue were both still open with empty buffers, and 18 bytes passed every
+30 s on both: oMLX's keep-alive, relayed. The queue held 6–8 waiters and had
+rejected 356 requests.
+
+### Four defects
+
+1. **oMLX: the unload path does not end in-flight requests.**
+   `_stop_and_unload_engine` calls `engine.stop()`, which cancels the engine
+   loop (`engine_core.py:480`) without putting a final output into the
+   request collectors. The handler waits on `await collector.get()` with no
+   timeout (`engine_core.py:1205`). The memory enforcer and the admin unload
+   with `abort_active` call `abort_all_requests()` first and are not
+   affected; reload and settings-driven reloads use the bare path.
+2. **oMLX keeps an orphaned stream alive.** `_with_sse_keepalive`
+   (`server.py:3098`) sends a keep-alive every 10 s while it waits for the
+   next event, which never comes. Any timeout that measures silence is
+   defeated.
+3. **llm_queue had no deadline.** It waited for upstream EOF or the client's
+   EOF. With one slot for all models, one orphaned request is an outage.
+4. **Our restore traps reloaded on a 409 and while clients were active.**
+   Four scripts carried the same code.
+
+LiteLLM's `request_timeout: 2400` works. A throwaway container with the live
+config against a fake upstream timed out at 20 s (timeout set to 20) for
+silent and headers-only upstreams, streaming or not, and closed the socket
+through Docker. It never fired here only because of the keep-alives.
+
+### What else can trigger it outside a benchmark
+
+| path | hangs a request |
+|---|---|
+| oMLX reload (app or `/admin/api/reload`) | yes, seen here |
+| changing a loaded model's engine settings (app, `set_variant.py`) | likely, same function; not tested |
+| admin unload with `abort_active` | no, aborts with an error first |
+| LRU eviction when another model loads | no, never evicts a model in use |
+| memory-pressure eviction | no, aborts with an error first |
+| Splash process killed mid-stream | no, tested: an error frame and `[DONE]` within the same second |
+
+### Fixes
+
+- **llm_queue** cuts a request after `--max-hold` (2,400 s from grant) or
+  after `--stall` (300 s) without real data once some has flowed. It answers
+  504, or ends a started stream with an SSE error event, and frees the slot.
+  oMLX's keep-alive frames do not count as data. The stall timer waits for
+  the first real data because a cold 262k prefill sends only keep-alives for
+  1,122 s. An orphan before the first token, as here, is cut at 2,400 s; one
+  mid-generation after 300 s. In 54,065 completed requests since 2026-10-11
+  none held the queue longer than 1,973 s. Tests:
+  `tests/test_llm_queue.py` (`UpstreamDeadlineTests`).
+- **`bench/restore_lineup.py`** replaces the four copies: a 409 waits for the
+  load, only a real failure reloads, and the reload waits up to 600 s for an
+  idle queue. Tests: `tests/test_restore_lineup.py`.
+- **oMLX**: to be reported upstream; the bare unload path should call
+  `abort_all_requests` as the others do.
+
+### Also found
+
+The live LiteLLM container's config mount is stale: the repo file was
+replaced on 2026-11-30 at 14:07 (new inode) and the bind mount still points at
+the deleted one. `get_credentials` logs a `FileNotFoundError` every 30 s. The
+settings in memory are those read at start, so behaviour is unaffected until
+the container is recreated.
+
+### Open
+
+- No alert covers a stuck queue; `llm_queue_oldest_wait_seconds` is exported
+  but not alerted on.
+- The settings-change path is untested.
