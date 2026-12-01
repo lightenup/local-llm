@@ -15,16 +15,29 @@ because every question both arms got right and every question both got wrong
 carries no information about which arm is better and drops out.
 
 Reads only saved result files, so it never touches the GPU.
+
+The verdict follows docs/METHOD.md ("Deciding"). A p value only says whether a
+difference is detectable; between near-identical builds it is "no" almost
+every time, and that is no decision. So the pooled difference is reported with
+its 95% interval and read against a margin DELTA (2 points): the interval past
++DELTA is better, past -DELTA worse, inside +/-DELTA equivalent, anything else
+inconclusive. Per-suite p values are secondary and Holm-adjusted. Arms taken
+more than a day apart are flagged: a stored arm screens, it does not decide
+(FINDINGS §59).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
+from datetime import datetime
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
+DELTA = 2.0          # points; the margin in docs/METHOD.md
+SAME_NIGHT_H = 24.0  # arms further apart than this are stored, not paired runs
 
 
 def load(label: str) -> dict:
@@ -60,6 +73,61 @@ def two_sided_binomial(k: int, n: int) -> float:
     total = 2**n
     tail = sum(comb(n, i) for i in range(0, min(k, n - k) + 1))
     return min(1.0, 2 * tail / total)
+
+
+def paired_interval(a_only: int, b_only: int, n: int, z: float = 1.96):
+    """B minus A in points, with its paired 95% interval.
+
+    Only discordant questions vary between the arms, so the variance of the
+    paired difference is (discordant - net**2 / n) / n**2 (Miller 2024,
+    arXiv 2411.00640). Normal approximation; with very few flips it is narrow.
+    """
+    if n == 0 or a_only + b_only == 0:
+        return 0.0, 0.0, 0.0
+    net = b_only - a_only
+    diff = net / n
+    se = math.sqrt(max(a_only + b_only - net * net / n, 0.0)) / n
+    return 100 * diff, 100 * (diff - z * se), 100 * (diff + z * se)
+
+
+def decide(lo: float, hi: float, delta: float = DELTA) -> str:
+    """B against A: better, worse, equivalent (inside +/-delta) or inconclusive."""
+    if lo > delta:
+        return "better"
+    if hi < -delta:
+        return "worse"
+    if -delta < lo and hi < delta:
+        return "equivalent"
+    return "inconclusive"
+
+
+def holm(pvals: dict[str, float]) -> dict[str, float]:
+    """Holm's step-down adjustment: secondary tests share one 5% budget."""
+    order = sorted(pvals, key=pvals.get)
+    m, out, running = len(order), {}, 0.0
+    for i, k in enumerate(order):
+        running = max(running, min(1.0, (m - i) * pvals[k]))
+        out[k] = running
+    return out
+
+
+def hours_apart(pa: dict, pb: dict) -> float | None:
+    """Hours between the two runs, or None if either carries no timestamp
+    (accuracy results before 2026-12-01 do not)."""
+    try:
+        ta, tb = (datetime.fromisoformat(x["at"]) for x in (pa, pb))
+    except (KeyError, TypeError, ValueError):
+        return None
+    return abs((tb - ta).total_seconds()) / 3600
+
+
+def arm_note(hours: float | None) -> str:
+    if hours is None:
+        return "arm dates unknown: treat as stored arms, screening only"
+    if hours > SAME_NIGHT_H:
+        return (f"stored arm, {hours:.0f} h apart: screening only; "
+                "rerun both arms the same night before deciding")
+    return ""
 
 
 def compare_suite(a: dict, b: dict) -> dict | None:
@@ -107,6 +175,8 @@ def main() -> int:
     ap.add_argument("arm_a", help="baseline result label, e.g. acc_code_temp07")
     ap.add_argument("arm_b", help="candidate result label, e.g. acc_code_temp03")
     ap.add_argument("--save", default="", help="save as results/paired_<name>.json")
+    ap.add_argument("--delta", type=float, default=DELTA,
+                    help=f"equivalence margin in points (default {DELTA})")
     args = ap.parse_args()
 
     pa, pb = load(args.arm_a), load(args.arm_b)
@@ -144,18 +214,30 @@ def main() -> int:
 
     pooled_n = tot_a + tot_b
     pooled_p = two_sided_binomial(tot_b, pooled_n)
+    diff, lo, hi = paired_interval(tot_a, tot_b, tot_n)
+    decision = decide(lo, hi, args.delta)
+    adj = holm({s: c["p_value"] for s, c in per_suite.items()})
+    for s, c in per_suite.items():
+        c["p_holm"] = round(adj[s], 5)
+    hours = hours_apart(pa, pb)
+    note = arm_note(hours)
     print()
-    print(f"  pooled over {tot_n} questions: {tot_a} flips to A, {tot_b} to B")
-    print(f"  pooled McNemar p = {pooled_p:.5f}")
-    if pooled_p < 0.05:
-        winner = "B" if tot_b > tot_a else "A"
-        verdict = f"{winner} is better (p={pooled_p:.5f}, pooled across suites)"
-    else:
-        verdict = (
-            f"no significant difference (p={pooled_p:.5f}); "
-            f"{'B' if tot_b > tot_a else 'A'} leads but within chance"
-        )
+    print("  per suite, secondary (Holm-adjusted p): "
+          + ", ".join(f"{s} {c['p_holm']:.3g}" for s, c in per_suite.items()))
+    print(f"  pooled over {tot_n} questions: {tot_a} flips to A, {tot_b} to B, "
+          f"McNemar p = {pooled_p:.5f}")
+    print(f"  B - A = {diff:+.2f} points, 95% CI [{lo:+.2f}, {hi:+.2f}]")
+    verdict = {
+        "better": f"B is better: the interval is above +{args.delta:g}",
+        "worse": f"B is worse: the interval is below -{args.delta:g}",
+        "equivalent": f"equivalent within +/-{args.delta:g} points",
+        "inconclusive": (f"inconclusive: the interval crosses +/-{args.delta:g}"
+                         + (f"; B ahead, interval above 0" if lo > 0 else
+                            f"; A ahead, interval below 0" if hi < 0 else "")),
+    }[decision]
     print(f"  verdict: {verdict}")
+    if note:
+        print(f"  NOTE: {note}")
 
     if args.save:
         payload = {
@@ -167,8 +249,13 @@ def main() -> int:
                 "flips_to_a": tot_a,
                 "flips_to_b": tot_b,
                 "p_value": round(pooled_p, 5),
+                "diff": round(diff, 2),
+                "ci95": [round(lo, 2), round(hi, 2)],
             },
-            "verdict": verdict,
+            "delta": args.delta,
+            "decision": decision,
+            "hours_apart": None if hours is None else round(hours, 1),
+            "verdict": verdict + (f" ({note})" if note else ""),
         }
         out = RESULTS / f"paired_{args.save}.json"
         out.write_text(json.dumps(payload, indent=2) + "\n")

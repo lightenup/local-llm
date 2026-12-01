@@ -77,6 +77,34 @@ class SiteLinkTests(unittest.TestCase):
         self.assertNotIn("docs/FINDINGS.md#", index)
         self.assertIn('href="findings.html#', index)
 
+    def test_method_page_written_from_docs(self):
+        page = (self.site / "method.html").read_text()
+        self.assertIn("<title>How models are evaluated here</title>", page)
+        self.assertIn('<nav class="toc"', page)
+        self.assertIn('href="#benchmarks-per-role"', page)
+
+    def test_method_page_links_into_findings(self):
+        page = (self.site / "method.html").read_text()
+        self.assertRegex(page, r'href="findings\.html#[^"]+">§57</a>')
+        self.assertNotIn('href="FINDINGS.md"', page)
+        self.assertNotIn("../docs/FINDINGS.md", page)
+        self.assertIn('href="findings.html"', page)
+
+    def test_method_page_reachable_from_every_page(self):
+        for name in ("index.html", "findings.html"):
+            self.assertIn('href="method.html"', (self.site / name).read_text(), name)
+        self.assertIn('href="index.html"', (self.site / "method.html").read_text())
+
+    def test_roles_strip_shows_each_role_contract(self):
+        index = (self.site / "index.html").read_text()
+        self.assertEqual(index.count('class="role-desc"'), 6)
+
+    def test_dashboard_points_at_method_where_it_applies(self):
+        index = (self.site / "index.html").read_text()
+        for anchor in ("benchmarks-per-role", "the-gate-order", "reading-a-result",
+                       "deciding"):
+            self.assertIn(f'href="method.html#{anchor}"', index, anchor)
+
 
 if __name__ == "__main__":
     unittest.main()

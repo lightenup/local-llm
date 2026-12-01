@@ -236,6 +236,9 @@ model_list:
     model_info:
       access_groups: ["local"]
       max_input_tokens: 131072
+      description: >-
+        Writing and editing code, and any output nothing else checks. Quality first:
+        the strongest model that stays resident. Thinking off, so answers start at once.
       notes: >-
         27B because opencode sends N=1, which is FINDINGS 14's regime
         (Coder-Next -16.6 on livecodebench at N=1). Flips to cn-code behind
@@ -250,6 +253,10 @@ model_list:
     model_info:
       access_groups: ["local"]
       max_input_tokens: 131072
+      description: >-
+        Hard reasoning, planning and specifications. Quality first. Thinks before it
+        answers, with a capped thinking budget. Above its window a request falls back
+        to `long` and is answered without thinking.
       notes: >-
         Thinking on, 8k budget. Coder-Next has no thinking mode and is behind
         on multi-domain reasoning (mmlu_pro -6.0, p=0.007), so this stays 27B
@@ -264,6 +271,10 @@ model_list:
     model_info:
       access_groups: ["local"]
       max_input_tokens: 131072
+      description: >-
+        High-volume work where speed matters more than the last points of quality:
+        exploring, summaries, titles, tool-driven steps. Tool calls must be right.
+        Stays resident beside the quality model, so calling it evicts nothing.
       notes: >-
         gemma-4-26B-A4B-oQ6e-mtp since 2026-10-20 (FINDINGS §41): livecodebench
         91.0 vs 81.4 and mmlu_pro+gsm8k 83.2 vs 76.9 against oQ4e (p<0.00001),
@@ -287,6 +298,9 @@ model_list:
     model_info:
       access_groups: ["local"]
       max_input_tokens: 262144
+      description: >-
+        Whole-repository and long-document reads, to the full window. Thinking off.
+        Retrieval is verified at the full window; a cold prefill there takes minutes.
       notes: >-
         Thinking off, temp 0.3, 262k verified (cold prefill 18.7 min at 262k).
         Pick it on purpose for wide context; `reasoner` still spills here above
@@ -318,6 +332,9 @@ model_list:
     model_info:
       access_groups: ["local"]
       mode: embedding
+      description: >-
+        Text embeddings for retrieval. Small on purpose, so it stays loaded beside
+        the chat models.
       notes: >-
         1024 dimensions, 0.62 GB, multilingual (verified on Norwegian input).
         0.6B on purpose: it is pinned alongside the 27Bs and oMLX does LRU
@@ -356,6 +373,9 @@ model_list:
     model_info:
       access_groups: ["local"]
       mode: rerank
+      description: >-
+        Reranks retrieval results; pairs with `embed`. Small on purpose, like
+        `embed`.
       notes: >-
         0.60 GB, pairs with `embed` above. Verified 2026-09-21 directly against
         oMLX: scored a relevant passage 1.0 and an irrelevant one 5.1e-06 on the

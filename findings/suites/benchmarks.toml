@@ -246,6 +246,7 @@ size = "two 16k-token calls per model"
 how_we_run = "Restores the lineup afterwards. --replaces drains a named model first."
 links = [
   { label = "script", url = "../bench/candidate_gate.py" },
+  { label = "where it sits in the gate order", url = "method.html#the-gate-order" },
 ]
 findings = [27, 42]
 
@@ -259,6 +260,7 @@ size = "220,537 tokens of text no build wrote: GSM8K and MMLU-Pro with human ans
 how_we_run = "bf16 once, top 64 log-probs per position cached; each build compared against the cache on MLX in-process, so it measures the weights, not Splash. Same checkpoint only."
 links = [
   { label = "script", url = "../bench/kld.py" },
+  { label = "thresholds and when it applies", url = "method.html#the-gate-order" },
 ]
 findings = [57]
 

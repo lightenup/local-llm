@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Render site/index.html and site/findings.html (FR-011).
+"""Render site/index.html, site/findings.html and site/method.html (FR-011).
 
 index.html: header with the "generated at" stamp (the only non-deterministic
 field, FR-012), the roles strip, and the anchored views #lineup, #candidates,
 #board, #dead-ends, #benchmarks, #glossary. findings.html: docs/FINDINGS.md
 rendered with the same styling, so every "FINDINGS §N" link lands on a real
-anchor offline. All CSS/JS is inline; no network.
+anchor offline. method.html: docs/METHOD.md, the same way. All CSS/JS is inline; no network.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from markdown import Rendered, inline, link_sections
 from suites import GROUP_TITLES, GROUPS, RunSummary, Suite
 
 FINDINGS_PAGE = "findings.html"
+METHOD_PAGE = "method.html"
 STAGE_LABELS = {"gate": "Gate", "accuracy": "Accuracy", "task": "Task fit",
                 "decision": "Decision"}
 STATE_GLYPH = {"pass": "✓", "fail": "✗", "partial": "◐", "none": "–"}
@@ -198,18 +199,27 @@ def _roles_for(f: Finding, roles) -> list[str]:
 
 # ---------------------------------------------------------------- views
 
-def _roles_strip(roles) -> str:
+def _method_link(anchor: str, text: str) -> str:
+    return f'<a href="{METHOD_PAGE}#{anchor}">{esc(text)}</a>'
+
+
+def _roles_strip(roles, method: bool = False) -> str:
     if not roles:
         return ""
+    which = (f' Which benchmarks decide each role: '
+             f'{_method_link("benchmarks-per-role", "method")}.' if method else "")
     out = ['<aside class="roles" aria-label="Roles at a glance">',
            '<p class="roles-intro">Clients call a <b>role</b>; LiteLLM maps it to a '
            'model and profile, so the model behind it can change without touching a '
-           'client.</p>', '<ul class="role-grid">']
+           'client. Each card states what the role is for and promises; clients '
+           f'decide which of their tasks to send to it.{which}</p>', '<ul class="role-grid">']
     for r in roles:
         ctx = f'<span class="role-ctx">{r.max_input_tokens // 1024}k context</span>' \
             if r.max_input_tokens else ""
         prof = f'<span class="role-prof">profile {esc(r.profile)}</span>' if r.profile else ""
-        out.append(f'<li class="role"><span class="role-name">{esc(r.role)}</span>'
+        desc = (f'<span class="role-desc">{inline(r.description)}</span>'
+                if r.description else "")
+        out.append(f'<li class="role"><span class="role-name">{esc(r.role)}</span>{desc}'
                    f'<span class="role-model">{esc(r.model)}</span>{prof}{ctx}</li>')
     out.append("</ul></aside>")
     return "".join(out)
@@ -307,14 +317,17 @@ def _candidate_notes(c, sections) -> str:
     return f'<ul class="notes">{"".join(notes)}</ul>' if notes else ""
 
 
-def _candidates_section(cands, sections) -> str:
+def _candidates_section(cands, sections, method: bool = False) -> str:
+    full = (' The full order, with the cheap checks between these steps and KL '
+            'against bf16 for another build of a shipped model, is in '
+            f'{_method_link("the-gate-order", "the gate order")}.' if method else "")
     out = ['<section id="candidates" aria-labelledby="candidates-h">',
            '<h2 id="candidates-h" tabindex="-1">Candidates</h2>',
            '<h3>How a model gets into the lineup</h3>', _pipeline(),
            '<p class="lede">Each step costs more than the one before and answers a '
            'different question, so a model only moves on when the cheaper step '
            'passes. A gate pass says the model <em>can run here</em>; only the '
-           'accuracy suites say whether it is <em>any good</em>.</p>',
+           f'accuracy suites say whether it is <em>any good</em>.{full}</p>',
            '<h3>Where each model stands</h3>']
     if not cands:
         out.append('<p class="empty-state">no gate or accuracy results yet</p>')
@@ -368,7 +381,7 @@ def _suite_card(s: Suite, summary: RunSummary | None, sections, gloss) -> str:
     return "".join(out)
 
 
-def _benchmarks_section(suites, summaries, sections, gloss) -> str:
+def _benchmarks_section(suites, summaries, sections, gloss, method: bool = False) -> str:
     out = ['<section id="benchmarks" aria-labelledby="benchmarks-h">',
            '<h2 id="benchmarks-h" tabindex="-1">Benchmarks</h2>']
     if not suites:
@@ -377,7 +390,14 @@ def _benchmarks_section(suites, summaries, sections, gloss) -> str:
         out.append('<p class="lede">What each suite measures, how this stack runs it, '
                    'and where to read more. Scores are not shown here: suites only '
                    'compare paired, on the same harness version. The per-model numbers '
-                   'are under <a href="#candidates">Candidates</a>.</p>')
+                   'are under <a href="#candidates">Candidates</a>.'
+                   + (f' Which suites decide which role is in '
+                      f'{_method_link("benchmarks-per-role", "benchmarks per role")}; '
+                      f'how a paired result becomes better, worse, equivalent or '
+                      f'inconclusive, in {_method_link("deciding", "deciding")}; '
+                      f'what else to check, in '
+                      f'{_method_link("reading-a-result", "reading a result")}.'
+                      if method else "") + '</p>')
         for g in GROUPS:
             in_group = [s for s in suites if s.group == g]
             if not in_group:
@@ -409,12 +429,13 @@ def _glossary_section(terms, sections) -> str:
 
 
 def _header(out: list[str], generated_at: str, title: str = "Findings — local-LLM stack",
-            other: tuple[str, str] = ("running.html", "Running now")) -> None:
+            *links: tuple[str, str]) -> None:
     out.append("<header>")
     out.append('<div class="head-row">')
     out.append(f"<h1>{esc(title)} "
                f"<span class=\"stamp\">[generated at: {esc(generated_at)}]</span></h1>")
-    out.append(f'<a class="running-link" href="{other[0]}">{esc(other[1])}</a>')
+    for href, label in links or (("running.html", "Running now"),):
+        out.append(f'<a class="running-link" href="{href}">{esc(label)}</a>')
     out.append("</div>")
 
 
@@ -430,9 +451,11 @@ def render_page(findings: list[Finding],
                 generated_at: str,
                 suites: list[Suite] | None = None,
                 summaries: dict[str, RunSummary] | None = None,
-                roles=None, candidates=None, glossary=None) -> str:
+                roles=None, candidates=None, glossary=None,
+                method: bool = False) -> str:
     """Render the complete page. `findings` is the full layer; views are
-    populated per the data-model.md status -> view mapping."""
+    populated per the data-model.md status -> view mapping. `method` says
+    site/method.html exists, so the views may point into it."""
     gloss = _Gloss(glossary)
     out = []
     out.append("<!DOCTYPE html>")
@@ -446,7 +469,11 @@ def render_page(findings: list[Finding],
     out.append("<body>")
     out.append('<a class="skip" href="#main">Skip to content</a>')
     out.append('<div id="tooltip"></div>')
-    _header(out, generated_at)
+    if method:
+        _header(out, generated_at, "Findings — local-LLM stack",
+                (METHOD_PAGE, "Method"), ("running.html", "Running now"))
+    else:
+        _header(out, generated_at)
     out.append('<div class="bar">')
     out.append('<nav aria-label="Views">')
     out.extend(f'<a href="{h}">{label}</a>' for h, label in NAV)
@@ -456,10 +483,10 @@ def render_page(findings: list[Finding],
     out.append("</div>")
     out.append("</header>")
     out.append('<main id="main">')
-    out.append(_roles_strip(roles))
+    out.append(_roles_strip(roles, method))
 
-    tail = [_candidates_section(candidates or [], sections),
-            _benchmarks_section(suites, summaries, sections, gloss),
+    tail = [_candidates_section(candidates or [], sections, method),
+            _benchmarks_section(suites, summaries, sections, gloss, method),
             _glossary_section(glossary, sections)]
 
     if not findings:
@@ -674,11 +701,22 @@ def _rationale_cell(text: str, sections, gloss) -> str:
 
 # ---------------------------------------------------------------- findings page
 
-def render_findings_page(md: Rendered, generated_at: str) -> str:
+def render_findings_page(md: Rendered, generated_at: str, method: bool = False) -> str:
     """docs/FINDINGS.md as a page. The document's own # title becomes the h1;
     the ## sections get a sticky table of contents."""
+    links = [("index.html", "Dashboard")] + ([(METHOD_PAGE, "Method")] if method else [])
+    return render_doc_page(md, generated_at, "Findings", links)
+
+
+def render_method_page(md: Rendered, generated_at: str) -> str:
+    """docs/METHOD.md as a page, laid out like findings.html."""
+    return render_doc_page(md, generated_at, "Method",
+                           [("index.html", "Dashboard"), (FINDINGS_PAGE, "Findings")])
+
+
+def render_doc_page(md: Rendered, generated_at: str, title: str,
+                    links: list[tuple[str, str]]) -> str:
     body = md.html
-    title = "Findings"
     m = re.match(r'<h1 id="[^"]*">(.*?)</h1>\n?', body)
     if m:
         title = html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))
@@ -688,7 +726,7 @@ def render_findings_page(md: Rendered, generated_at: str) -> str:
            '<meta name="viewport" content="width=device-width, initial-scale=1">',
            f"<title>{esc(title)}</title>", STYLE, "</head>", '<body class="docpage">',
            '<a class="skip" href="#main">Skip to content</a>']
-    _header(out, generated_at, title, ("index.html", "Dashboard"))
+    _header(out, generated_at, title, *links)
     out.append("</header>")
     out.append('<div class="doc-layout">')
     out.append('<nav class="toc" aria-label="Sections"><p class="toc-h">Sections</p><ol>')

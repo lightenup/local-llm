@@ -22,6 +22,11 @@ CONFIG = """model_list:
       model: openai/Big-8bit:code
     model_info:
       max_input_tokens: 131072
+      description: >-
+        Writes and edits code.
+        Quality first.
+      notes: >-
+        Not part of the description.
   - model_name: embed
     litellm_params:
       model: openai/Emb-0.6B
@@ -97,6 +102,17 @@ class RolesTests(unittest.TestCase):
         self.assertEqual([(r.role, r.model, r.profile, r.max_input_tokens) for r in roles],
                          [("coder", "Big-8bit", "code", 131072),
                           ("embed", "Emb-0.6B", None, None)])
+
+    def test_reads_the_description_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "c.yaml").write_text(CONFIG)
+            roles = load_roles(Path(d) / "c.yaml")
+        self.assertEqual([r.description for r in roles],
+                         ["Writes and edits code. Quality first.", None])
+
+    def test_every_real_role_states_its_contract(self):
+        roles = load_roles(ROOT / "proxy" / "litellm-config.yaml")
+        self.assertEqual([r.role for r in roles if not r.description], [])
 
     def test_real_config_has_the_four_chat_roles(self):
         roles = {r.role for r in load_roles(ROOT / "proxy" / "litellm-config.yaml")}

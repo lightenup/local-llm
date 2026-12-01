@@ -9,8 +9,9 @@ Exit codes:
      stale markers on exactly the affected findings
 
 Strictly read-only w.r.t. results/, profiles/, and the oMLX configuration
-(FR-010): the only files written are site/index.html and site/findings.html
-(docs/FINDINGS.md rendered, so every FINDINGS link has a real target).
+(FR-010): the only files written are site/index.html, site/findings.html
+(docs/FINDINGS.md rendered, so every FINDINGS link has a real target) and
+site/method.html (docs/METHOD.md rendered, its §N linked into findings.html).
 Benchmark suite cards come from findings/suites/*.toml, the glossary from
 findings/glossary/glossary.toml, the roles strip from proxy/litellm-config.yaml and the
 candidates view from results/ (gate, acc and task files).
@@ -32,8 +33,9 @@ from sources import resolve  # noqa: E402
 from suites import load_suites, run_summaries  # noqa: E402
 from candidates import build as build_candidates  # noqa: E402
 from markdown import render_markdown  # noqa: E402
-from render import render_findings_page, section_ids  # noqa: E402
+from render import render_findings_page, render_method_page, section_ids  # noqa: E402
 from roles import load_roles  # noqa: E402
+from render import FINDINGS_PAGE  # noqa: E402
 
 
 def load_glossary(path: Path) -> tuple[list[dict], list[Problem]]:
@@ -70,11 +72,20 @@ def _doc_link(url: str) -> str:
     return "../docs/" + url
 
 
+def _method_link(url: str) -> str:
+    """METHOD.md sits beside FINDINGS.md; its FINDINGS links go to the page."""
+    path, _, frag = url.partition("#")
+    if path == "FINDINGS.md":
+        return "findings.html" + (f"#{frag}" if frag else "")
+    return _doc_link(url)
+
+
 def main() -> int:
     root = _repo_root()
     findings_dir = root / "findings"
     results_dir = root / "results"
     findings_md = root / "docs" / "FINDINGS.md"
+    method_md = root / "docs" / "METHOD.md"
     site_dir = root / "site"
 
     findings, problems = load_findings(findings_dir)
@@ -124,14 +135,20 @@ def main() -> int:
         print("warning: no role aliases found in proxy/litellm-config.yaml", file=sys.stderr)
     html = render_page(findings, sections, resolved, stale, generated_at,
                        suites, run_summaries(results_dir), roles,
-                       build_candidates(results_dir, findings, roles), glossary)
+                       build_candidates(results_dir, findings, roles), glossary,
+                       method=method_md.is_file())
 
     site_dir.mkdir(exist_ok=True)
     (site_dir / "index.html").write_text(html)
     if findings_md.is_file():
         md = render_markdown(findings_md.read_text(), section_ids(sections), "",
                              _doc_link)
-        (site_dir / "findings.html").write_text(render_findings_page(md, generated_at))
+        (site_dir / "findings.html").write_text(
+            render_findings_page(md, generated_at, method=method_md.is_file()))
+    if method_md.is_file():
+        md = render_markdown(method_md.read_text(), section_ids(sections), FINDINGS_PAGE,
+                             _method_link)
+        (site_dir / "method.html").write_text(render_method_page(md, generated_at))
 
     views = []
     if any(f.status == "shipped" for f in findings):

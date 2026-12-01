@@ -1191,6 +1191,36 @@ def cmd_run(args) -> int:
     return 0
 
 
+def deterministic_flips(rows_a: list[dict], rows_b: list[dict]) -> list[tuple]:
+    """Tasks one arm passes on every judged attempt and the other on none.
+
+    Pooled McNemar over a saturated set drowns these: in FINDINGS §59 the oQ8e
+    failed hschema-nested 5 of 5 where the 8-bit passed 5 of 5, and the pooled
+    p was 1.0. A task needs at least two judged attempts per arm to count.
+    Returns (task, winner, A passes, B passes, attempts) per flip.
+    """
+    def tally(rows):
+        t: dict[str, list[int]] = {}
+        for r in rows:
+            if r.get("ran", True):
+                e = t.setdefault(r["id"], [0, 0])
+                e[0] += bool(r["ok"])
+                e[1] += 1
+        return t
+
+    ta, tb = tally(rows_a), tally(rows_b)
+    out = []
+    for tid in sorted(set(ta) & set(tb)):
+        (pa, na), (pb, nb) = ta[tid], tb[tid]
+        if min(na, nb) < 2:
+            continue
+        if pa == na and pb == 0:
+            out.append((tid, "A", pa, pb, min(na, nb)))
+        elif pb == nb and pa == 0:
+            out.append((tid, "B", pa, pb, min(na, nb)))
+    return out
+
+
 def cmd_compare(args) -> int:
     """McNemar per category and pooled, matching bench/paired_compare.py."""
     from math import comb
@@ -1323,6 +1353,17 @@ def cmd_compare(args) -> int:
               "discriminate,\n  not that the models are equivalent. Check the "
               "per-category rates above:\n  a category at 100% for both arms "
               "is carrying no signal at all.")
+
+    # Deterministic flips: a decision signal of their own (docs/METHOD.md).
+    flips = deterministic_flips(A["rows"], B["rows"])
+    print(f"\n  deterministic flips (all attempts one way, none the other): "
+          f"{len(flips) or 'none'}")
+    for tid, win, pa_, pb_, n in flips:
+        print(f"    {tid:24s} {win} passes   A {pa_}/{n}   B {pb_}/{n}")
+    from paired_compare import arm_note, hours_apart
+    note = arm_note(hours_apart(A, B))
+    if note:
+        print(f"  NOTE: {note}")
 
     # tokens-to-result: the D1 metric that is not a pass rate.
     ta = [t for i in shared for t in a[i]["toks"]]

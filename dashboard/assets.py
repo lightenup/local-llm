@@ -206,11 +206,12 @@ figure.chart figcaption { font-weight: 600; font-size: .95rem; margin-bottom: .3
 .roles { margin: 1.5rem 0 0; }
 .roles-intro { margin: 0 0 .6rem; font-size: .9rem; color: var(--secondary); }
 .role-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: .6rem;
-             grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); }
+             grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .role { background: var(--surface); border: 1px solid var(--border);
         border-left: 4px solid var(--chart); border-radius: .5rem;
         padding: .5rem .7rem; display: grid; gap: .1rem; min-width: 0; }
 .role-name { font-weight: 700; font-size: 1.05rem; }
+.role-desc { font-size: .85rem; margin: .1rem 0 .3rem; }
 .role-model { font-size: .85rem; overflow-wrap: anywhere; }
 .role-prof, .role-ctx { font-size: .75rem; color: var(--secondary); }
 

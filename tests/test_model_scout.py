@@ -211,7 +211,7 @@ class RoleTests(unittest.TestCase):
     def test_role_table_carries_incumbent_and_bar(self):
         r = ms.role_table(POLICY)["coder"]
         self.assertEqual(r["incumbent"], "Qwen3.8-27B-8bit:qwen-code")
-        self.assertIn("59.8", r["bar"])
+        self.assertIn("83.4", r["bar"])
 
     def test_notification_lists_roles(self):
         fam = {"roles": [{"role": "coder", "eligible": True, "why": ""},

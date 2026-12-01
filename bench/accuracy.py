@@ -21,6 +21,7 @@ import argparse
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
 
@@ -183,6 +184,7 @@ def main() -> int:
 
     payload = {
         "label": args.label,
+        "at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "group": args.group,
         "model_id": args.model,
         "request": {

@@ -5,6 +5,7 @@ served by oMLX on an M5 Max / 128 GB MacBook Pro.
 
 Full measurements and rationale: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 What is planned next, across the whole local stack: **[docs/backlog.md](docs/backlog.md)**.
+How a model is evaluated, and which benchmarks decide which role: **[docs/METHOD.md](docs/METHOD.md)**.
 
 ## What you get
 
@@ -45,20 +46,20 @@ and checks Splash is serving; `apply plain` rolls back to in-process MLX.
 | max usable context | 32,768 (config cap) | **262,144** (verified) |
 | `top_k` | 0 (disabled — a defect) | 20 (per checkpoint) |
 
-Validated end to end by ~40 hours of hands-off benchmarking (docs/FINDINGS.md §8):
+Validated by paired runs on the engine it ships on (method: docs/METHOD.md):
 
-- **MTP changes nothing about the output.** On four of six eval suites, 1,664
-  questions produced identical verdicts question for question; the other two
-  diverged well inside chance and in MTP's favour.
-- **The 1.8× is single-stream only.** It is 1.74× at batch 1 and 0.99× at batch 2
-  and above. Correct for how a coding client actually calls it, worthless for
-  batch serving.
+- **Splash changes nothing about the answers.** Against MLX on the same
+  questions, reason, general, safety and code all sit within chance (§45), and
+  Splash 1.7.3 scores the same as 1.6.0 (§52).
+- **262k is usable, not just admitted**: 5/5 needles and multi-hop at 262k
+  through `qwen-long`, 693 s cold (§53).
 - **`qwen-reason`'s thinking budget stays on.** With it off, one hard prompt in
-  eight burned all 32,768 tokens and returned no answer at all.
-- **Long-context retrieval is clean**: 15/15 needles at five depths and 3/3
-  multi-hop, verified to 136k tokens.
+  eight burned all 32,768 tokens and returned no answer at all (§8).
+- **MTP is no longer the speed-up.** Its `vlm_mtp` path ignored the sampler and
+  decoded greedily (§39), so earlier thinking-off MTP results were greedy.
 - **Dead ends, so you can skip them:** ANE prefill, TurboQuant KV, the in-memory
-  hot cache, `chunked_prefill`, `specprefill`, and raising the concurrency limit.
+  hot cache, `chunked_prefill`, `specprefill`, raising the concurrency limit and
+  raising `iogpu.wired_limit_mb` (§58).
 
 ## Quick start
 
@@ -89,73 +90,24 @@ curl http://127.0.0.1:8000/v1/chat/completions \
        "messages":[{"role":"user","content":"hello"}]}'
 ```
 
+## Roles and clients
+
+LiteLLM, llm_queue and oMLX are the core. LiteLLM defines the roles (`coder`,
+`reasoner`, `fast`, `long`, `embed`, `rerank`) and maps each to a model and
+profile; oMLX serves them. Each role's contract, what it is for and what it
+promises, is its `description` in `proxy/litellm-config.yaml`, shown on the
+dashboard's roles strip.
+
+Clients call roles, never models, and decide for themselves which of their
+tasks go to which role. opencode and the homelab gateway (a LiteLLM of its
+own, which Hermes calls) keep that mapping in their own configuration, not
+here. When a role's contract changes, they are the ones who re-map.
+
 ## From opencode
 
-All four profiles are wired up, with each agent pinned to the profile that fits
-its job, so normal use needs no switching:
-
-| agent | model | why |
-|---|---|---|
-| `build` (default) | `Qwen3.8-27B-8bit:qwen-code` | code quality at N=1 (FINDINGS §14) |
-| `plan` | `Qwen3.8-27B-8bit:qwen-reason` | reasoning; oQ4e loses it at p=0.0095 |
-| `explore`, `general` | `oQ4e:oq-agent` | 1.73× decode, resident alongside the 8-bit |
-| `title`, `summary`, `compaction` | `oQ4e:oq-agent` | quality-insensitive; frees the 8-bit |
-| `speckit` | `Qwen3.8-27B-8bit:qwen-reason` | reasoning |
-| `speckit-wide` | `Qwen3.8-27B-8bit:qwen-long` | 262k; `oq-long` also reaches it without eviction |
-
-Or address them by **role** through the proxy — `coder`, `reasoner`, `fast`, `long` —
-so the model behind a role changes in one line. See `proxy/`.
-
-The split is quality against speed: `oQ4e` is 1.73× the 8-bit's decode and
-measurably worse on both code (p = 0.00119) and reasoning (p = 0.0095), so it
-takes the speed-dominated, quality-insensitive work while the 8-bit keeps
-everything whose correctness is not independently checked.
-
-### Coder-Next was retired on 2026-09-12
-
-It held `explore`/`general`/`title`/`summary` for its 3× prefill. Two things it
-had never been measured against took the job away:
-
-- **Quality.** It is **10.8 livecodebench points worse** than the 4-bit sibling
-  now in the role — 43.2 against 54.0, p = 0.00006.
-- **Residency.** At 64.7 GB it could not stay loaded beside the 8-bit once the
-  memory guard reserved KV, so **every alternation cost ~20 s** of evict and
-  reload — on a routing table that alternates on almost every call. At a 16k
-  prompt its prefill advantage saves 13.9 s, so break-even was ~1.4 prefills per
-  alternation. It was losing.
-
-`oQ4e` is 16.0 GB, and alternates with the 8-bit at **2.6 s and zero evictions**
-(measured, 8 consecutive swaps). It has *no* prefill advantage — same
-architecture as the 8-bit, 798 vs 793 tok/s — so the one thing Coder-Next was
-genuinely better at is simply gone from the lineup. Keep it on disk for a
-long-context scan that stays on one model across many large prefills; nothing
-here does that. Details: docs/backlog.md §A2c.
-
-> **Memory, for when a third model is considered.** The guard's per-request KV
-> projection is prompt-linear at ~45 KB/token plus ~0.42 GB fixed. It is *not*
-> the "~9× over-estimate" an earlier draft of this paragraph claimed — FINDINGS
-> §18 retracted that, and in the opposite direction. Budget against the guard's
-> projection, not the weights: that is what made a 94 GB pair unworkable on a
-> 128 GB machine, and what makes the current 44 GB pair comfortable. But do not
-> read every refusal as a residency problem. §35 caught the preflight guard
-> refusing an 18-token prompt on frozen numbers. §36 traced a large-prompt
-> refusal to pinning: the guard could not evict the idle model, which would
-> have freed enough. No model is pinned now. See docs/FINDINGS.md §18, §35, §36
-> and docs/backlog.md §A3b.
-
-### Qwen3.8-Flash-Next is on trial, not in the lineup (2026-09-13)
-
-`Qwen3.8-Flash-Next-oQ4e-mtp` (125B/6B-active, 69.4 GB resident) is downloaded and
-profiled as `fn-code`/`fn-agent`/`fn-reason`, and is deliberately wired to **no
-role alias** — nothing routes to it. Measured so far: MTP works and is worth
-1.87×, decode is 74.57 tok/s (the 16 GB fast tier's speed at 4.3× its memory), and
-it cannot be used concurrently with the lineup at 63.5 s per swap. The axis it was
-fetched for, agentic work, is still unmeasured and needs the proxy restarted.
-
-**To pick this up: docs/backlog.md §A6, "How to resume this arm"** — blockers,
-exact invocations, and which result files exist. Full measurements in
-docs/FINDINGS.md §26, which also corrects §7's presence-penalty rule and records
-that oMLX's own pool already does LRU eviction, pinning and idle TTL.
+opencode is one client of the core. Its agents call roles through LiteLLM's
+`role/` provider. Which models have left the lineup, and why, is on the
+dashboard's status board (Coder-Next §13, Flash-Next §27).
 
 Sampling is owned by the profile, not the client: all four set `force_sampling`,
 so oMLX ignores any `temperature`/`top_p`/`top_k` a client sends. Without it
@@ -163,9 +115,9 @@ opencode's own default (0.55 for Qwen models) silently replaced every profile's
 temperature. See docs/FINDINGS.md §7.
 
 ```bash
-opencode models omlx                                  # list the four
-opencode run -m omlx/Qwen3.8-27B-8bit:qwen-long "…"   # force one
-opencode run --agent plan "…"                         # uses qwen-reason
+opencode models role                # list the roles
+opencode run -m role/long "…"       # call one role
+opencode run --agent plan "…"       # an agent, mapped to a role in its config
 ```
 
 The config lives in **`~/Development/private/dotfiles/opencode/opencode.json`**
