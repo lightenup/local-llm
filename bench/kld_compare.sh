@@ -17,28 +17,7 @@ note() { printf '\n======== %s  [%s]\n' "$1" "$(date '+%Y-%m-%d %H:%M:%S')"; }
 
 finish() {
   note "restore shipped state"
-  python3 - <<'PYX'
-import sys; sys.path.insert(0, "bench")
-from omlx_client import Omlx
-o = Omlx()
-lineup = ("Qwen3.8-27B-8bit", "gemma-4-26B-A4B-it-oQ6e-mtp",
-          "Qwen3-Embedding-0.6B-8bit", "Qwen3-Reranker-0.6B-mxfp8")
-failed = []
-for m in lineup:
-    try:
-        o.load(m)
-    except Exception as e:
-        print(f"  load {m}: {str(e)[:160]}")
-        failed.append(m)
-if failed:  # a cached load failure only clears on reload (oMLX engine_pool)
-    print("  reload:", o.post("/admin/api/reload", {}, timeout=300))
-    for m in lineup:
-        try:
-            o.load(m)
-        except Exception as e:
-            print(f"  load {m} after reload: {str(e)[:160]}")
-print("  loaded:", [m["id"] for m in o.models() if m.get("loaded")])
-PYX
+  python3 -u bench/restore_lineup.py  # waits for an idle queue before any reload (§60)
   python3 -u bench/set_variant.py apply splash_262k
   python3 -u profiles/apply.py --verify-only
   python3 -u bench/doctor.py --quick --out results/doctor_after_kld_compare.json

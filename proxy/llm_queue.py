@@ -21,6 +21,12 @@ Policy:
     runs next. That bound stops starvation.
   * A full queue, or a wait longer than --max-wait seconds, gets HTTP 429
     with Retry-After.
+  * A granted request that oMLX does not finish is cut: after --max-hold
+    seconds in all, or after --stall seconds without real data once some has
+    flowed. The client gets 504, or an SSE error event if the stream had
+    started, and the slot frees. An unload drops a request without ending its
+    response and oMLX keeps the stream alive with keep-alive frames, so
+    without this one lost request blocks every model (FINDINGS §60).
   * Models are never pinned or loaded here. oMLX's own LRU and TTLs do that.
     The group key is the FULL model id, profile included. A profile can carry
     load-time settings (MTP, ANE prefill, turboquant...), and oMLX then treats
@@ -186,6 +192,8 @@ class Config:
     upstream_port: int = 8000
     max_wait: float = 600.0
     retry_after: int = 30
+    max_hold: float = 2400.0   # seconds from grant before the relay is cut
+    stall: float = 300.0       # seconds without real data, once some has flowed
 
 
 async def _read_request(reader: asyncio.StreamReader):
@@ -446,15 +454,36 @@ def _text_response(text: str, ctype="text/plain; version=0.0.4") -> bytes:
             f"Content-Length: {len(data)}\r\nConnection: close\r\n\r\n").encode() + data
 
 
-async def _race(fut_coro, eof):
-    """Await fut_coro unless the client closes first. Returns (done, result)."""
+class _Deadline(Exception):
+    pass
+
+
+async def _race(fut_coro, eof, timeout=None):
+    """Await fut_coro unless the client closes first. Returns (done, result).
+    Raises _Deadline if neither happens within timeout seconds."""
     task = asyncio.ensure_future(fut_coro)
     waits = {task} | ({eof} if eof and not eof.done() else set())
-    done, _ = await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+    done, _ = await asyncio.wait(waits, timeout=timeout,
+                                 return_when=asyncio.FIRST_COMPLETED)
     if task not in done:
         task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        if not done:
+            raise _Deadline
         return False, None
     return True, task.result()
+
+
+def _has_real_data(chunk: bytes) -> bool:
+    """False when a chunk holds only blank lines and oMLX keep-alive frames:
+    SSE comments (": keep-alive") and data chunks from the model "keepalive".
+    oMLX keeps sending those on a stream whose request an unload dropped, so
+    they are no sign of progress (FINDINGS §60)."""
+    for line in chunk.split(b"\n"):
+        s = line.strip()
+        if s and not s.startswith(b":") and b'"model":"keepalive"' not in s:
+            return True
+    return False
 
 
 class Server:
@@ -530,13 +559,13 @@ class Server:
             t0 = time.monotonic()
             extra = (f"X-LLM-Queue-Wait-Ms: {int(waited * 1000)}\r\n"
                      f"X-LLM-Queue-Depth: {self.q.depth()}\r\n") if gated else ""
-            status, client_gone = await self._relay(
+            status, relayed = await self._relay(
                 method, target, headers, body, writer, eof, extra)
             held = time.monotonic() - t0
             if gated:
-                outcome = "client_gone" if client_gone else "ok"
+                outcome = relayed
                 log.info("release    %s held=%.1fs status=%s%s", model, held, status,
-                         " (client gone)" if client_gone else "")
+                         "" if relayed == "ok" else f" ({relayed})")
         except (ConnectionError, OSError) as e:
             if model is not None and outcome is None:
                 outcome = "upstream_error" if granted and status is None else "client_gone"
@@ -558,9 +587,30 @@ class Server:
                 pass
 
     async def _relay(self, method, target, headers, body, writer, eof, extra=""):
-        """Returns (upstream status or None, client_gone)."""
+        """Returns (upstream status or None, outcome).
+
+        The outcome is "ok", "client_gone", or, when oMLX does not finish the
+        response in time, "upstream_timeout" (held max_hold seconds) or
+        "upstream_stalled" (no real data for stall seconds after some had
+        flowed). Either cut frees the slot: an unload drops a request without
+        ending its response, and oMLX keeps the stream alive with keep-alive
+        frames, so neither EOF nor the client's own read timeout ever comes
+        (FINDINGS §60). The stall timer waits for real data because a long
+        prefill legitimately sends only keep-alives (a cold 262k prefill took
+        1,122 s)."""
         ur, uw = await asyncio.open_connection(self.cfg.upstream_host,
                                                self.cfg.upstream_port)
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + self.cfg.max_hold
+        last_real = None
+        status = None
+
+        def budget():
+            left = deadline - loop.time()
+            if last_real is not None:
+                left = min(left, last_real + self.cfg.stall - loop.time())
+            return max(left, 0)
+
         try:
             out = [f"{method} {target} HTTP/1.1",
                    f"Host: {self.cfg.upstream_host}:{self.cfg.upstream_port}"]
@@ -570,22 +620,39 @@ class Server:
             await uw.drain()
             # Non-streaming responses send headers only at the end, so the head
             # read races the client's EOF too.
-            ok, head = await _race(ur.readuntil(b"\r\n\r\n"), eof)
+            ok, head = await _race(ur.readuntil(b"\r\n\r\n"), eof, budget())
             if not ok:
-                return None, True
+                return None, "client_gone"
             status = int(head.split(b" ", 2)[1])
             writer.write(head[:-2] + extra.encode() + b"\r\n")
             await writer.drain()
             # Pipe the rest until upstream closes. Connection: close makes
             # upstream EOF the end of the response, whatever its framing.
             while True:
-                ok, chunk = await _race(ur.read(65536), eof)
+                ok, chunk = await _race(ur.read(65536), eof, budget())
                 if not ok:
-                    return status, True
+                    return status, "client_gone"
                 if not chunk:
-                    return status, False
+                    return status, "ok"
+                if _has_real_data(chunk):
+                    last_real = loop.time()
                 writer.write(chunk)
                 await writer.drain()
+        except _Deadline:
+            stalled = last_real is not None and loop.time() < deadline
+            outcome = "upstream_stalled" if stalled else "upstream_timeout"
+            msg = (f"llm_queue: upstream stalled, no data for {self.cfg.stall:.0f}s"
+                   if stalled else
+                   f"llm_queue: upstream held the request {self.cfg.max_hold:.0f}s")
+            log.warning("cut        %s", msg)
+            err = {"error": {"message": msg, "type": "upstream_timeout", "code": 504}}
+            if status is None:
+                writer.write(_json_response(504, "Gateway Timeout", err))
+                status = 504
+            else:   # headers already went out; end the stream with an error event
+                writer.write(b"data: " + json.dumps(err).encode() + b"\n\n")
+            await writer.drain()
+            return status, outcome
         finally:
             if eof:
                 eof.cancel()
@@ -608,6 +675,13 @@ def main() -> int:
     ap.add_argument("--upstream", default="127.0.0.1:8000")
     ap.add_argument("--max-wait", type=float, default=600.0,
                     help="seconds a request may queue before 429 (default 600)")
+    ap.add_argument("--max-hold", type=float, default=2400.0,
+                    help="seconds a granted request may hold the slot before "
+                         "the relay is cut with 504 or an SSE error (default "
+                         "2400, LiteLLM's request_timeout)")
+    ap.add_argument("--stall", type=float, default=300.0,
+                    help="seconds without real data, once some has flowed, "
+                         "before the relay is cut (default 300)")
     ap.add_argument("--max-depth", type=int, default=64)
     ap.add_argument("--max-streak", type=int, default=4,
                     help="consecutive grants for one model before a waiting "
@@ -629,7 +703,8 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
     uh, up = args.upstream.rsplit(":", 1)
-    cfg = Config(uh, int(up), args.max_wait, args.retry_after)
+    cfg = Config(uh, int(up), args.max_wait, args.retry_after,
+                 args.max_hold, args.stall)
     q = ModelQueue(max_streak=args.max_streak, max_depth=args.max_depth)
 
     async def run():

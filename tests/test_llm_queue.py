@@ -12,9 +12,13 @@ HTTP (fake upstream on an ephemeral port):
 - GET passes through ungated while the slot is busy
 - a timeout returns 429 with Retry-After
 - a client disconnect mid-stream releases the slot
+- an upstream that never finishes is cut (FINDINGS §60): 504 before any
+  response, an SSE error frame after one; keep-alive frames do not count as
+  progress once real data has flowed, and do not trip the stall timer before
 """
 
 import asyncio
+import itertools
 import json
 import sys
 import unittest
@@ -133,10 +137,19 @@ class SchedulerTests(unittest.IsolatedAsyncioTestCase):
 # --------------------------------------------------------------------------
 
 class FakeUpstream:
-    """Streams N SSE chunks with a delay; records concurrency high-water mark."""
+    """Streams N SSE chunks with a delay; records concurrency high-water mark.
 
-    def __init__(self, chunks=5, delay=0.05):
-        self.chunks, self.delay = chunks, delay
+    mode "silent" answers nothing; "keepalive" sends `chunks` real chunks and
+    then oMLX's keep-alive frames until the client goes, as oMLX does for a
+    request an unload orphaned (FINDINGS §60)."""
+
+    KEEPALIVES = (b": keep-alive\n\n",
+                  b'data: {"id":"chatcmpl-keepalive","object":"chat.completion.chunk",'
+                  b'"created":0,"model":"keepalive","choices":[{"index":0,"delta":'
+                  b'{"role":"assistant","content":""},"finish_reason":null}]}\n\n')
+
+    def __init__(self, chunks=5, delay=0.05, mode="stream"):
+        self.chunks, self.delay, self.mode = chunks, delay, mode
         self.active = self.peak = 0
         self.order = []
 
@@ -157,11 +170,19 @@ class FakeUpstream:
         self.active += 1
         self.peak = max(self.peak, self.active)
         try:
+            if self.mode == "silent":
+                await reader.read()             # until the queue gives up
+                return
             writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n\r\n")
             for i in range(self.chunks):
                 await asyncio.sleep(self.delay)
                 writer.write(b"data: {\"i\": %d}\n\n" % i)
                 await writer.drain()
+            if self.mode == "keepalive":
+                for k in itertools.cycle(self.KEEPALIVES):
+                    await asyncio.sleep(self.delay)
+                    writer.write(k)
+                    await writer.drain()
             writer.write(b"data: [DONE]\n\n")
             await writer.drain()
         except ConnectionError:
@@ -279,6 +300,71 @@ class HttpTests(unittest.IsolatedAsyncioTestCase):
         w.close()
         body = json.loads(data.split(b"\r\n\r\n", 1)[1])
         self.assertIn("stats", body)
+
+
+class UpstreamDeadlineTests(unittest.IsolatedAsyncioTestCase):
+    """A request oMLX never finishes must not hold the one slot for ever."""
+
+    async def start(self, up, **cfg):
+        self.up = up
+        self.up_srv = await asyncio.start_server(up.handle, "127.0.0.1", 0)
+        self.q = lq.ModelQueue()
+        self.cfg = lq.Config("127.0.0.1", self.up_srv.sockets[0].getsockname()[1],
+                             max_wait=5, **cfg)
+        self.srv = await lq.serve("127.0.0.1", 0, self.cfg, self.q)
+        self.port = self.srv.sockets[0].getsockname()[1]
+
+    async def asyncTearDown(self):
+        if hasattr(self, "srv"):
+            self.srv.close()
+            self.up_srv.close()
+
+    async def assert_released(self):
+        self.assertIsNone(self.q.running)
+        self.up.mode = "stream"
+        data = await asyncio.wait_for(_post(self.port, "B"), 2)
+        self.assertIn(b"[DONE]", data)
+
+    async def test_silent_upstream_gets_504(self):
+        await self.start(FakeUpstream(mode="silent"), max_hold=0.3, stall=0.1)
+        data = await asyncio.wait_for(_post(self.port, "A"), 2)
+        self.assertTrue(data.startswith(b"HTTP/1.1 504"), data[:80])
+        await self.assert_released()
+
+    async def test_keepalives_before_first_token_run_to_max_hold(self):
+        # A long prefill sends only keep-alives; the stall timer must not cut it.
+        await self.start(FakeUpstream(chunks=0, delay=0.02, mode="keepalive"),
+                         max_hold=0.4, stall=0.1)
+        t0 = asyncio.get_running_loop().time()
+        data = await asyncio.wait_for(_post(self.port, "A"), 2)
+        self.assertGreaterEqual(asyncio.get_running_loop().time() - t0, 0.4)
+        self.assertTrue(data.startswith(b"HTTP/1.1 200"), data[:80])
+        self.assertIn(b"llm_queue: upstream held", data)
+        await self.assert_released()
+
+    async def test_keepalives_after_tokens_are_a_stall(self):
+        await self.start(FakeUpstream(chunks=2, delay=0.02, mode="keepalive"),
+                         max_hold=5, stall=0.15)
+        t0 = asyncio.get_running_loop().time()
+        data = await asyncio.wait_for(_post(self.port, "A"), 2)
+        self.assertLess(asyncio.get_running_loop().time() - t0, 1)
+        self.assertIn(b'data: {"i": 1}', data)
+        self.assertIn(b"llm_queue: upstream stalled", data)
+        await self.assert_released()
+
+    async def test_slow_live_stream_is_not_cut(self):
+        await self.start(FakeUpstream(chunks=8, delay=0.05), max_hold=5, stall=0.15)
+        data = await asyncio.wait_for(_post(self.port, "A"), 2)
+        self.assertIn(b'data: {"i": 7}', data)
+        self.assertIn(b"[DONE]", data)
+        self.assertNotIn(b"llm_queue:", data)
+
+    def test_keepalive_frames_are_recognised(self):
+        for k in FakeUpstream.KEEPALIVES:
+            self.assertFalse(lq._has_real_data(k), k)
+        self.assertFalse(lq._has_real_data(b"\n\n"))
+        self.assertTrue(lq._has_real_data(b'data: {"i": 0}\n\n'))
+        self.assertTrue(lq._has_real_data(FakeUpstream.KEEPALIVES[0] + b'data: {"i": 0}\n\n'))
 
 
 if __name__ == "__main__":
