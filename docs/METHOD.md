@@ -94,8 +94,9 @@ earn it.
 
 **Same night.** Both arms of a deciding comparison run in the same session,
 interleaved where the plan allows. A stored arm screens a candidate and does
-not decide it: Splash flips 0.7% of answers on a repeat (§45), enough to move
-a 1–2 point result. `paired_compare.py` and `taskbench.py compare` flag arms
+not decide it: a repeat on Splash flips 0.7% of reason answers (§45) and 5%
+of code answers (§59), enough to move a 1–2 point result. On 2026-12-01 half
+of a stored code lead was the incumbent's own drift (§59). `paired_compare.py` and `taskbench.py compare` flag arms
 more than 24 hours apart; accuracy results carry a timestamp from 2026-12-01.
 
 **Resolution.** Halving the interval takes four times the questions. At 20%
@@ -116,8 +117,8 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
   the same oMLX harness. oMLX 0.7.1rc1 re-prompted 216 livecodebench
   problems, so older livecodebench scores compare on the 284 stdin problems
   only (§41).
-- **Splash has a noise floor.** A repeat on Splash flips 0.7% of answers
-  (§45). MLX at temperature 0 flips none (§14).
+- **Splash has a noise floor.** A repeat on Splash flips 0.7% of reason
+  answers (§45) and 5% of code answers (§59). MLX at temperature 0 flips none (§14).
 - **Capped answers are wrong.** An answer that hits the token cap is scored
   wrong, and the count is reported with the score (§42).
 - **Board scores are configuration reports.** Check `specprefill_enabled`,
@@ -160,6 +161,13 @@ Known weaknesses of the method, to be settled before they decide a role:
 7. **No tool-schema suite.** Builds differ where agents call tools with
    nested arguments (§59), and taskbench's `toolcall` has too few such tasks
    to decide anything beyond a deterministic flip.
-8. **The interval is a normal approximation.** With very few discordant
+8. **The deterministic-flip tie-break is brittle.** One lucky pass removes a
+   task from it (§59's `hschema-nested`, 1/10 against 10/10 over two
+   sessions). A per-task exact test pooled over sessions would be sturdier.
+9. **Contract failures do not block a `coder` candidate.** Taskbench blocks
+   only on a significant loss, and deterministic flips act only after
+   equivalence, so a candidate better on the suites but repeatedly breaking
+   return-type contracts would pass (§61, backlog D10).
+10. **The interval is a normal approximation.** With very few discordant
    questions it is too narrow; an exact or Bayesian interval would be safer
    for small sets.

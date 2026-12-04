@@ -1,0 +1,96 @@
+{
+  "arm_a": "acc_splash173_8bit_code",
+  "arm_b": "acc_decide_8bit_code",
+  "suites": {
+    "humaneval": {
+      "n_shared": 164,
+      "both_correct": 149,
+      "neither_correct": 12,
+      "only_a_correct": 3,
+      "only_b_correct": 0,
+      "discordant": 3,
+      "net_to_b": -3,
+      "score_a": 92.68,
+      "score_b": 90.85,
+      "p_value": 0.25,
+      "flips_to_a_sample": [
+        "HumanEval/102",
+        "HumanEval/120",
+        "HumanEval/127"
+      ],
+      "flips_to_b_sample": [],
+      "p_holm": 0.5
+    },
+    "mbpp": {
+      "n_shared": 500,
+      "both_correct": 394,
+      "neither_correct": 100,
+      "only_a_correct": 3,
+      "only_b_correct": 3,
+      "discordant": 6,
+      "net_to_b": 0,
+      "score_a": 79.4,
+      "score_b": 79.4,
+      "p_value": 1.0,
+      "flips_to_a_sample": [
+        "119",
+        "295",
+        "469"
+      ],
+      "flips_to_b_sample": [
+        "318",
+        "36",
+        "423"
+      ],
+      "p_holm": 1.0
+    },
+    "livecodebench": {
+      "n_shared": 500,
+      "both_correct": 398,
+      "neither_correct": 50,
+      "only_a_correct": 19,
+      "only_b_correct": 33,
+      "discordant": 52,
+      "net_to_b": 14,
+      "score_a": 83.4,
+      "score_b": 86.2,
+      "p_value": 0.07039,
+      "flips_to_a_sample": [
+        "2878",
+        "3046",
+        "3192",
+        "3224",
+        "3360",
+        "3423",
+        "3631",
+        "3688"
+      ],
+      "flips_to_b_sample": [
+        "3080",
+        "3114",
+        "3141",
+        "3203",
+        "3209",
+        "3243",
+        "3261",
+        "3316"
+      ],
+      "p_holm": 0.21117
+    }
+  },
+  "pooled": {
+    "questions": 1164,
+    "flips_to_a": 25,
+    "flips_to_b": 36,
+    "p_value": 0.20003,
+    "diff": 0.95,
+    "ci95": [
+      -0.37,
+      2.26
+    ]
+  },
+  "delta": 2.0,
+  "decision": "inconclusive",
+  "hours_apart": null,
+  "verdict": "inconclusive: the interval crosses +/-2 (arm dates unknown: treat as stored arms, screening only)"
+}

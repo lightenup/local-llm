@@ -5430,6 +5430,40 @@ settles whether it is real.
 The 2026-11-30 round also triggered the outage in §60: its restore reloaded
 oMLX with a request in flight.
 
+### Decided under the rule, same session (2026-12-01)
+
+`docs/METHOD.md` "Deciding" (δ = 2, same-session arms) applied to the oQ8e.
+`bench/daisy_decide.sh` ran the 8-bit's code, then the oQ8e's code, reason
+and taskbench, then the 8-bit's reason and taskbench, 13:24–17:10.
+
+| role | primary comparison (`paired_decide_oq8e_*`) | oQ8e − 8-bit, 95% interval | verdict |
+|---|---|---|---|
+| `coder` | humaneval, mbpp, livecodebench at 500 | +0.95 [−0.59, +2.48], p = 0.27 | inconclusive |
+| `reasoner` | mmlu_pro, gsm8k at 500, thinking off | −0.50 [−1.59, +0.59] | equivalent |
+| taskbench agent / code (`task_decide_*`) | | 214 vs 217 / 208 vs 210 of 220 | level, no deterministic flip |
+
+Code is inconclusive and the full suites (about 1,700 questions) cannot
+narrow the interval enough, so the incumbent stays. Reason is equivalent, so
+the tie-breaks decide: no deterministic flip; KL does not apply across
+checkpoints; memory is level (29.3 against 28.9 GB on disk); prefill is
+22–28% slower on the oQ8e. **The 8-bit stays.**
+
+**Half the stored code lead was the 8-bit's own drift.** The 8-bit today
+against its arm of 2026-11-27 (`paired_drift_8bit_code`): +0.95 points
+[−0.37, +2.26], 61 of 1,164 answers flipped, 52 of them on livecodebench
+(83.4 → 86.2). The stored comparison's +1.89 less this +0.95 is the same
+session's +0.95. Reason repeated much more tightly: 7 of 1,000 flipped.
+
+**A code repeat flips 5% of answers.** §45's 0.7% was measured on the reason
+suites. On the same engine, oMLX 0.8.4 and Splash 1.7.3, a code repeat flips
+seven times as many, almost all on livecodebench's long generations. The cause
+is not established; Splash's batching is assumed.
+
+**`hschema-nested` is not deterministic.** The oQ8e passed it 0 of 5 on
+2026-12-01 morning and 1 of 5 in this session; the 8-bit 5 of 5 both times.
+One pass in ten removed it from the strict deterministic-flip list, though
+1/10 against 10/10 is a clear difference.
+
 ## 60. An unload drops a request without ending its response; llm_queue held every model behind it for 11 hours
 
 *Added 2026-12-01. oMLX 0.8.4, Splash 1.7.3, LiteLLM as deployed since
@@ -5518,3 +5552,55 @@ the container is recreated.
 - No alert covers a stuck queue; `llm_queue_oldest_wait_seconds` is exported
   but not alerted on.
 - The settings-change path is untested.
+
+## 61. The roles read under the decision rule: DaisyRose decided, the gemmas' code lead is real but stored
+
+*Added 2026-12-04. Every stored paired comparison re-read under
+`docs/METHOD.md` "Deciding" (δ = 2 points, 95% paired interval, same-session
+arms) with `bench/paired_compare.py`. No new runs.*
+
+### All 26 stored comparisons
+
+| verdict | count | which |
+|---|---|---|
+| better | 7 | the gemma models against the Qwen 27B builds on code; the MoE against the oQ4e on reason |
+| equivalent within ±2 | 11 | every engine comparison (Splash, MLX, bf16 and int8 KV, MTP); DaisyRose on reason, thinking off and on |
+| inconclusive | 8 | differences of 1.3–4.4 points whose interval crosses the margin |
+
+Under the old reading, 16 of the 26 ended "no significant difference"; 11
+of those are equivalent and 5 inconclusive.
+
+### By role
+
+Only the DaisyRose rows ran with both arms in one session; every other row
+is a stored arm and screens a candidate, it does not decide one.
+
+| role | holder | challenger | evidence | challenger − holder, 95% interval (points) | verdict | note |
+|---|---|---|---|---|---|---|
+| `coder` | 8-bit | DaisyRose oQ8e | same session, 2026-12-01 (§59) | +0.95 [−0.6, +2.5] | **decided: 8-bit stays** | inconclusive; the full suites (about 1,700 questions) cannot narrow it enough |
+| `coder` | 8-bit | oQ6, 6-bit build | §56 | within ±2 | **decided: 8-bit stays** | equivalent; the KL tie-break favours the 8-bit (§57) |
+| `coder` | 8-bit | gemma-4-26B MoE | stored, §41, oMLX 0.7.1rc1, the 8-bit then on MLX | +5.2 [+3.1, +7.2] on 948 code questions | screening: better | taskbench 194 vs 210 of 220; return-type contract failures on every attempt (`py-diff` 0/5) |
+| `coder` | 8-bit | gemma-4-31B | stored, §41 | about +4.6, inferred through the MoE (87.6 vs 88.2), not measured directly | screening: probably better | taskbench 209/220; tool calls 100%; 122,880-token cap; slower prefill; not resident now |
+| `coder` | 8-bit | Qwen3.6-35B | §52 | tie | not adopted | loses on agent tasks |
+| `reasoner` | 8-bit | DaisyRose oQ8e | same session, 2026-12-01 (§59) | −0.50 [−1.6, +0.6] | **decided: 8-bit stays** | equivalent, thinking off and on; prefill tie-break |
+| `reasoner` | 8-bit | gemma-4-26B MoE | stored, §41 | +4.4 [+2.0, +6.8] | screening: inconclusive | thinking off only; the served thinking-on shape is untested |
+| `reasoner` | 8-bit | gemma-4-31B | stored | −1.3 [−3.7, +1.0] | screening: inconclusive | |
+| `fast` | gemma-4-26B MoE | oQ4e | §41, audited §54 | MoE far ahead | **holds** | |
+| `long` | 8-bit | DaisyRose oQ8e | 2026-12-01 (§59) | retrieval 10/10, level | 8-bit stays | prefill 22% slower; the test cannot prefer a model |
+| `embed`, `rerank` | Qwen3 0.6B | none | none | | no benchmark | |
+
+### What it changes
+
+- **`coder` has a live question.** Both gemmas screen about 5 points above
+  the 8-bit on the code suites, past the margin even after the 1-point drift
+  §59 measured between two 8-bit runs. The arms are six weeks old, the 8-bit
+  has since moved to Splash, and livecodebench's harness changed in between,
+  so it decides nothing. A same-session run (the 8-bit against gemma-31B
+  and/or the MoE, code and taskbench) would. Backlog A17.
+- **The rule has a gap for `coder`.** §41 kept `coder` on the 8-bit because
+  the MoE loosens return-type contracts. The rule does not encode that:
+  taskbench blocks only on a significant secondary loss (the MoE's was
+  p = 0.077 against the 8-bit), and deterministic flips are only a tie-break
+  after equivalence. As written, a confirmed +5 would pass. Whether repeated
+  contract failures block a `coder` candidate is the owner's call. Backlog D10.
+

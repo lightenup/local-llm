@@ -1825,6 +1825,31 @@ loss is 2.5 times the 8-bit's, and the suites cannot rule out a small loss.
 Reopen only if memory becomes the constraint (a third Splash model the
 8-bit blocks); the wiring is listed in §56.
 
+
+### A16. DaisyRose-27B for `long`, `reasoner` or `coder` — CLOSED 2026-12-01, not taken (FINDINGS §59)
+
+A fine-tune of the 27B. KL picked the oQ8e build over netprojects' 8-bit.
+Same-session against the 8-bit: code inconclusive (+0.95, interval −0.6 to
++2.5), reason equivalent, taskbench level, retrieval 10/10 at 262k with
+22–28% slower prefill. The rule keeps the 8-bit in every role. Left for the
+owner: deleting the two builds and the bf16 copy from disk.
+
+### A17. `coder`: the 8-bit against gemma-31B and the gemma MoE, same session — OPEN
+
+Raised 2026-12-04 by FINDINGS §61. Both gemmas screen about +5 points above
+the 8-bit on the code suites, but from stored arms six weeks old, before the
+8-bit moved to Splash. This is backlog A10's unrun step 4.
+
+- Same session, interleaved: the 8-bit, gemma-31B and/or the MoE on humaneval,
+  mbpp and livecodebench at 500, and taskbench `code` and `agent` through
+  llm_queue, 5 repeats.
+- gemma-31B is not resident: check it fits beside the Splash 8-bit and the
+  MoE first (the D3 gate).
+- Read by `docs/METHOD.md` "Deciding", with D10 settled first.
+
+**Cost:** about 3–4 h; the 8-bit stays up if the candidates fit beside it.
+**Depends on:** D10.
+
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements
@@ -2024,6 +2049,24 @@ family (one download, 54 GB for the 27B; the cache is 49 MB, so the bf16 can
 be deleted afterwards; the 27B's was, 2026-11-29, and a corpus change needs it
 downloaded again). The scout (D7) could tag such candidates. **Cost:** none;
 the tool exists and D3 carries the step. **Depends on:** nothing.
+
+### D10. The decision rule for paired results — ADOPTED 2026-12-01; one gap open
+
+`docs/METHOD.md` "Deciding": the verdict is the paired difference with its
+95% interval against δ = 2 points (better, worse, equivalent, inconclusive);
+fixed tie-breaks; Holm-adjusted secondary suites; both arms in one session.
+`bench/paired_compare.py` and `bench/taskbench.py compare` report it. First use:
+DaisyRose (FINDINGS §59), where it removed a stored-arm "win".
+
+Open:
+- **Do repeated contract failures block a `coder` candidate?** As written, a
+  candidate better by more than δ passes unless its taskbench loss is
+  significant. §41's decision against the MoE rested on contract failures that
+  were not (p = 0.077). Owner's call; needed before A17.
+- The deterministic-flip tie-break is brittle: one lucky pass removes a task
+  (§59). A per-task exact test pooled over sessions would hold.
+- A code repeat flips 5% of answers (§59), so code intervals are wide and
+  stored code arms are worth little.
 
 ### D4. Make `bench/report.py` honour `gen_short`
 
