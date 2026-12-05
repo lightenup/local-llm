@@ -666,6 +666,11 @@ both models**: the prefill guard's dynamic ceiling (91.29 GB) sits below the
 admission cap (115.45 GB) that let it load. Co-residency does not make Flash-Next
 slow, it takes the shipped model down with it. Full write-up in FINDINGS §27.
 
+**2026-12-05: `ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit` gated on
+mlx-serve, closed again (FINDINGS §62).** 69.6 GiB of weights live, the oQ4e's
+69.37 to within 0.3 GiB; 16k to 512 tokens in a median 13.75 s with MTP. The
+residency that closed A6 is unchanged. The architecture is pursued through A18.
+
 `iogpu.wired_limit_mb`, which the HTTP 507 names as the lever, does not help:
 the ceiling that rejects the prefill is below the one the lever raises, and
 admitting the projected 124.35 GiB would need the kernel limit at ~97% of RAM.
