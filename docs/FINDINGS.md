@@ -5604,3 +5604,56 @@ is a stored arm and screens a candidate, it does not decide one.
   after equivalence. As written, a confirmed +5 would pass. Whether repeated
   contract failures block a `coder` candidate is the owner's call. Backlog D10.
 
+
+## 62. Flash-Next on mlx-serve: faster prefill, the same 70 GiB, so §27 stands
+
+*Added 2026-12-05. mlx-serve 26.12.1 (MLX 0.33.0), served alone with oMLX
+quit. `results/mlxserve_gate_fn_mixed48.json`, `bench/mlxserve_gate.py`.*
+
+`ddalcu/Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit` is a Flash-Next build for
+mlx-serve, a second MLX engine, not oMLX: routed experts 4-bit, attention and
+shared experts 8-bit, and the 51B n-gram table as a 32 GB `ngram_table.bin`
+that oMLX's loader does not read. Its config.json records one 4-bit setting
+for the whole model, so oMLX would build the 8-bit layers wrong (inferred
+from the files, not tried). The uploader marks it superseded.
+
+### What it costs
+
+| measure | value |
+|---|---|
+| weights live (mlx-serve `/metrics.json`) | 74.7 GB = 69.6 GiB |
+| MLX active after 7 calls, with the prefix cache | 81.8 GB = 76.2 GiB |
+| n-gram table | 32.0 GB, mmapped into the page cache, not wired |
+| load | 26 s to ready, table warmed in 2.6 s |
+
+69.6 GiB is the oQ4e's 69.37 GiB loaded (§27) to within 0.3 GiB. The
+co-residency arithmetic that closed Flash-Next is unchanged: beside the
+8-bit's 28.29 GiB it is about 98 GiB of weights alone.
+
+### What it does: 16k prompt to 512 tokens, fn-agent sampling
+
+Each call opens with a unique line so the prefix cache cannot skip the
+prefill (0 hits of 7). All 7 returned 512 tokens with `completion_tokens`.
+
+| arm | wall, s | time to first token, s | decode, t/s |
+|---|---|---|---|
+| MTP, cold | 16.32 | 9.56 | 75.6 |
+| MTP, 3 reps | 12.97, 13.94, 13.75 (median 13.75) | 7.07–8.17 | 86.6–91.6 |
+| no MTP, 3 reps | 16.06, 15.81, 15.89 (median 15.89) | 7.58–7.80 | 61.9–62.6 |
+
+- Prefill is about 2,100 t/s at 16.75k (16,753 tokens in 7.8 s), against
+  §27's warm 1,070–1,244 on oMLX. MTP lifts decode by 1.4x on this prompt.
+- End to end, 13.75 s against the oQ4e's 12.45 s on oMLX (§27). That figure
+  went through LiteLLM on oMLX 0.6.x in September, so the two are not
+  controlled against each other: neither engine is clearly faster.
+- PLD speculation was on in both arms (mlx-serve's default), so "no MTP" is
+  not plain serial decode.
+- mlx-serve 26.12.1 binds 0.0.0.0 unless `--host` is given, and serves
+  `/v1/models` as invalid JSON (a stray closing brace).
+
+### Verdict
+
+No change: Flash-Next stays closed on residency (§27). A different engine
+and a different build change the speed by about 10% either way and the
+resident cost by nothing, and residency was the reason. The scout's
+`Flash-Next` exclude stays.

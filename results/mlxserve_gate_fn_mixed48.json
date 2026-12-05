@@ -1,0 +1,228 @@
+{
+  "at": "2026-12-05T08:38:52",
+  "base": "http://127.0.0.1:11234",
+  "version": "mlx-serve 26.12.1 (fast)\nmlx 0.33.0\nmlx-c a26f2d584a14\nnax on (M5 neural accelerators)\nggml 1.1.1 (171527522)\nllama.cpp b12774\ngguf 3\nds4 9139e2a",
+  "models": {
+    "raw": "{\"object\":\"list\",\"data\":[{\"id\":\"Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit\",\"object\":\"model\",\"created\":1796456332,\"owned_by\":\"mlx-serve\",\"loaded\":true,\"state\":\"ready\",\"bytes_resident\":75303252216,\"bytes_on_disk\":null,\"context_length\":262144,\"max_model_len\":262144,\"batched_decode\":true,\"capabilities\":[\"chat\",\"tool_use\",\"streaming\",\"vision\",\"reasoning\",\"json_schema\"],\"input_modalities\":[\"text\",\"image\",\"video\"],\"agent_budget\":{\"context\":262144,\"output\":65536,\"compaction_reserve\":20000,\"too_small_for\":{}},\"engines\":[\"mlx\"],\"meta\":{\"architecture\":\"qwen4_exp\",\"engine\":\"mlx\",\"vocab_size\":248320,\"hidden_size\":2560,\"num_layers\":48,\"quantization\":\"4-bit\",\"context_length\":262144,\"context_state\":\"decided\",\"context_source\":\"model_max\",\"context_epoch\":0,\"model_max_tokens\":262144,\"embedding_max_length\":null,\"is_moe\":true,\"drafter_loaded\":false,\"drafter_path\":null,\"mtp_loaded\":true,\"mtp_available\":true,\"spec_exact\":false,\"kv_quant\":\"off\",\"gen_temperature\":1,\"gen_top_p\":0.95,\"gen_top_k\":20,\"yarn\":{\"overrides\":{\"text_config\":{\"rope_parameters\":{\"rope_type\":\"yarn\",\"factor\":4,\"original_max_position_embeddings\":262144},\"max_position_embeddings\":1048576}},\"window\":1048576}}}}],\"machine\":{\"os\":\"macos\",\"model\":\"Mac17,6\",\"free_mib\":22521,\"total_mib\":131072}}"
+  },
+  "model": "Qwen3.8-Flash-Next-MLX-Serve-mixed-4-8bit",
+  "memory_before": {
+    "wired_gib": 62.35,
+    "compressed_gib": 17.17,
+    "free_gib": 5.38,
+    "swap_used_gib": 7.64,
+    "server_rss_gib": 13.24
+  },
+  "calls": [
+    {
+      "ok": true,
+      "prompt_tokens": 16755,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 9.56,
+      "wall_s": 16.32,
+      "prefill_tps": 1752.0,
+      "decode_tps": 75.6,
+      "finish": "length",
+      "head": "The provided code consists of a suite of Python scripts designed for benchmarking, tuning,",
+      "usage": {
+        "prompt_tokens": 16755,
+        "completion_tokens": 512,
+        "total_tokens": 17267,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "cold",
+      "arm": "mtp",
+      "memory": {
+        "wired_gib": 78.68,
+        "compressed_gib": 17.04,
+        "free_gib": 2.04,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.48
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16754,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 7.07,
+      "wall_s": 12.97,
+      "prefill_tps": 2369.9,
+      "decode_tps": 86.6,
+      "finish": "length",
+      "head": "The provided code consists of several Python modules designed for benchmarking, tuning, an",
+      "usage": {
+        "prompt_tokens": 16754,
+        "completion_tokens": 512,
+        "total_tokens": 17266,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep0",
+      "arm": "mtp",
+      "memory": {
+        "wired_gib": 78.17,
+        "compressed_gib": 17.07,
+        "free_gib": 2.27,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.48
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16753,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 8.05,
+      "wall_s": 13.94,
+      "prefill_tps": 2082.4,
+      "decode_tps": 86.7,
+      "finish": "length",
+      "head": "The provided code consists of a suite of Python scripts designed for benchmarking, tuning,",
+      "usage": {
+        "prompt_tokens": 16753,
+        "completion_tokens": 512,
+        "total_tokens": 17265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep1",
+      "arm": "mtp",
+      "memory": {
+        "wired_gib": 77.99,
+        "compressed_gib": 17.64,
+        "free_gib": 2.54,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.48
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16753,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 8.17,
+      "wall_s": 13.75,
+      "prefill_tps": 2049.6,
+      "decode_tps": 91.6,
+      "finish": "length",
+      "head": "The provided code consists of seven Python modules designed for benchmarking, tuning, and ",
+      "usage": {
+        "prompt_tokens": 16753,
+        "completion_tokens": 512,
+        "total_tokens": 17265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep2",
+      "arm": "mtp",
+      "memory": {
+        "wired_gib": 78.39,
+        "compressed_gib": 17.88,
+        "free_gib": 1.55,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.48
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16753,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 7.8,
+      "wall_s": 16.06,
+      "prefill_tps": 2147.5,
+      "decode_tps": 61.9,
+      "finish": "length",
+      "head": "The provided code consists of a suite of Python scripts designed for benchmarking, tuning,",
+      "usage": {
+        "prompt_tokens": 16753,
+        "completion_tokens": 512,
+        "total_tokens": 17265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep0",
+      "arm": "nomtp",
+      "memory": {
+        "wired_gib": 74.61,
+        "compressed_gib": 18.38,
+        "free_gib": 3.42,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.47
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16753,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 7.58,
+      "wall_s": 15.81,
+      "prefill_tps": 2209.7,
+      "decode_tps": 62.1,
+      "finish": "length",
+      "head": "The provided code consists of several Python modules designed for benchmarking, tuning, an",
+      "usage": {
+        "prompt_tokens": 16753,
+        "completion_tokens": 512,
+        "total_tokens": 17265,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep1",
+      "arm": "nomtp",
+      "memory": {
+        "wired_gib": 74.61,
+        "compressed_gib": 19.28,
+        "free_gib": 3.33,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 13.47
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16754,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 7.73,
+      "wall_s": 15.89,
+      "prefill_tps": 2168.2,
+      "decode_tps": 62.6,
+      "finish": "length",
+      "head": "The provided code consists of seven distinct Python modules located in a `bench/` director",
+      "usage": {
+        "prompt_tokens": 16754,
+        "completion_tokens": 512,
+        "total_tokens": 17266,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "call": "rep2",
+      "arm": "nomtp",
+      "memory": {
+        "wired_gib": 74.58,
+        "compressed_gib": 21.06,
+        "free_gib": 3.31,
+        "swap_used_gib": 7.64,
+        "server_rss_gib": 12.67
+      }
+    }
+  ],
+  "memory_after": {
+    "wired_gib": 74.58,
+    "compressed_gib": 21.06,
+    "free_gib": 3.31,
+    "swap_used_gib": 7.64,
+    "server_rss_gib": 12.67
+  }
+}
