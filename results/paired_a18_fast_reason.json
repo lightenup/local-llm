@@ -1,0 +1,87 @@
+{
+  "arm_a": "acc_a18_fast_g4m_reason",
+  "arm_b": "acc_a18_fast_q4_reason",
+  "suites": {
+    "mmlu_pro": {
+      "n_shared": 500,
+      "both_correct": 252,
+      "neither_correct": 94,
+      "only_a_correct": 102,
+      "only_b_correct": 52,
+      "discordant": 154,
+      "net_to_b": -50,
+      "score_a": 70.8,
+      "score_b": 60.8,
+      "p_value": 7e-05,
+      "flips_to_a_sample": [
+        "10235",
+        "10370",
+        "10671",
+        "10847",
+        "11122",
+        "11177",
+        "11191",
+        "11194"
+      ],
+      "flips_to_b_sample": [
+        "10668",
+        "10692",
+        "10708",
+        "10931",
+        "11019",
+        "11063",
+        "11150",
+        "11394"
+      ],
+      "p_holm": 0.00014
+    },
+    "gsm8k": {
+      "n_shared": 500,
+      "both_correct": 452,
+      "neither_correct": 10,
+      "only_a_correct": 24,
+      "only_b_correct": 14,
+      "discordant": 38,
+      "net_to_b": -10,
+      "score_a": 95.2,
+      "score_b": 93.2,
+      "p_value": 0.14331,
+      "flips_to_a_sample": [
+        "1133",
+        "1199",
+        "1207",
+        "163",
+        "182",
+        "189",
+        "242",
+        "340"
+      ],
+      "flips_to_b_sample": [
+        "1039",
+        "1059",
+        "1067",
+        "1161",
+        "267",
+        "306",
+        "409",
+        "505"
+      ],
+      "p_holm": 0.14331
+    }
+  },
+  "pooled": {
+    "questions": 1000,
+    "flips_to_a": 126,
+    "flips_to_b": 66,
+    "p_value": 2e-05,
+    "diff": -6.0,
+    "ci95": [
+      -8.69,
+      -3.31
+    ]
+  },
+  "delta": 2.0,
+  "decision": "worse",
+  "hours_apart": 0.4,
+  "verdict": "B is worse: the interval is below -2"
+}

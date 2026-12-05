@@ -1,0 +1,113 @@
+{
+  "arm_a": "acc_a18_fast_g4m_code",
+  "arm_b": "acc_a18_fast_q4_code",
+  "suites": {
+    "humaneval": {
+      "n_shared": 164,
+      "both_correct": 145,
+      "neither_correct": 3,
+      "only_a_correct": 12,
+      "only_b_correct": 4,
+      "discordant": 16,
+      "net_to_b": -8,
+      "score_a": 95.73,
+      "score_b": 90.85,
+      "p_value": 0.07681,
+      "flips_to_a_sample": [
+        "HumanEval/10",
+        "HumanEval/118",
+        "HumanEval/120",
+        "HumanEval/127",
+        "HumanEval/130",
+        "HumanEval/32",
+        "HumanEval/38",
+        "HumanEval/50"
+      ],
+      "flips_to_b_sample": [
+        "HumanEval/101",
+        "HumanEval/115",
+        "HumanEval/5",
+        "HumanEval/84"
+      ],
+      "p_holm": 0.07681
+    },
+    "mbpp": {
+      "n_shared": 500,
+      "both_correct": 383,
+      "neither_correct": 51,
+      "only_a_correct": 49,
+      "only_b_correct": 17,
+      "discordant": 66,
+      "net_to_b": -32,
+      "score_a": 86.4,
+      "score_b": 80.0,
+      "p_value": 0.0001,
+      "flips_to_a_sample": [
+        "107",
+        "121",
+        "123",
+        "137",
+        "140",
+        "148",
+        "150",
+        "179"
+      ],
+      "flips_to_b_sample": [
+        "101",
+        "109",
+        "134",
+        "139",
+        "15",
+        "190",
+        "20",
+        "218"
+      ],
+      "p_holm": 0.0002
+    },
+    "livecodebench": {
+      "n_shared": 500,
+      "both_correct": 310,
+      "neither_correct": 37,
+      "only_a_correct": 148,
+      "only_b_correct": 5,
+      "discordant": 153,
+      "net_to_b": -143,
+      "score_a": 91.6,
+      "score_b": 63.0,
+      "p_value": 0.0,
+      "flips_to_a_sample": [
+        "1873_A",
+        "1883_B",
+        "1899_D",
+        "2802",
+        "2849",
+        "2868",
+        "2878",
+        "2879"
+      ],
+      "flips_to_b_sample": [
+        "2872",
+        "3700",
+        "abc372_g",
+        "abc397_f",
+        "arc194_b"
+      ],
+      "p_holm": 0.0
+    }
+  },
+  "pooled": {
+    "questions": 1164,
+    "flips_to_a": 209,
+    "flips_to_b": 26,
+    "p_value": 0.0,
+    "diff": -15.72,
+    "ci95": [
+      -18.14,
+      -13.3
+    ]
+  },
+  "delta": 2.0,
+  "decision": "worse",
+  "hours_apart": 0.6,
+  "verdict": "B is worse: the interval is below -2"
+}

@@ -1,0 +1,47 @@
+[
+  {
+    "model_id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "at": "2026-12-05T14:57:21",
+    "disk_gib": 34.44,
+    "config_model_type": "qwen4_moe",
+    "context": 1048576,
+    "mtp_compatible": true,
+    "mtp_reason": "",
+    "arch_supported": true,
+    "lineup": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit"
+    ],
+    "load_s": 7.5,
+    "resident_gib": 34.44,
+    "pool_gib": 75.45,
+    "lineup_survived_load": true,
+    "calls": [
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16731,
+        "wall_s": 7.2,
+        "finish": "length",
+        "head": ""
+      },
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16731,
+        "wall_s": 1.9,
+        "finish": "length",
+        "head": ""
+      }
+    ],
+    "engine": {
+      "engine": "mlx",
+      "omlx_version": "0.8.5"
+    },
+    "lineup_survived_serving": true,
+    "coexists": true,
+    "verdict": "PASS -- coexists and serves",
+    "replaces": "gemma-4-26B-A4B-it-oQ6e-mtp"
+  }
+]

@@ -48,6 +48,8 @@ PROFILE_SETS = {
     "gemma4moe": ("gemma4moe", "gemma-4-26B-A4B-it-oQ6e-mtp"),
     # Candidate for the 8-bit's roles, 2026-11-11 (backlog A12). Trial only.
     "qwen36": ("qwen36", "Qwen3.6-35B-A3B-MLX-8bit"),
+    # Candidate for `fast`, 2026-12-05 (backlog A18). Trial only.
+    "qwen4": ("qwen4", "Qwen4-35B-A3B-oQ4e-mtp"),
 }
 
 

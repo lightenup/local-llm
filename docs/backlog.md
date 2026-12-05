@@ -1855,6 +1855,116 @@ the 8-bit on the code suites, but from stored arms six weeks old, before the
 **Cost:** about 3–4 h; the 8-bit stays up if the candidates fit beside it.
 **Depends on:** D10.
 
+### A18. Qwen4-35B-A3B for `fast` and `long` — `fast` CLOSED, `long` OPEN 2026-12-05, see §64
+
+**Status 2026-12-05.** Run end to end (FINDINGS §63, §64). `fast`: closed,
+gemma keeps it; the oQ4e is worse on code (−15.7) and reason (−6.0), level on
+taskbench, faster. `long`: open; the oQ4e alone passes retrieval and multi-hop
+at 131k, 262k, 512k and 1M with cold prefill 8–11x the 8-bit's, but the test
+is at its ceiling where both run. Next: a harder long-context test (METHOD
+Open 2) with reasoning over the retrieved facts, then decide a route for
+prompts past 262k. Disk and engines below were resolved on the day: about
+430 GiB freed, oMLX 0.8.5, Splash 1.7.6. KL against FP8 and the Splash arm did
+not apply (§64). `trust_remote_code` stays on for the oQ4e while it is a
+candidate; whether it stays on permanently is the owner's call. The text below
+is the plan as written on 2026-12-04.
+
+
+Released 2026-12-03, Apache 2.0, the only open-weight Qwen4. A mixture of
+experts: 35B total, about 3B active (256 experts, 8 active), 40 layers mixing
+linear and full attention, an MTP head, and about 20B parameters of per-layer
+n-gram embeddings, which is why even the 4-bit build is 32 GB. Native context
+1,048,576 tokens; takes images. It is the released form of the `qwen4_exp`
+architecture Qwen3.8-Flash-Next previewed. No official Qwen4-27B exists; the
+"Qwen4-27B" repos on the hub predate the release and are ignored.
+
+**Why these roles.** `fast` is a 3B-active MoE's natural slot, held by
+gemma-4-26B-A4B; its predecessor Qwen3.6-35B-A3B tied the 8-bit on accuracy
+but lost on agent tasks (§52), so taskbench decides as much as the suites.
+`long` because of the native 1M window: the 8-bit serves 262k, and the
+retrieval test is at its ceiling there, so only a test beyond 262k can prefer
+anything (`docs/METHOD.md` Open 2). `coder` and `reasoner` only if the
+suites surprise, and then through A17's same-session shape.
+
+**Stack, as of 2026-12-04.** oMLX 0.8.5 (released that day) adds Qwen4 MoE,
+MTP, image input and oQ builds. Splash 1.7.6 (same day) adds Qwen4 with
+RadixArk's DFlash2 draft (`RadixArk/Qwen4-35B-A3B-Dflash2`, 0.8 GB) and
+verifies mlx-community's 3-, 4- and 6-bit MLX builds and one third-party
+8-bit; oQ builds are not on its list. mlx-lm's Qwen4 support is still an
+open PR (#2140, #2141), which mlx-community's plain builds were made from.
+We run oMLX 0.8.4 and Splash 1.7.3.
+
+**Builds worth gating:**
+
+| build | size | Splash-verified | Python in repo |
+|---|---|---|---|
+| `mlx-community/Qwen4-35B-A3B-4bit` | 32.2 GB | yes | none |
+| `mlx-community/Qwen4-35B-A3B-6bit` | 46.1 GB | yes | none |
+| `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` / `-oQ6e-mtp` / `-oQ8e-mtp` | 35.2 / 48.7 / 62.1 GB | no | Qwen's four files |
+| `mlx-community/Qwen4-35B-A3B-8bit` (mlx-vlm layout) | 59.9 GB | likely the third-party 8-bit | none |
+| reference: `Qwen/Qwen4-35B-A3B` bf16 / `-FP8` | 113.7 / 60.2 GB | | Qwen's four files |
+
+**Trust Remote Code.** oMLX asks for it because Qwen's tokenizer ships as
+Python (four files, about 2,070 lines at revision `849378c8db`: tokenizer,
+chat template, image processor, tool-call parser). It runs as the owner, with
+the owner's files and network, on an employer-managed Mac. A scan found no
+subprocess, socket, raw HTTP, `exec`/`eval` or pickle use; the image processor
+fetches images a request names by URL. Rules for this item:
+- Prefer the builds without Python (plain 4- and 6-bit) and check whether
+  they load with the setting off.
+- Where a build needs it, enable it for that model only (oMLX stores it per
+  model, default off), and only for code byte-identical to Qwen's pinned
+  revision.
+- Record the revision downloaded; re-scan before any update.
+
+**Prerequisites:**
+1. **Disk.** 54 GB free (98% full) on 2026-12-04. The DaisyRose builds
+   (about 80 GB, A16) and closed contenders (Flash-Next 99 GB, Qwen3-Coder-Next
+   60 GB, Flint 39 GB, Qwen3.6 35 GB) are the candidates to delete; owner's
+   call.
+2. **Engines.** oMLX 0.8.5 and Splash 1.7.6 both change the shipped 8-bit's
+   engine. Wait a few days for hotfixes (0.8.5 already went through two
+   release candidates), upgrade, then re-verify the 8-bit: profiles, doctor,
+   temperature checks, and a reason repeat paired against `decide_8bit_reason`
+   (same harness, new engine).
+
+**Plan, in the gate order (`docs/METHOD.md`):**
+1. **Step 0, KL across builds.** A bf16 pass needs about 114 GB, beyond memory
+   and disk. Use the official FP8 as the reference and record it as an
+   assumption: FP8 is near-lossless, not bf16. Run the plain 4- and 6-bit and
+   the oQ builds that fit; the closest build that fits the role's memory goes
+   on. Thresholds from §57 do not carry across architectures; rank only.
+2. **Gate (D3 step 3).** The chosen build on Splash 1.7.6 with RadixArk's
+   draft, and on oMLX's MLX path with MTP, beside the lineup: resident cost,
+   a realistic prompt, zero evictions (`bench/candidate_gate.py`,
+   `bench/coexist.py`). Memory sketch: the lineup takes about 63 GB of the
+   98 GB guard, leaving about 35; the 4-bit is 32 GB before its KV. For
+   `fast` it replaces gemma-4-26B (22 GB), which leaves room for the 6-bit.
+3. **Engine checks.** Profiles verified, thinking on and off, temperature 0
+   repeats and temperature 1 varies, a tool call, MTP or drafter acceptance.
+4. **`fast`, same session against gemma-4-26B.** Reason and code at 500,
+   taskbench `agent` and `code` through llm_queue (5 repeats), throughput
+   single and batch on `g4m-agent`'s shape. Read by "Deciding"; gemma's
+   taskbench and its contract failures (§41) are part of the bar.
+5. **`long`, against the 8-bit.** Retrieval and multi-hop at 131k and 262k
+   through a `long` profile, then 512k and 1M (cold prefill time recorded).
+   Beyond 262k only the candidate can run, so this is pass or fail plus time,
+   not a paired comparison; a swap is acceptable (`long` may evict the
+   lineup). The harder test (Open 2) would make this a comparison; build it
+   first if the candidate passes.
+6. Record as a FINDINGS section; dashboard card.
+
+**What kills it early, cheapest first:** a build that will not load on either
+engine after the upgrade; KL against FP8 far above the 27B's 8-bit-to-bf16
+range for every build that fits; the gate evicting the lineup; tool calls
+failing the engine checks.
+
+**Cost:** downloads of 32–62 GB per build plus the 60 GB FP8 reference; KL
+about 10 minutes per build; the gate and checks about an hour; `fast` suites
+about 4 h same session; `long` 2–4 h, most of it 1M-token prefill.
+**Depends on:** disk space and the engine upgrades; D10 only if it reaches
+`coder`.
+
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements

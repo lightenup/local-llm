@@ -1,0 +1,87 @@
+{
+  "arm_a": "acc_a18_8bit_reason",
+  "arm_b": "acc_a18_oQ4e-mtp_reason",
+  "suites": {
+    "mmlu_pro": {
+      "n_shared": 500,
+      "both_correct": 256,
+      "neither_correct": 138,
+      "only_a_correct": 53,
+      "only_b_correct": 53,
+      "discordant": 106,
+      "net_to_b": 0,
+      "score_a": 61.8,
+      "score_b": 61.8,
+      "p_value": 1.0,
+      "flips_to_a_sample": [
+        "10001",
+        "10003",
+        "10047",
+        "10126",
+        "1076",
+        "10847",
+        "10888",
+        "1164"
+      ],
+      "flips_to_b_sample": [
+        "10414",
+        "10708",
+        "11028",
+        "11063",
+        "1129",
+        "11445",
+        "11606",
+        "11608"
+      ],
+      "p_holm": 1.0
+    },
+    "gsm8k": {
+      "n_shared": 500,
+      "both_correct": 463,
+      "neither_correct": 11,
+      "only_a_correct": 16,
+      "only_b_correct": 10,
+      "discordant": 26,
+      "net_to_b": -6,
+      "score_a": 95.8,
+      "score_b": 94.6,
+      "p_value": 0.32694,
+      "flips_to_a_sample": [
+        "1207",
+        "1247",
+        "1310",
+        "189",
+        "36",
+        "421",
+        "43",
+        "539"
+      ],
+      "flips_to_b_sample": [
+        "1030",
+        "1133",
+        "1140",
+        "242",
+        "267",
+        "330",
+        "484",
+        "611"
+      ],
+      "p_holm": 0.65388
+    }
+  },
+  "pooled": {
+    "questions": 1000,
+    "flips_to_a": 69,
+    "flips_to_b": 63,
+    "p_value": 0.66359,
+    "diff": -0.6,
+    "ci95": [
+      -2.85,
+      1.65
+    ]
+  },
+  "delta": 2.0,
+  "decision": "inconclusive",
+  "hours_apart": 0.4,
+  "verdict": "inconclusive: the interval crosses +/-2"
+}

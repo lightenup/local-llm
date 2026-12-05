@@ -1,0 +1,64 @@
+id      = "trial_qwen4_35b"
+title   = "Qwen4-35B-A3B loses fast to gemma, and reads 1M tokens"
+status  = "on-trial"
+models  = ["Qwen4-35B-A3B-oQ4e-mtp"]
+section = 64
+section_title = "Qwen4-35B-A3B: not `fast`, and the only model here that reads 1M tokens"
+updated = 2026-12-05
+rationale = "Not taken for fast: same session against gemma-4-26B it is worse on code (-15.7 points, livecodebench 63.0 vs 91.6) and reason (-6.0), level on taskbench (206 vs 193 and 194 of 220), and faster (prefill 1.6-1.9x). It fits in gemma's place beside the 8-bit (75.5 GiB pool, no evictions); the oQ6e does not. long stays open: alone it retrieves 20/20 with multi-hop at 131k, 262k, 512k and 1M, and its 1M cold prefill (468 s) is shorter than the 8-bit's at 262k (697 s); the test is at its ceiling where both run, so a harder one decides. q4-* profiles stored, wired to nothing. §64, backlog A18."
+
+[[metrics]]
+name      = "context verified"
+unit      = "tokens"
+direction = "higher"
+headline  = true
+tooltip_what     = "Longest context with every needle retrieved and the multi-hop question answered, served alone on oMLX."
+tooltip_how      = "bench/longctx_quality.py through q4-long with its cap lifted to 1,048,576 for the run; five depths plus one multi-hop question per length."
+tooltip_evidence = "20/20 at 131k, 262k, 512k and 1M; the 8-bit is 10/10 to its 262k window; see §64."
+source_file = "longctx_a18_oq4e.json"
+source_path  = "summary.by_length.1048576.verified_prompt_tokens"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "longctx_a18_8bit_splash176.json"
+baseline_source_path = "summary.by_length.262144.verified_prompt_tokens"
+
+[[metrics]]
+name      = "livecodebench accuracy"
+unit      = "score"
+direction = "higher"
+headline  = false
+tooltip_what     = "LiveCodeBench accuracy, 500 samples, thinking off, same session as gemma-4-26B."
+tooltip_how      = "bench/accuracy.py code, deterministic sampling; bench/a18_fast.sh, order gemma, Qwen4, gemma."
+tooltip_evidence = "Code group -15.7 [-18.1, -13.3] against gemma, the largest loss on livecodebench; see §64."
+source_file = "acc_a18_fast_q4_code.json"
+source_path  = "results[?benchmark=livecodebench].accuracy"
+baseline_label = "gemma-4-26B-A4B (fast)"
+baseline_source_file = "acc_a18_fast_g4m_code.json"
+baseline_source_path = "results[?benchmark=livecodebench].accuracy"
+
+[[metrics]]
+name      = "mmlu_pro accuracy"
+unit      = "score"
+direction = "higher"
+headline  = false
+tooltip_what     = "MMLU-Pro accuracy, 500 questions, thinking off, same session as gemma-4-26B."
+tooltip_how      = "bench/accuracy.py reason, deterministic sampling."
+tooltip_evidence = "Reason group -6.0 [-8.7, -3.3] against gemma; see §64."
+source_file = "acc_a18_fast_q4_reason.json"
+source_path  = "results[?benchmark=mmlu_pro].accuracy"
+baseline_label = "gemma-4-26B-A4B (fast)"
+baseline_source_file = "acc_a18_fast_g4m_reason.json"
+baseline_source_path = "results[?benchmark=mmlu_pro].accuracy"
+
+[[metrics]]
+name      = "prefill @ 16k prompt"
+unit      = "tok/s"
+direction = "higher"
+headline  = false
+tooltip_what     = "Prefill throughput at a 16,384-token prompt, single stream, oMLX MLX path with MTP."
+tooltip_how      = "bench/throughput.py, code_python context, 128-token generations, same session as gemma."
+tooltip_evidence = "1.6-1.9x gemma from 4k to 64k; decode 1.1-1.4x; see §64."
+source_file = "tp_a18_q4_oq4e.json"
+source_path  = "summary[?pp=16384].prefill_tps"
+baseline_label = "gemma-4-26B-A4B (fast)"
+baseline_source_file = "tp_a18_g4m.json"
+baseline_source_path = "summary[?pp=16384].prefill_tps"
