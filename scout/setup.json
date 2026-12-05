@@ -1,7 +1,7 @@
 {
-  "generated": "2026-11-24T13:28:04+00:00",
+  "generated": "2026-12-05T08:31:00+00:00",
   "mlx_lm": "0.32.3.dev8+g0d4d3d04f",
-  "mlx_vlm": "0.7.11",
+  "mlx_vlm": "0.8.1",
   "architectures": [
     "Klear",
     "__init__",
@@ -45,6 +45,7 @@
     "deepseek_vl_v2",
     "deepseekocr",
     "deepseekocr_2",
+    "depth_pro_2",
     "diffusion_gemma",
     "dinov2",
     "dots1",
@@ -53,6 +54,7 @@
     "ernie4_5",
     "ernie4_5_moe",
     "ernie4_5_moe_vl",
+    "ernie5_5_moe",
     "ernie_image",
     "exaone",
     "exaone4",
@@ -95,6 +97,7 @@
     "gptj",
     "granite",
     "granite4_vision",
+    "granite_docling",
     "granite_vision",
     "granitemoe",
     "granitemoehybrid",
@@ -109,6 +112,7 @@
     "idefics2",
     "idefics3",
     "ideogram4",
+    "idol",
     "indic_ocr",
     "inkling",
     "inkling2",
@@ -181,6 +185,7 @@
     "minicpmv4_7",
     "minimax",
     "minimax_h3",
+    "minimax_h3_image",
     "minimax_m3",
     "minimax_m3_vl",
     "ministral3",
@@ -188,6 +193,7 @@
     "mistral3",
     "mistral4",
     "mistral_large3",
+    "mistral_large4",
     "mixtral",
     "mla",
     "mllama",
@@ -257,9 +263,12 @@
     "qwen3_vl_embedding",
     "qwen3_vl_moe",
     "qwen4_exp",
+    "qwen4_moe",
     "qwen_image",
+    "raon1_mini",
     "recurrent_gemma",
     "rfdetr",
+    "ricursive",
     "rope_utils",
     "rt_detr_v2",
     "rwkv7",
@@ -269,6 +278,7 @@
     "sam3d_objects",
     "sapiens2",
     "seed_oss",
+    "sensenova_loop",
     "siglip",
     "smollm3",
     "smolvlm",
@@ -295,36 +305,20 @@
     "zaya1_vl"
   ],
   "local_model_types": [
-    "flint",
     "gemma4",
-    "inkling2_loop",
     "qwen2",
     "qwen3",
     "qwen3_5",
     "qwen3_5_moe",
-    "qwen3_5_mtp",
-    "qwen3_next",
-    "qwen4_exp"
+    "qwen3_5_mtp"
   ],
   "source_repos": [],
   "models": [
-    {
-      "id": "Inkling-2-Mini-oQ4e-mtp",
-      "model_type": "inkling2_loop",
-      "engine": "vlm",
-      "gib": 16.5
-    },
     {
       "id": "Qwen2.5-Coder-3B-8bit",
       "model_type": "qwen2",
       "engine": "batched",
       "gib": 3.2
-    },
-    {
-      "id": "Qwen3-Coder-Next-6bit",
-      "model_type": "qwen3_next",
-      "engine": "batched",
-      "gib": 63.3
     },
     {
       "id": "Qwen3-Embedding-0.6B-8bit",
@@ -369,12 +363,6 @@
       "gib": 3.8
     },
     {
-      "id": "Qwen3.8-27B-DFlash2-Q4",
-      "model_type": "qwen3",
-      "engine": "batched",
-      "gib": 1.2
-    },
-    {
       "id": "Qwen3.8-27B-MTP-4bit",
       "model_type": "qwen3_5_mtp",
       "engine": "batched",
@@ -387,34 +375,10 @@
       "gib": 0.4
     },
     {
-      "id": "Qwen3.8-27B-OptiQ-4bit",
-      "model_type": "qwen3_5",
-      "engine": "vlm",
-      "gib": 19.0
-    },
-    {
       "id": "Qwen3.8-27B-oQ4e-mtp",
       "model_type": "qwen3_5",
       "engine": "vlm",
       "gib": 16.6
-    },
-    {
-      "id": "Qwen3.8-Flash-Next-oQ4e-mtp",
-      "model_type": "qwen4_exp",
-      "engine": "vlm",
-      "gib": 103.9
-    },
-    {
-      "id": "flint-mixed-3-4bit",
-      "model_type": "flint",
-      "engine": "vlm",
-      "gib": 17.4
-    },
-    {
-      "id": "flint-oQ8e",
-      "model_type": "flint",
-      "engine": "vlm",
-      "gib": 41.3
     },
     {
       "id": "gemma-4-26B-A4B-it-oQ6e-mtp",
