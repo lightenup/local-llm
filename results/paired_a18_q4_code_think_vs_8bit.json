@@ -1,0 +1,113 @@
+{
+  "arm_a": "acc_decide_8bit_code",
+  "arm_b": "acc_a18_q4_code_think",
+  "suites": {
+    "humaneval": {
+      "n_shared": 164,
+      "both_correct": 148,
+      "neither_correct": 3,
+      "only_a_correct": 1,
+      "only_b_correct": 12,
+      "discordant": 13,
+      "net_to_b": 11,
+      "score_a": 90.85,
+      "score_b": 97.56,
+      "p_value": 0.00342,
+      "flips_to_a_sample": [
+        "HumanEval/32"
+      ],
+      "flips_to_b_sample": [
+        "HumanEval/10",
+        "HumanEval/102",
+        "HumanEval/115",
+        "HumanEval/120",
+        "HumanEval/127",
+        "HumanEval/130",
+        "HumanEval/132",
+        "HumanEval/160"
+      ],
+      "p_holm": 0.00342
+    },
+    "mbpp": {
+      "n_shared": 500,
+      "both_correct": 387,
+      "neither_correct": 35,
+      "only_a_correct": 10,
+      "only_b_correct": 68,
+      "discordant": 78,
+      "net_to_b": 58,
+      "score_a": 79.4,
+      "score_b": 91.0,
+      "p_value": 0.0,
+      "flips_to_a_sample": [
+        "122",
+        "142",
+        "209",
+        "219",
+        "385",
+        "400",
+        "417",
+        "486"
+      ],
+      "flips_to_b_sample": [
+        "101",
+        "104",
+        "108",
+        "110",
+        "112",
+        "119",
+        "121",
+        "124"
+      ],
+      "p_holm": 0.0
+    },
+    "livecodebench": {
+      "n_shared": 500,
+      "both_correct": 342,
+      "neither_correct": 42,
+      "only_a_correct": 89,
+      "only_b_correct": 27,
+      "discordant": 116,
+      "net_to_b": -62,
+      "score_a": 86.2,
+      "score_b": 73.8,
+      "p_value": 0.0,
+      "flips_to_a_sample": [
+        "2844",
+        "2877",
+        "2893",
+        "2902",
+        "2919",
+        "3025",
+        "3032",
+        "3153"
+      ],
+      "flips_to_b_sample": [
+        "2785",
+        "2808",
+        "2878",
+        "2952",
+        "3046",
+        "3213",
+        "3224",
+        "3374"
+      ],
+      "p_holm": 0.0
+    }
+  },
+  "pooled": {
+    "questions": 1164,
+    "flips_to_a": 100,
+    "flips_to_b": 107,
+    "p_value": 0.67676,
+    "diff": 0.6,
+    "ci95": [
+      -1.82,
+      3.02
+    ]
+  },
+  "delta": 2.0,
+  "decision": "inconclusive",
+  "hours_apart": 107.0,
+  "verdict": "inconclusive: the interval crosses +/-2 (stored arm, 107 h apart: screening only; rerun both arms the same night before deciding)"
+}

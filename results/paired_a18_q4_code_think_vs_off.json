@@ -1,0 +1,111 @@
+{
+  "arm_a": "acc_a18_fast_q4_code",
+  "arm_b": "acc_a18_q4_code_think",
+  "suites": {
+    "humaneval": {
+      "n_shared": 164,
+      "both_correct": 149,
+      "neither_correct": 4,
+      "only_a_correct": 0,
+      "only_b_correct": 11,
+      "discordant": 11,
+      "net_to_b": 11,
+      "score_a": 90.85,
+      "score_b": 97.56,
+      "p_value": 0.00098,
+      "flips_to_a_sample": [],
+      "flips_to_b_sample": [
+        "HumanEval/10",
+        "HumanEval/118",
+        "HumanEval/120",
+        "HumanEval/127",
+        "HumanEval/129",
+        "HumanEval/130",
+        "HumanEval/132",
+        "HumanEval/69"
+      ],
+      "p_holm": 0.00098
+    },
+    "mbpp": {
+      "n_shared": 500,
+      "both_correct": 389,
+      "neither_correct": 34,
+      "only_a_correct": 11,
+      "only_b_correct": 66,
+      "discordant": 77,
+      "net_to_b": 55,
+      "score_a": 80.0,
+      "score_b": 91.0,
+      "p_value": 0.0,
+      "flips_to_a_sample": [
+        "111",
+        "134",
+        "142",
+        "218",
+        "243",
+        "355",
+        "385",
+        "469"
+      ],
+      "flips_to_b_sample": [
+        "107",
+        "121",
+        "123",
+        "124",
+        "137",
+        "140",
+        "147",
+        "148"
+      ],
+      "p_holm": 0.0
+    },
+    "livecodebench": {
+      "n_shared": 500,
+      "both_correct": 272,
+      "neither_correct": 88,
+      "only_a_correct": 43,
+      "only_b_correct": 97,
+      "discordant": 140,
+      "net_to_b": 54,
+      "score_a": 63.0,
+      "score_b": 73.8,
+      "p_value": 1e-05,
+      "flips_to_a_sample": [
+        "2844",
+        "2877",
+        "2902",
+        "2919",
+        "3153",
+        "3192",
+        "3195",
+        "3298"
+      ],
+      "flips_to_b_sample": [
+        "1873_A",
+        "1883_B",
+        "1899_D",
+        "2802",
+        "2849",
+        "2868",
+        "2878",
+        "2879"
+      ],
+      "p_holm": 2e-05
+    }
+  },
+  "pooled": {
+    "questions": 1164,
+    "flips_to_a": 54,
+    "flips_to_b": 174,
+    "p_value": 0.0,
+    "diff": 10.31,
+    "ci95": [
+      7.84,
+      12.78
+    ]
+  },
+  "delta": 2.0,
+  "decision": "better",
+  "hours_apart": 8.1,
+  "verdict": "B is better: the interval is above +2"
+}

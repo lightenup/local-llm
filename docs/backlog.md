@@ -1869,6 +1869,14 @@ not apply (§64). `trust_remote_code` stays on for the oQ4e while it is a
 candidate; whether it stays on permanently is the owner's call. The text below
 is the plan as written on 2026-12-04.
 
+**Update 2026-12-06 (FINDINGS §65).** The harder long test exists
+(`bench/longctx_hard.py`) and ties: 19 vs 20 of 40 shared questions, p = 1.0;
+the oQ4e holds 4–5 of 10 out to 1M. `long` stays open as a decision, not a
+measurement. New lead: with thinking on the oQ4e scores 84.0 / 97.6 on reason
+against the 8-bit's 80.8 / 97.8 (+1.5 [−0.2, +3.2]) at about a third of the
+time, so it is a `reasoner` challenger; a same-session thinking-on run with
+more questions decides that, as its own item.
+
 
 Released 2026-12-03, Apache 2.0, the only open-weight Qwen4. A mixture of
 experts: 35B total, about 3B active (256 experts, 8 active), 40 layers mixing

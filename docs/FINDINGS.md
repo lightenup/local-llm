@@ -5806,3 +5806,92 @@ other Qwen4 builds can go; the oQ4e stays on disk for that test.
 `q4-*` profiles are stored and served, wired to nothing; `trust_remote_code`
 is on for `Qwen4-35B-A3B-oQ4e-mtp` only, for Qwen's code byte-identical to
 `Qwen/Qwen4-35B-A3B` at `849378c8db`, while it is benchmarked.
+
+## 65. The open tests: thinking turns Qwen4 into a `reasoner` challenger; a harder long test ties
+
+*Added 2026-12-06. One unattended run, `bench/open_tests.sh`, 20:45–02:24,
+oMLX 0.8.5, Splash 1.7.6, the homelab gateway stopped. Follows §63 and §64.*
+
+### The 8-bit's `reasoner`, thinking on, Splash 1.7.6 (METHOD Open 1)
+
+mmlu_pro and gsm8k at 500, thinking on, the harness's 8,192-token answer cap:
+80.8 / 97.8, against 81.2 / 97.2 on Splash 1.7.3 (§59). +0.1 [−0.8, +1.0],
+equivalent within ±2, 23 of 1,000 answers flipped
+(`paired_splash176_8bit_reason_think.json`). The role as served is unchanged
+by the engine upgrade. Screening: the 1.7.3 arm is a stored one.
+
+### Qwen4-35B-A3B-oQ4e, thinking on
+
+**Reason.** 84.0 / 97.6, against the 8-bit's 80.8 / 97.8 from the same
+night: +1.5 [−0.2, +3.2], inconclusive and leaning to the oQ4e; mmlu_pro
+alone +3.2, p = 0.05 (`paired_a18_q4_vs_8bit_reason_think.json`). With
+thinking off it sat 3.2 below the 8-bit and 10 below gemma (§64), so most of
+§64's reason gap is the thinking switch. It also ran 3.6x faster: 20 min for
+mmlu_pro against the 8-bit's 73 min.
+
+**Code.** Thinking lifts every suite:
+
+| suite | oQ4e off | oQ4e on | gemma off (§64) | 8-bit, stored `coder` arm |
+|---|---|---|---|---|
+| HumanEval | 90.8 | 97.6 | 95.7 | 90.9 |
+| MBPP | 80.0 | 91.0 | 86.4 | 79.4 |
+| livecodebench | 63.0 | 73.8 | 91.6 | 86.2 |
+
+On against off: +10.3 [+7.8, +12.8]. On against gemma: −5.4 [−7.6, −3.2],
+livecodebench still 18 down, so §64's `fast` verdict stands (and `fast` runs
+thinking off). On against the 8-bit: +0.6 [−1.8, +3.0], better on HumanEval
+and MBPP, 12.4 down on livecodebench; the 8-bit's arm is 107 h old, screening
+only. livecodebench with thinking took 2 h 23 min.
+
+### A harder long-context test, and it ties (METHOD Open 2)
+
+`bench/longctx_hard.py`: 24 shipment records, a depot-forwarding chain with
+managers, and two late corrections, spread from 2% to 98% depth; the same
+facts at every length, only the filler grows. Ten questions per length, each
+needing several facts at once: count, sum, max, a three-hop chain, and
+totals after a correction. Same seed per length, so two models pair question
+by question. Smoke runs fixed two harness faults before the real run: a
+64-token answer cap cut off models that explain first (now 256), and name
+scoring now takes the last manager an answer names.
+
+| length | 32k | 65k | 131k | 262k | 512k | 1M |
+|---|---|---|---|---|---|---|
+| 8-bit (`qwen-long`, Splash) | 5/10 | 5/10 | 5/10 | 4/10 | out of range | out of range |
+| oQ4e alone (`q4-long`) | 5/10 | 4/10 | 5/10 | 6/10 | 5/10 | 4/10 |
+
+On the 40 shared questions: 2 discordant to the 8-bit, 3 to the oQ4e, exact
+McNemar p = 1.0. By kind both models answer every chain, most max questions,
+half the corrections, one count in eight to twelve and no sum. So the test
+now has a range (it separates question kinds, and neither model is at the
+ceiling or the floor), but it does not separate these two models, and 40
+questions could only show a large gap. The oQ4e holds its level from 32k to
+1M: dilution does not degrade it. Its 1M length took 8.5 min against the
+8-bit's 11.6 min at 262k.
+
+### Splash 1.7.6 outside oMLX
+
+Splash refuses the oQ4e: the build ships its tokenizer as Python and no
+`tokenizer.json`. The plain 4-bit serves, with RadixArk's DFlash2 draft. The
+same streamed probe as §62, 16k prompt to 512 tokens, three warm reps
+(`a18_probe_*.json`):
+
+| | oQ4e on oMLX, MTP | plain 4-bit on Splash, DFlash2 |
+|---|---|---|
+| time to first token | 4.0–4.2 s | 3.3–3.5 s |
+| decode | 148–151 t/s | 216–224 t/s |
+| wall | 7.4–7.6 s | 5.7–5.8 s |
+
+About 25% faster end to end, but across both engine and build, and the plain
+4-bit sat 2.4 below the mixed 8-bit on reason (§64). Speed only.
+
+### What it changes
+
+- **A18 `long`: still open.** The harder test exists and ties; deciding a
+  1M route now turns on whether "it serves past 262k at speed" is enough
+  without a quality lead, which is the owner's call.
+- **A new lead, `reasoner`.** Thinking on, the oQ4e leans ahead of the 8-bit
+  on reason at about a third of the time, from a run of one night. A
+  same-session thinking-on comparison with taskbench `reason`-shaped work
+  would decide it (a new backlog item).
+- **Open 1 has a second reference** (the 8-bit thinking on, Splash 1.7.6);
+  Open 2 has an instrument, short of the power to separate close models.

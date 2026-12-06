@@ -1,0 +1,73 @@
+{
+  "arm_a": "acc_splash173_8bit_reason_think",
+  "arm_b": "acc_splash176_8bit_reason_think",
+  "suites": {
+    "mmlu_pro": {
+      "n_shared": 500,
+      "both_correct": 395,
+      "neither_correct": 85,
+      "only_a_correct": 11,
+      "only_b_correct": 9,
+      "discordant": 20,
+      "net_to_b": -2,
+      "score_a": 81.2,
+      "score_b": 80.8,
+      "p_value": 0.8238,
+      "flips_to_a_sample": [
+        "11563",
+        "1610",
+        "1696",
+        "2585",
+        "2913",
+        "5597",
+        "6589",
+        "7356"
+      ],
+      "flips_to_b_sample": [
+        "10944",
+        "12014",
+        "1656",
+        "4899",
+        "5224",
+        "7008",
+        "7399",
+        "819"
+      ],
+      "p_holm": 0.8238
+    },
+    "gsm8k": {
+      "n_shared": 500,
+      "both_correct": 486,
+      "neither_correct": 11,
+      "only_a_correct": 0,
+      "only_b_correct": 3,
+      "discordant": 3,
+      "net_to_b": 3,
+      "score_a": 97.2,
+      "score_b": 97.8,
+      "p_value": 0.25,
+      "flips_to_a_sample": [],
+      "flips_to_b_sample": [
+        "1067",
+        "182",
+        "549"
+      ],
+      "p_holm": 0.5
+    }
+  },
+  "pooled": {
+    "questions": 1000,
+    "flips_to_a": 11,
+    "flips_to_b": 12,
+    "p_value": 1.0,
+    "diff": 0.1,
+    "ci95": [
+      -0.84,
+      1.04
+    ]
+  },
+  "delta": 2.0,
+  "decision": "equivalent",
+  "hours_apart": null,
+  "verdict": "equivalent within +/-2 points (arm dates unknown: treat as stored arms, screening only)"
+}
