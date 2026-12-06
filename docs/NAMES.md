@@ -79,6 +79,7 @@ entry here, so a new heading needs a name the day it is written.
 | §63 | Splash 1.7.6 under the 8-bit |
 | §64 | Qwen4 trial |
 | §65 | open tests after the Qwen4 trial |
+| §66 | Qwen4 under the new method |
 
 ## Backlog items
 
