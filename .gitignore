@@ -30,3 +30,6 @@ results/.run_plan.json
 
 # bench/kld.py reference caches: bf16 top-K log-probs, regenerable, tens of MB.
 results/kld_cache/
+
+# Site look reviews (bench/site_review.py): screenshots, local only.
+results/site_review/

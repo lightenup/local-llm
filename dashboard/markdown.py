@@ -70,16 +70,18 @@ def link_sections(escaped: str, section_ids: dict[int, str], href: str = "") -> 
 
 def inline(text: str, section_ids: dict[int, str] | None = None,
            section_href: str = "", link_map=None) -> str:
-    """Inline markup. Code spans are cut out first so nothing inside them is
-    interpreted; then the rest is escaped and marked up."""
-    parts = re.split(r"(`+)(.+?)\1", text)
-    out = []
-    # re.split with two groups yields: text, ticks, code, text, ticks, code, ...
-    for i in range(0, len(parts), 3):
-        out.append(_inline_text(parts[i], section_ids, section_href, link_map))
-        if i + 2 < len(parts):
-            out.append(f"<code>{html.escape(parts[i + 2].strip(), quote=False)}</code>")
-    return "".join(out)
+    """Inline markup. Code spans are swapped for placeholders first, so nothing
+    inside them is interpreted, while bold or link text around them still is
+    ("**the `reasoner` role**", "[`TEMPLATE.md`](...)"); then the code returns."""
+    codes: list[str] = []
+
+    def hold(m: re.Match) -> str:
+        codes.append(f"<code>{html.escape(m.group(2).strip(), quote=False)}</code>")
+        return f"\x00{len(codes) - 1}\x00"
+
+    held = re.sub(r"(`+)(.+?)\1", hold, text)
+    out = _inline_text(held, section_ids, section_href, link_map)
+    return re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], out)
 
 
 def _inline_text(t: str, section_ids, section_href, link_map) -> str:

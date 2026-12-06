@@ -1,4 +1,4 @@
-# Qwen3.8-27B-8bit on oMLX — measured findings
+# Findings: what was measured on this stack, and what it settled
 
 Host: MacBook Pro, **M5 Max**, 40 GPU cores, 128 GB, macOS 26.6.2
 Model: `mlx-community/Qwen3.8-27B-8bit` — arch `qwen3_5`, 64 layers, hybrid

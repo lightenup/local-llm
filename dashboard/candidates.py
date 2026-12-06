@@ -107,6 +107,8 @@ class Candidate:
         status = getattr(self.finding, "status", None)
         if status:
             return status
+        if self.gates and self.stage("gate") == "fail":
+            return "closed at the gate"
         return "open" if self.gates else "not recorded"
 
 
@@ -209,5 +211,5 @@ def build(results_dir: Path, findings: list, roles: list | None = None,
                 c.roles.append(role.role)
 
     order = {"open": 0, "on-trial": 1, "in lineup": 2, "shipped": 3, "retired": 4,
-             "dead-end": 5, "not recorded": 6}
+             "dead-end": 5, "closed at the gate": 6, "not recorded": 7}
     return sorted(by_model.values(), key=lambda c: (order.get(c.decision, 9), c.model.lower()))

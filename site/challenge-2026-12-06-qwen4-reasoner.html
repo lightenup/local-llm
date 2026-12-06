@@ -40,6 +40,9 @@ h4 { font-size: .95rem; margin: 0 0 .4rem; }
 .bar nav a { color: var(--link); text-decoration: none; font-weight: 500;
              padding: .2rem .6rem; border-radius: .4rem; }
 .bar nav a:hover { background: var(--surface); }
+.filterbar { border: 1px solid var(--border); border-radius: .4rem; background: var(--surface);
+             padding: .5rem .8rem; margin: 1.5rem 0 .5rem; }
+.filter-caption { margin: 0 0 .3rem; font-size: .85rem; color: var(--secondary); }
 .controls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center;
             margin-left: auto; }
 .controls label { font-size: .8rem; color: var(--secondary); display: flex;
@@ -221,6 +224,9 @@ table.cands th.model { font-weight: 600; overflow-wrap: anywhere; min-width: 10r
 .notes li { margin: .1rem 0; }
 
 /* ---- glossary ---- */
+a.rawlink { font-size: .75em; margin-left: .3em; color: var(--secondary); }
+.closed-cands { margin-top: 1rem; }
+.closed-cands > summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
 .glossary { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.2rem;
             max-width: 60rem; }
 .glossary dt { font-weight: 700; }
@@ -253,8 +259,14 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 .doc table { width: auto; font-size: .85rem; }
 .doc hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
 @media (max-width: 52rem) {
-  .doc-layout { grid-template-columns: 1fr; }
-  .toc { position: static; max-height: none; }
+  /* minmax(0, 1fr): a plain 1fr grows to its widest table or code line, which
+     made the doc pages 450-924 px wide on a 390 px phone. */
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  /* No JavaScript, so the section list cannot start folded on phones only; it
+     becomes a short box of its own that scrolls. */
+  .toc { position: static; max-height: 14rem; border: 1px solid var(--border);
+         border-radius: .4rem; padding: .6rem .8rem; }
+  .doc p, .doc li, .doc h1, .doc h2, .doc h3, .doc h4 { overflow-wrap: anywhere; }
   .glossary { grid-template-columns: 1fr; }
 }
 .plan-steps { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .35rem; }
@@ -280,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Challenge card: Qwen4-35B-A3B-oQ4e for reasoner <span class="stamp">[generated at: 2026-12-06 14:04:53 CET]</span></h1>
+<h1>Challenge card: Qwen4-35B-A3B-oQ4e for reasoner <span class="stamp">[generated at: 2026-12-06 15:14:44 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html#challenge-cards">Method</a>
 </div>
@@ -301,12 +313,12 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <h2 id="order-and-conditions">Order and conditions</h2>
 <ul><li>Order: the 8-bit, then the candidate, one session (the suites cannot be interleaved per question).</li><li>Lineup during the run: the 8-bit and the embed/rerank pair stay loaded; gemma is unloaded while the candidate runs.</li><li>Outside traffic: homelab gateway stopped.</li><li>Substitutes: none. The harness cannot apply the served 8,192-token thinking budget (METHOD Open 1); the 32,768 answer budget stands in, as the role spec says.</li></ul>
 <h2 id="result">Result</h2>
-<p>*Run 2026-12-06 09:21–12:37 (<code>bench/a18_cards.sh</code>), Splash 1.7.6 and oMLX 0.8.5. The 32,768 answer budget applied: both result files record <code>max_tokens</code> 32768.*</p>
+<p><em>Run 2026-12-06 09:21–12:37 (<code>bench/a18_cards.sh</code>), Splash 1.7.6 and oMLX 0.8.5. The 32,768 answer budget applied: both result files record <code>max_tokens</code> 32768.</em></p>
 <div class="table-wrap"><table><thead><tr><th>measure</th><th>incumbent (8-bit)</th><th>candidate (Qwen4)</th><th>difference, 95% interval</th><th>reading</th></tr></thead><tbody><tr><td>primary: mmlu_pro / gsm8k, 1,000 paired</td><td>85.0 / 97.4</td><td>84.0 / 96.8</td><td>−0.80 [−2.44, +0.84]</td><td>inconclusive: the lower end is past −2</td></tr><tr><td>capped answers</td><td>9 / 0</td><td>6 / 0</td><td></td><td>level, no warning</td></tr><tr><td>run time (tie-break only)</td><td>7,289 s / 1,104 s</td><td>2,741 s / 533 s</td><td>2.7x / 2.1x faster</td><td></td></tr></tbody></table></div>
 <p>With the cap at 32,768 the 8-bit's mmlu_pro is 85.0, against 80.8 at the old 8,192 cap (<a href="findings.html#65-the-open-tests-thinking-lifts-qwen4s-code-but-its-reason-lead-was-the-token-cap-a-harder-long-test-ties">§65</a>): the old cap was costing it about four points.</p>
 <p><strong>Verdict:</strong> inconclusive, so the 8-bit keeps <code>reasoner</code>. The rule allows more questions: mmlu_pro has 12,032, and about 2,000 more paired questions would bring the interval inside ±2 if the difference stays near −0.8. FINDINGS: Qwen4 under the new method (<a href="findings.html#66-qwen4-under-the-reworked-method-no-role-reasoner-inconclusive">§66</a>).</p>
 <h2 id="addendum-more-questions-written-before-the-second-run">Addendum: more questions, written before the second run</h2>
-<p>*Written 2026-12-06 13:15, after the inconclusive result above and before any further run. The rule allows more questions when the suite has them (<code>docs/METHOD.md</code>, Deciding).*</p>
+<p><em>Written 2026-12-06 13:15, after the inconclusive result above and before any further run. The rule allows more questions when the suite has them (<code>docs/METHOD.md</code>, Deciding).</em></p>
 <ul><li><strong>Run:</strong> mmlu_pro at 1,500, thinking on, deterministic, answer budget 32,768, both models. oMLX samples with a fixed seed, but a larger sample is not a superset of a smaller one, so most of these are new questions.</li><li><strong>Order:</strong> the candidate first, then the incumbent (the first run went incumbent first), so drift falls on both arms.</li><li><strong>Primary comparison, final:</strong> all paired questions from both runs, mmlu_pro pooled by question id (a question in both samples counts once, from the first run) plus the first run's gsm8k. About 2,400 paired questions; at the first run's 7% discordance the interval's half-width is about ±1.1 points.</li><li><strong>Verdict</strong> by the same rule and margin: better, worse, equivalent within ±2, or inconclusive. If still inconclusive, the incumbent keeps the role and the trial closes; no third run.</li></ul>
 <h3 id="result-of-the-addendum">Result of the addendum</h3>
 <p><em>Filled in after the run.</em></p>

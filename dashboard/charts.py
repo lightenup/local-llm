@@ -9,6 +9,8 @@ from __future__ import annotations
 import html
 import math
 
+from valuefmt import display_value
+
 ROW_H = 30
 PAD = 12
 PLOT_W = 360
@@ -51,7 +53,7 @@ def bar_chart_svg(name: str, unit: str, direction: str,
     nice = _nice_max(max_v)
 
     label_w = math.ceil(max(len(m) for m in models) * CHAR_W) + 12
-    value_w = math.ceil(max(len(_fmt(v)) for v in values) * CHAR_W) + 12
+    value_w = math.ceil(max(len(display_value(v, unit)[0]) for v in values) * CHAR_W) + 12
     width = PAD + label_w + PLOT_W + value_w + PAD
     height = PAD + n * ROW_H + PAD + AXIS_H
 
@@ -71,20 +73,20 @@ def bar_chart_svg(name: str, unit: str, direction: str,
         parts.append(
             f'<line x1="{tx:.1f}" y1="{PAD}" '
             f'x2="{tx:.1f}" y2="{plot_bottom}" '
-            f'stroke="#e0e0e0" stroke-width="1"/>'
+            f'stroke="var(--grid)" stroke-width="1"/>'
         )
 
     parts.append(
         f'<line x1="{plot_x}" y1="{plot_bottom}" '
         f'x2="{plot_x + PLOT_W}" y2="{plot_bottom}" '
-        f'stroke="#999" stroke-width="1"/>'
+        f'stroke="var(--secondary)" stroke-width="1"/>'
     )
 
     for tv in ticks:
         tx = plot_x + PLOT_W * tv / nice
         parts.append(
             f'<text x="{tx:.1f}" y="{plot_bottom + 16}" '
-            f'text-anchor="middle" font-size="11" fill="#595959">'
+            f'text-anchor="middle" font-size="11" fill="var(--secondary)">'
             f'{tv}</text>'
         )
 
@@ -96,7 +98,7 @@ def bar_chart_svg(name: str, unit: str, direction: str,
 
         parts.append(
             f'<text x="{plot_x - 8}" y="{row_y + ROW_H / 2 + 4:.1f}" '
-            f'text-anchor="end" font-size="11" fill="#1a1a1a">'
+            f'text-anchor="end" font-size="11" fill="var(--text)">'
             f'{html.escape(model)}</text>'
         )
 
@@ -104,14 +106,14 @@ def bar_chart_svg(name: str, unit: str, direction: str,
             f'<rect class="bar" x="{plot_x}" y="{bar_y}" '
             f'width="{bar_w:.1f}" height="{bar_h}" '
             f'tabindex="0" data-tooltip="{html.escape(tip, quote=True)}" '
-            f'aria-label="{html.escape(f"{model}: {value} {unit}")}" '
-            f'fill="#0b5ed7"/>'
+            f'role="img" aria-label="{html.escape(f"{model}: " + " ".join(display_value(value, unit)))}" '
+            f'fill="var(--chart)"/>'
         )
 
         parts.append(
             f'<text x="{plot_x + bar_w + 4:.1f}" y="{row_y + ROW_H / 2 + 4:.1f}" '
-            f'text-anchor="start" font-size="11" fill="#1a1a1a">'
-            f'{_fmt(value)}</text>'
+            f'text-anchor="start" font-size="11" fill="var(--text)">'
+            f'{display_value(value, unit)[0]}</text>'
         )
 
     parts.append("</svg>")

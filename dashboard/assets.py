@@ -88,6 +88,9 @@ h4 { font-size: .95rem; margin: 0 0 .4rem; }
 .bar nav a { color: var(--link); text-decoration: none; font-weight: 500;
              padding: .2rem .6rem; border-radius: .4rem; }
 .bar nav a:hover { background: var(--surface); }
+.filterbar { border: 1px solid var(--border); border-radius: .4rem; background: var(--surface);
+             padding: .5rem .8rem; margin: 1.5rem 0 .5rem; }
+.filter-caption { margin: 0 0 .3rem; font-size: .85rem; color: var(--secondary); }
 .controls { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center;
             margin-left: auto; }
 .controls label { font-size: .8rem; color: var(--secondary); display: flex;
@@ -269,6 +272,9 @@ table.cands th.model { font-weight: 600; overflow-wrap: anywhere; min-width: 10r
 .notes li { margin: .1rem 0; }
 
 /* ---- glossary ---- */
+a.rawlink { font-size: .75em; margin-left: .3em; color: var(--secondary); }
+.closed-cands { margin-top: 1rem; }
+.closed-cands > summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
 .glossary { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.2rem;
             max-width: 60rem; }
 .glossary dt { font-weight: 700; }
@@ -301,8 +307,14 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 .doc table { width: auto; font-size: .85rem; }
 .doc hr { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
 @media (max-width: 52rem) {
-  .doc-layout { grid-template-columns: 1fr; }
-  .toc { position: static; max-height: none; }
+  /* minmax(0, 1fr): a plain 1fr grows to its widest table or code line, which
+     made the doc pages 450-924 px wide on a 390 px phone. */
+  .doc-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  /* No JavaScript, so the section list cannot start folded on phones only; it
+     becomes a short box of its own that scrolls. */
+  .toc { position: static; max-height: 14rem; border: 1px solid var(--border);
+         border-radius: .4rem; padding: .6rem .8rem; }
+  .doc p, .doc li, .doc h1, .doc h2, .doc h3, .doc h4 { overflow-wrap: anywhere; }
   .glossary { grid-template-columns: 1fr; }
 }
 .plan-steps { list-style: none; padding: 0; margin: .6rem 0 0; display: grid; gap: .35rem; }

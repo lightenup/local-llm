@@ -38,11 +38,12 @@ FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 FRONT = ("---\nconfig:\n  look: classic\n  theme: base\n"
          f"  themeVariables:\n    fontFamily: \"{FONT}\"\n    fontSize: 15px\n"
          "  flowchart:\n    htmlLabels: false\n    curve: basis\n"
-         "    wrappingWidth: 240\n    padding: 12\n---\n")
+         "    wrappingWidth: 240\n    padding: 16\n---\n")
 
 
 def key(source: str) -> str:
-    return hashlib.sha256(source.strip().encode()).hexdigest()[:12]
+    """The source and the render settings: changing either needs a new render."""
+    return hashlib.sha256((FRONT + source.strip()).encode()).hexdigest()[:12]
 
 
 def theme_css(sid: str) -> str:

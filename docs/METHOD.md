@@ -176,7 +176,7 @@ flowchart TD
     accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. Speed roles need the interval's lower end above minus two, the speed threshold, and the secondary checks.
     T{Role type} -- "quality: coder, reasoner" --> Q{"Interval against ±2 points"}
     T -- "speed: fast, long" --> N{"Lower end above −2?"}
-    Q -- "above +2" --> QS{Secondary checks pass?}
+    Q -- "above +2" --> QS{"Secondary<br/>checks pass?"}
     Q -- "inside ±2" --> TB{Ahead on the tie-breaks?}
     Q -- "below −2" --> QK1(Incumbent keeps it)
     Q -- "crosses a bound" --> M{"First run, and the suite<br/>has more questions?"}
@@ -189,7 +189,7 @@ flowchart TD
     N -- no --> SK1(Incumbent keeps it)
     N -- yes --> F{"At least 1.15× faster<br/>(long: or a longer window)?"}
     F -- no --> SK2(Incumbent keeps it)
-    F -- yes --> SS{Secondary checks pass?}
+    F -- yes --> SS{"Secondary<br/>checks pass?"}
     SS -- yes --> SA(Candidate takes the role)
     SS -- no --> SK3(Incumbent keeps it)
 ```
