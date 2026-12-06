@@ -81,7 +81,7 @@ class SiteLinkTests(unittest.TestCase):
         page = (self.site / "method.html").read_text()
         self.assertIn("<title>How models are evaluated here</title>", page)
         self.assertIn('<nav class="toc"', page)
-        self.assertIn('href="#benchmarks-per-role"', page)
+        self.assertIn('href="#role-specs"', page)
 
     def test_method_page_links_into_findings(self):
         page = (self.site / "method.html").read_text()
@@ -101,7 +101,7 @@ class SiteLinkTests(unittest.TestCase):
 
     def test_dashboard_points_at_method_where_it_applies(self):
         index = (self.site / "index.html").read_text()
-        for anchor in ("benchmarks-per-role", "the-gate-order", "reading-a-result",
+        for anchor in ("role-specs", "the-gate-order", "reading-a-result",
                        "deciding"):
             self.assertIn(f'href="method.html#{anchor}"', index, anchor)
 

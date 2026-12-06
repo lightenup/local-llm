@@ -207,7 +207,7 @@ def _roles_strip(roles, method: bool = False) -> str:
     if not roles:
         return ""
     which = (f' Which benchmarks decide each role: '
-             f'{_method_link("benchmarks-per-role", "method")}.' if method else "")
+             f'{_method_link("role-specs", "method")}.' if method else "")
     out = ['<aside class="roles" aria-label="Roles at a glance">',
            '<p class="roles-intro">Clients call a <b>role</b>; LiteLLM maps it to a '
            'model and profile, so the model behind it can change without touching a '
@@ -392,7 +392,7 @@ def _benchmarks_section(suites, summaries, sections, gloss, method: bool = False
                    'compare paired, on the same harness version. The per-model numbers '
                    'are under <a href="#candidates">Candidates</a>.'
                    + (f' Which suites decide which role is in '
-                      f'{_method_link("benchmarks-per-role", "benchmarks per role")}; '
+                      f'{_method_link("role-specs", "role specs")}; '
                       f'how a paired result becomes better, worse, equivalent or '
                       f'inconclusive, in {_method_link("deciding", "deciding")}; '
                       f'what else to check, in '

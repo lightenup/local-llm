@@ -1331,6 +1331,16 @@ def cmd_compare(args) -> int:
           f"{a01} to A, {a10} to B")
     print(f"  per-attempt McNemar p = {pa:.5f}"
           + ("" if a01 or a10 else "  (no attempt differed either way)"))
+    # The decision rule's reading (docs/METHOD.md, Deciding): the per-attempt
+    # difference B - A with its 95% interval, against delta. For a speed role
+    # the candidate is non-inferior when the lower end is above -delta.
+    if keys:
+        from paired_compare import decide, paired_interval
+        diff, lo, hi = paired_interval(a01, a10, len(keys))
+        print(f"  per-attempt B - A = {diff:+.2f} points, 95% CI [{lo:+.2f}, {hi:+.2f}]: "
+              f"{decide(lo, hi, args.delta)} within +/-{args.delta:g}; "
+              f"{'non-inferior' if lo > -args.delta else 'not shown non-inferior'} "
+              f"for a speed role")
 
     # Power, stated rather than left for the reader to be misled by. McNemar on
     # a handful of discordant pairs cannot resolve a few points, exactly as §8
@@ -1390,6 +1400,7 @@ def main() -> int:
     c = sub.add_parser("compare", help="paired McNemar between two runs")
     c.add_argument("a")
     c.add_argument("b")
+    c.add_argument("--delta", type=float, default=2.0, help="margin in points (METHOD, Deciding)")
     c.set_defaults(func=cmd_compare)
 
     args = ap.parse_args()

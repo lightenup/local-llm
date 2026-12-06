@@ -23,15 +23,26 @@ class Facts(unittest.TestCase):
         self.assertEqual(len({s["id"] for s in ships}), len(ships))
         self.assertTrue(all(a != b for a, b in self.facts["forward"].items()))
 
-    def test_questions_answer_from_the_facts(self):
+    def test_questions_answer_from_the_corrected_ledger(self):
         qs = lh.build_questions(self.facts, random.Random(2))
-        self.assertEqual(len(qs), 10)
+        self.assertGreaterEqual(len(qs), 45)
         corr = self.facts["correction"]
-        last = [q for q in qs if q["kind"] == "correction"][1]
-        self.assertEqual(last["expected"], str(corr["new"]))
-        for q in qs:
-            if q["kind"] == "count":
-                self.assertEqual(q["expected"], str(lh.PER_CATEGORY))
+        ledger = lh.corrected_ledger(self.facts)
+        total = sum(s["qty"] for s in ledger if s["category"] == corr["category"])
+        sums = {q["prompt"]: q["expected"] for q in qs if q["kind"] == "sum"}
+        self.assertIn(str(total), sums.values())
+        self.assertEqual([q for q in qs if q["kind"] == "correction"][0]["expected"],
+                         str(corr["new"]))
+        counts = sorted(int(q["expected"]) for q in qs if q["kind"] == "count")
+        self.assertEqual(sum(counts), len(ledger))
+        self.assertGreater(len(set(counts)), 1)
+
+    def test_correction_keeps_quantities_distinct(self):
+        for seed in range(50):
+            f = lh.make_facts(random.Random(seed))
+            cat = f["correction"]["category"]
+            qtys = [s["qty"] for s in lh.corrected_ledger(f) if s["category"] == cat]
+            self.assertEqual(len(qtys), len(set(qtys)), seed)
 
     def test_same_seed_same_questions(self):
         a = lh.build_questions(lh.make_facts(random.Random(7)), random.Random(7))
@@ -54,12 +65,14 @@ class Score(unittest.TestCase):
     def test_numbers_ids_and_names(self):
         self.assertTrue(lh.score("142", "142"))
         self.assertTrue(lh.score("1420", "1,420 crates"))
-        self.assertFalse(lh.score("142", "There were 6 shipments, 142 crates"))
+        self.assertTrue(lh.score("142", "Six shipments: 20 + 30 + 92 = 142"))
+        self.assertFalse(lh.score("142", "142 in total, or 140 after the correction"))
         self.assertTrue(lh.score("S417", "Shipment S417."))
         self.assertFalse(lh.score("S417", "S41"))
         self.assertTrue(lh.score("Haddad", "haddad"))
         self.assertTrue(lh.score("Haddad", "Okafor forwards to Haddad's depot: Haddad"))
         self.assertFalse(lh.score("Haddad", "Haddad forwards to Okafor"))
+        self.assertTrue(lh.score("Dunmere", "Aldwick has 12, Dunmere 40: Dunmere"))
 
     def test_exact_mcnemar(self):
         self.assertEqual(lh.exact_mcnemar(0, 0), 1.0)

@@ -1,8 +1,9 @@
 {
   "label": "longhard_smoke_8bit",
   "model": "Qwen3.8-27B-8bit:qwen-long",
-  "timestamp": "2026-12-05T19:43:57.262180+00:00",
+  "timestamp": "2026-12-06T06:59:16.774118+00:00",
   "seed": 20261205,
+  "question_set": 2,
   "calibration": {
     "slope": 0.16826666666666668,
     "intercept": 1264.0,
@@ -28,157 +29,645 @@
       "qid": "32768:0",
       "kind": "count",
       "expected": "6",
-      "got": "5",
-      "correct": false,
-      "prompt_tokens": 32477,
-      "cached_tokens": 32448,
-      "wall_s": 0.236,
+      "got": "6",
+      "correct": true,
+      "prompt_tokens": 32478,
+      "cached_tokens": 0,
+      "wall_s": 34.959,
       "error": null
     },
     {
       "target_tokens": 32768,
       "qid": "32768:1",
-      "kind": "count",
-      "expected": "6",
-      "got": "4",
+      "kind": "sum",
+      "expected": "119",
+      "got": "115",
       "correct": false,
-      "prompt_tokens": 32477,
+      "prompt_tokens": 32488,
       "cached_tokens": 32448,
-      "wall_s": 0.267,
+      "wall_s": 0.381,
       "error": null
     },
     {
       "target_tokens": 32768,
       "qid": "32768:2",
-      "kind": "sum",
-      "expected": "95",
-      "got": "100",
-      "correct": false,
-      "prompt_tokens": 32480,
+      "kind": "max",
+      "expected": "S189",
+      "got": "S189",
+      "correct": true,
+      "prompt_tokens": 32484,
       "cached_tokens": 32448,
-      "wall_s": 0.233,
+      "wall_s": 0.427,
       "error": null
     },
     {
       "target_tokens": 32768,
       "qid": "32768:3",
-      "kind": "sum",
-      "expected": "119",
-      "got": "115",
+      "kind": "min",
+      "expected": "S591",
+      "got": "S591",
+      "correct": true,
+      "prompt_tokens": 32485,
+      "cached_tokens": 32448,
+      "wall_s": 0.406,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:4",
+      "kind": "depot-max",
+      "expected": "Aldwick",
+      "got": "Aldwick",
+      "correct": true,
+      "prompt_tokens": 32486,
+      "cached_tokens": 32448,
+      "wall_s": 0.315,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:5",
+      "kind": "count",
+      "expected": "6",
+      "got": "5",
       "correct": false,
-      "prompt_tokens": 32481,
+      "prompt_tokens": 32477,
+      "cached_tokens": 32448,
+      "wall_s": 0.294,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:6",
+      "kind": "sum",
+      "expected": "95",
+      "got": "100",
+      "correct": false,
+      "prompt_tokens": 32487,
+      "cached_tokens": 32448,
+      "wall_s": 0.294,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:7",
+      "kind": "max",
+      "expected": "S309",
+      "got": "S309",
+      "correct": true,
+      "prompt_tokens": 32483,
+      "cached_tokens": 32448,
+      "wall_s": 0.387,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:8",
+      "kind": "min",
+      "expected": "S400",
+      "got": "S400",
+      "correct": true,
+      "prompt_tokens": 32484,
+      "cached_tokens": 32448,
+      "wall_s": 0.39,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:9",
+      "kind": "depot-max",
+      "expected": "Eastfold",
+      "got": "Eastfold",
+      "correct": true,
+      "prompt_tokens": 32485,
+      "cached_tokens": 32448,
+      "wall_s": 0.287,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:10",
+      "kind": "count",
+      "expected": "6",
+      "got": "5",
+      "correct": false,
+      "prompt_tokens": 32477,
+      "cached_tokens": 32448,
+      "wall_s": 0.344,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:11",
+      "kind": "sum",
+      "expected": "86",
+      "got": "104",
+      "correct": false,
+      "prompt_tokens": 32487,
+      "cached_tokens": 32448,
+      "wall_s": 0.313,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:12",
+      "kind": "max",
+      "expected": "S360",
+      "got": "S360",
+      "correct": true,
+      "prompt_tokens": 32483,
+      "cached_tokens": 32448,
+      "wall_s": 0.32,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:13",
+      "kind": "min",
+      "expected": "S832",
+      "got": "S832",
+      "correct": true,
+      "prompt_tokens": 32484,
+      "cached_tokens": 32448,
+      "wall_s": 0.379,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:14",
+      "kind": "depot-max",
+      "expected": "Brenmoor",
+      "got": "Fernhill",
+      "correct": false,
+      "prompt_tokens": 32485,
+      "cached_tokens": 32448,
+      "wall_s": 0.291,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:15",
+      "kind": "count",
+      "expected": "6",
+      "got": "5",
+      "correct": false,
+      "prompt_tokens": 32477,
+      "cached_tokens": 32448,
+      "wall_s": 0.297,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:16",
+      "kind": "sum",
+      "expected": "184",
+      "got": "108",
+      "correct": false,
+      "prompt_tokens": 32487,
+      "cached_tokens": 32448,
+      "wall_s": 0.412,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:17",
+      "kind": "max",
+      "expected": "S163",
+      "got": "S163",
+      "correct": true,
+      "prompt_tokens": 32483,
+      "cached_tokens": 32448,
+      "wall_s": 0.393,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:18",
+      "kind": "min",
+      "expected": "S864",
+      "got": "S864",
+      "correct": true,
+      "prompt_tokens": 32484,
+      "cached_tokens": 32448,
+      "wall_s": 0.426,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:19",
+      "kind": "depot-max",
+      "expected": "Fernhill",
+      "got": "Fernhill",
+      "correct": true,
+      "prompt_tokens": 32485,
+      "cached_tokens": 32448,
+      "wall_s": 0.302,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:20",
+      "kind": "depot-count",
+      "expected": "6",
+      "got": "6",
+      "correct": true,
+      "prompt_tokens": 32476,
+      "cached_tokens": 32448,
+      "wall_s": 0.288,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:21",
+      "kind": "depot-sum",
+      "expected": "122",
+      "got": "105",
+      "correct": false,
+      "prompt_tokens": 32488,
+      "cached_tokens": 32448,
+      "wall_s": 0.379,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:22",
+      "kind": "depot-count",
+      "expected": "3",
+      "got": "2",
+      "correct": false,
+      "prompt_tokens": 32477,
+      "cached_tokens": 32448,
+      "wall_s": 0.314,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:23",
+      "kind": "depot-sum",
+      "expected": "101",
+      "got": "71",
+      "correct": false,
+      "prompt_tokens": 32489,
+      "cached_tokens": 32448,
+      "wall_s": 0.343,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:24",
+      "kind": "depot-count",
+      "expected": "3",
+      "got": "3",
+      "correct": true,
+      "prompt_tokens": 32477,
+      "cached_tokens": 32448,
+      "wall_s": 0.282,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:25",
+      "kind": "depot-sum",
+      "expected": "49",
+      "got": "47",
+      "correct": false,
+      "prompt_tokens": 32489,
+      "cached_tokens": 32448,
+      "wall_s": 0.333,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:26",
+      "kind": "depot-count",
+      "expected": "3",
+      "got": "3",
+      "correct": true,
+      "prompt_tokens": 32476,
+      "cached_tokens": 32448,
+      "wall_s": 0.265,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:27",
+      "kind": "depot-sum",
+      "expected": "43",
+      "got": "43",
+      "correct": true,
+      "prompt_tokens": 32488,
+      "cached_tokens": 32448,
+      "wall_s": 0.271,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:28",
+      "kind": "depot-count",
+      "expected": "4",
+      "got": "4",
+      "correct": true,
+      "prompt_tokens": 32476,
+      "cached_tokens": 32448,
+      "wall_s": 0.268,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:29",
+      "kind": "depot-sum",
+      "expected": "72",
+      "got": "102",
+      "correct": false,
+      "prompt_tokens": 32488,
+      "cached_tokens": 32448,
+      "wall_s": 0.383,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:30",
+      "kind": "depot-count",
+      "expected": "5",
+      "got": "4",
+      "correct": false,
+      "prompt_tokens": 32476,
+      "cached_tokens": 32448,
+      "wall_s": 0.287,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:31",
+      "kind": "depot-sum",
+      "expected": "97",
+      "got": "102",
+      "correct": false,
+      "prompt_tokens": 32488,
+      "cached_tokens": 32448,
+      "wall_s": 0.353,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:32",
+      "kind": "difference",
+      "expected": "98",
+      "got": "10",
+      "correct": false,
+      "prompt_tokens": 32496,
+      "cached_tokens": 32448,
+      "wall_s": 0.399,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:33",
+      "kind": "difference",
+      "expected": "9",
+      "got": "13",
+      "correct": false,
+      "prompt_tokens": 32496,
+      "cached_tokens": 32448,
+      "wall_s": 0.338,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:34",
+      "kind": "difference",
+      "expected": "65",
+      "got": "10",
+      "correct": false,
+      "prompt_tokens": 32497,
+      "cached_tokens": 32448,
+      "wall_s": 0.331,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:35",
+      "kind": "difference",
+      "expected": "89",
+      "got": "10",
+      "correct": false,
+      "prompt_tokens": 32496,
       "cached_tokens": 32448,
       "wall_s": 0.359,
       "error": null
     },
     {
       "target_tokens": 32768,
-      "qid": "32768:4",
-      "kind": "max",
-      "expected": "S360",
-      "got": "S360",
-      "correct": true,
-      "prompt_tokens": 32476,
-      "cached_tokens": 32448,
-      "wall_s": 0.299,
-      "error": null
-    },
-    {
-      "target_tokens": 32768,
-      "qid": "32768:5",
-      "kind": "max",
-      "expected": "S309",
-      "got": "S309",
-      "correct": true,
-      "prompt_tokens": 32476,
-      "cached_tokens": 32448,
-      "wall_s": 0.305,
-      "error": null
-    },
-    {
-      "target_tokens": 32768,
-      "qid": "32768:6",
+      "qid": "32768:36",
       "kind": "chain",
       "expected": "Haddad",
-      "got": "Based on the archive:\n\n1.  **Section 228** states: \"Shipment S309 delivered 35 crates of pump seals to the **Eastfold depot**.\"\n2.  **Section 151** states: \"The **Eastfold depot** forwards all incoming goods to the **Brenmoor depot**.\"\n3.  **Section 177** states: \"The **Brenmoor depot** is managed by **Haddad**.\"\n\nHaddad",
+      "got": "Based on the archive:\n\n1.  **Section 215** states: \"Shipment S943 delivered 18 crates of torque sensors to the **Eastfold depot**.\"\n2.  **Section 151** states: \"The **Eastfold depot** forwards all incoming goods to the **Brenmoor depot**.\"\n3.  **Section 177** states: \"The **Brenmoor depot** is managed by **Haddad**.\"\n\nHaddad",
       "correct": true,
       "prompt_tokens": 32490,
-      "cached_tokens": 32480,
-      "wall_s": 1.349,
+      "cached_tokens": 32448,
+      "wall_s": 1.467,
       "error": null
     },
     {
       "target_tokens": 32768,
-      "qid": "32768:7",
+      "qid": "32768:37",
+      "kind": "chain",
+      "expected": "Okafor",
+      "got": "Based on the archive:\n\n1.  **Section 132** states: \"Shipment S537 delivered 4 crates of torque sensors to the **Dunmere** depot.\"\n2.  **Section 88** states: \"The **Dunmere** depot forwards all incoming goods to the **Aldwick** depot.\"\n3.  **Section 18** states: \"The **Aldwick** depot is managed by **Okafor**.\"\n\nOkafor",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.396,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:38",
       "kind": "chain",
       "expected": "Marchetti",
       "got": "Based on the archive:\n\n1.  **Section 202** states: \"Shipment S455 delivered 23 crates of valve housings to the **Aldwick depot**.\"\n2.  **Section 120** states: \"The **Aldwick depot** forwards all incoming goods to the **Dunmere depot**.\"\n3.  **Section 49** states: \"The **Dunmere depot** is managed by **Marchetti**.\"\n\nMarchetti",
       "correct": true,
       "prompt_tokens": 32490,
-      "cached_tokens": 32480,
-      "wall_s": 1.278,
-      "error": null
-    },
-    {
-      "target_tokens": 32768,
-      "qid": "32768:8",
-      "kind": "correction",
-      "expected": "180",
-      "got": "148",
-      "correct": false,
-      "prompt_tokens": 32485,
       "cached_tokens": 32448,
-      "wall_s": 0.326,
+      "wall_s": 1.358,
       "error": null
     },
     {
       "target_tokens": 32768,
-      "qid": "32768:9",
+      "qid": "32768:39",
+      "kind": "chain",
+      "expected": "Nakamura",
+      "got": "Haddad",
+      "correct": false,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 0.384,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:40",
+      "kind": "chain",
+      "expected": "Marchetti",
+      "got": "Based on the archive:\n\n1.  **Section 190** states: \"Shipment S607 delivered 11 crates of pump seals to the **Aldwick depot**.\"\n2.  **Section 120** states: \"The **Aldwick depot** forwards all incoming goods to the **Dunmere depot**.\"\n3.  **Section 49** states: \"The **Dunmere depot** is managed by **Marchetti**.\"\n\nMarchetti",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.388,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:41",
+      "kind": "chain",
+      "expected": "Okafor",
+      "got": "Based on the archive:\n\n1.  **Section 221** states: \"Shipment S334 delivered 31 crates of filter cartridges to the **Dunmere** depot.\"\n2.  **Section 88** states: \"The **Dunmere** depot forwards all incoming goods to the **Aldwick** depot.\"\n3.  **Section 18** states: \"The **Aldwick** depot is managed by **Okafor**.\"\n\nTherefore, the depot that Dunmere forwards goods to is Aldwick, and it is managed by Okafor.\n\nOkafor",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.659,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:42",
+      "kind": "chain",
+      "expected": "Lindqvist",
+      "got": "Haddad",
+      "correct": false,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 0.428,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:43",
+      "kind": "chain",
+      "expected": "Vasquez",
+      "got": "Based on the maintenance archive:\n\n1.  **Section 81** states: \"Shipment S965 delivered 22 crates of pump seals to the **Calloway** depot.\"\n2.  **Section 30** states: \"The **Calloway** depot forwards all incoming goods to the **Fernhill** depot.\"\n3.  **Section 62** states: \"The **Fernhill** depot is managed by **Vasquez**.\"\n\nTherefore, the depot that Calloway forwards goods to is Fernhill, which is managed by Vasquez.\n\nVasquez",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.648,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:44",
+      "kind": "chain",
+      "expected": "Nakamura",
+      "got": "Based on the archive:\n\n1.  **Section 75** states: \"Shipment S163 delivered 35 crates of filter cartridges to the **Fernhill** depot.\" (Note: Section 234 corrects the crate count to 44, but the destination remains Fernhill).\n2.  **Section 5** states: \"The **Fernhill** depot forwards all incoming goods to the **Calloway** depot.\"\n3.  **Section 56** states: \"The **Calloway** depot is managed by **Nakamura**.\"\n\nNakamura",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.682,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:45",
+      "kind": "chain",
+      "expected": "Vasquez",
+      "got": "Based on the archive:\n\n1.  **Section 183** states: \"Shipment S832 delivered 3 crates of torque sensors to the **Calloway** depot.\"\n2.  **Section 30** states: \"The **Calloway** depot forwards all incoming goods to the **Fernhill** depot.\"\n3.  **Section 62** states: \"The **Fernhill** depot is managed by **Vasquez**.\"\n\nTherefore, the depot that Calloway forwards goods to is Fernhill, and it is managed by Vasquez.\n\nVasquez",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.67,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:46",
+      "kind": "chain",
+      "expected": "Marchetti",
+      "got": "Based on the archive:\n\n1.  **Section 139** states: \"Shipment S245 delivered 25 crates of valve housings to the **Aldwick depot**.\"\n2.  **Section 120** states: \"The **Aldwick depot** forwards all incoming goods to the **Dunmere depot**.\"\n3.  **Section 49** states: \"The **Dunmere depot** is managed by **Marchetti**.\"\n\nMarchetti",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.378,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:47",
+      "kind": "chain",
+      "expected": "Nakamura",
+      "got": "Based on the archive:\n\n1.  **Section 170** states: \"Shipment S591 delivered 9 crates of valve housings to the **Fernhill** depot.\"\n2.  **Section 5** states: \"The **Fernhill** depot forwards all incoming goods to the **Calloway** depot.\"\n3.  **Section 56** states: \"The **Calloway** depot is managed by **Nakamura**.\"\n\nNakamura",
+      "correct": true,
+      "prompt_tokens": 32490,
+      "cached_tokens": 32448,
+      "wall_s": 1.364,
+      "error": null
+    },
+    {
+      "target_tokens": 32768,
+      "qid": "32768:48",
       "kind": "correction",
-      "expected": "40",
-      "got": "40",
+      "expected": "44",
+      "got": "44",
       "correct": true,
       "prompt_tokens": 32479,
       "cached_tokens": 32448,
-      "wall_s": 0.239,
+      "wall_s": 0.314,
       "error": null
     }
   ],
   "summary": {
     "by_length": {
       "32768": {
-        "correct": 5,
-        "asked": 10
+        "correct": 28,
+        "asked": 49
       }
     },
     "by_kind": {
       "chain": {
-        "correct": 2,
-        "asked": 2
+        "correct": 10,
+        "asked": 12
       },
       "correction": {
         "correct": 1,
-        "asked": 2
+        "asked": 1
       },
       "count": {
+        "correct": 1,
+        "asked": 4
+      },
+      "depot-count": {
+        "correct": 4,
+        "asked": 6
+      },
+      "depot-max": {
+        "correct": 3,
+        "asked": 4
+      },
+      "depot-sum": {
+        "correct": 1,
+        "asked": 6
+      },
+      "difference": {
         "correct": 0,
-        "asked": 2
+        "asked": 4
       },
       "max": {
-        "correct": 2,
-        "asked": 2
+        "correct": 4,
+        "asked": 4
+      },
+      "min": {
+        "correct": 4,
+        "asked": 4
       },
       "sum": {
         "correct": 0,
-        "asked": 2
+        "asked": 4
       }
     },
     "overall": {
-      "correct": 5,
-      "asked": 10
+      "correct": 28,
+      "asked": 49
     },
     "verified_prompt_tokens": {
-      "32768": 32490
+      "32768": 32497
     }
   },
   "variant": {
@@ -237,7 +726,7 @@
       "max_context_window": 262144,
       "planned_context": 262144,
       "memory_budget_gb": 39.79,
-      "process_memory_gb": 34.23
+      "process_memory_gb": 36.84
     }
   }
 }

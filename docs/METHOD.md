@@ -7,6 +7,31 @@ procedure is backlog D3 and D9 in [backlog.md](backlog.md). Where this page
 and a FINDINGS section disagree, the section wins and this page is wrong.
 
 Open weaknesses are listed in [Open](#open), not fixed here.
+Short names for every § section, backlog item and open weakness are in
+[NAMES.md](NAMES.md).
+
+## The process
+
+1. **Find a candidate.** The model scout flags new builds (`docs/SCOUT.md`);
+   the owner picks one and a backlog item records it.
+2. **Gate it.** The cheap checks in [The gate order](#the-gate-order), steps
+   0–4, stop at the first failure.
+3. **Screen it against every role.** A short run per role in the shape the
+   role is served ([Screening](#screening)). It says which roles the
+   candidate could take; it decides none.
+4. **Write a challenge card per role it could take, before running.**
+   [`docs/challenges/TEMPLATE.md`](challenges/TEMPLATE.md): the role spec's
+   primary comparison and verdict type, the number of questions and the gap
+   they can detect, the engine and mode as served, and any substitute for a
+   check that cannot run. Nothing on the card changes after the first result.
+5. **Run the card, both arms in one session**, and read it by
+   [Deciding](#deciding).
+6. **Record it.** The card's result section, a FINDINGS section, the backlog
+   item, the dashboard card, and a name in [NAMES.md](NAMES.md).
+
+The [role specs](#role-specs) are the only authority on what decides a role.
+A backlog plan or a card may add checks; it may not replace the primary
+comparison or change the verdict type.
 
 ## The gate order
 
@@ -36,22 +61,30 @@ suites run expecting equivalence, and the tie-breaks decide.
 | long context (`bench/longctx_quality.py`) | needle retrieval over length and depth, and a multi-hop question per length | through the role's profile, usually at 131k and 262k | pass or fail; the 8-bit is at the ceiling |
 | KL (`bench/kld.py`) | distance of a build's next-token predictions from bf16 | in-process on MLX over 220,537 tokens, so it measures weights, not the served engine (§57) | ranks builds of one checkpoint; five points of calibration |
 | throughput (`bench/throughput.py`) | prefill and decode by prompt length and concurrency | single stream and batch; the engine is recorded with the result | noisy beside the live stack (backlog B7) |
+| tool-schema suite (`bench/toolschema.py`) | tool calls with nested arguments: schema-valid and saying what the prompt asked, 40 plain and 20 harder tasks over eight agent-shaped tools | 5 repeats, through the role's profile; results in taskbench's format, so `taskbench.py compare` pairs them | a regression guard: gemma-26B 60/60 and the 8-bit 59/60 on a first pass (2026-12-06), so it catches a build that breaks tool shapes, not a better one |
+| `fast` jobs (`bench/fastbench.py`) | the `fast` contract's jobs on generated material: where things are defined and who calls whom in a 12-file repository, diff summaries, session compaction, titles; each checkable fact is one item | through the role's profile, 5 repeats; taskbench's result format, so `taskbench.py compare` pairs it and prints the interval and the non-inferiority reading | gemma-26B 135/148 and the 8-bit 137/148 on one pass (2026-12-06): near the ceiling, which suits non-inferiority; diff summaries saturate, exploration and compaction carry the signal |
+| long-context reasoning (`bench/longctx_hard.py`) | 49 questions per length that count, total, compare and chain facts spread through the window | one haystack per length, prefix cache reused, same seed per length so models pair | 8-bit 28/49 at 32k on a first pass (2026-12-06); 50 questions per length bounds what it can resolve |
 | coexistence (`bench/coexist.py`) | alternating calls across models that must stay resident | 3 rounds of 16k | evictions count; zero is the bar |
 
-## Benchmarks per role
+## Role specs
 
-One row per LiteLLM role, the names clients call. What each role is for is
-its contract on the dashboard's roles strip; which model holds it is there too.
-The role's served profile decides what a candidate has to match. Bars are the
-incumbent's numbers on the engine it is served on.
+One spec per LiteLLM role. The contract is the role's `description` in
+`proxy/litellm-config.yaml`; the spec turns it into what is measured. A
+candidate is measured the way the role is served: the role's profile, its
+thinking setting, its engine. Bars are the incumbent's latest numbers.
 
-| role | decides it | the bar | settings |
-|---|---|---|---|
-| `coder` | paired livecodebench, humaneval and mbpp at 500; taskbench through the profile, all five sub-suites, diagrams included | livecodebench 83.4, humaneval 92.7, mbpp 79.4; taskbench code 214/220 (Splash 1.7.3, §52) | suites thinking off at temperature 0; the profile samples at 0.7 |
-| `reasoner` | paired mmlu_pro and gsm8k at 500; mathqa is left out (§29) | mmlu_pro 64.4, gsm8k 94.0 (§52) | suites thinking off; the profile thinks with an 8,192-token budget (§8). See [Open](#open) |
-| `fast` | taskbench through the profile, all five sub-suites; single-stream and batch throughput. The quality model's `qwen-agent` profile scores 218/220 there (§52) | livecodebench 91.0 (§41, §54); taskbench 191/220 (§41) | through the profile; speed weighs as much as quality here |
-| `long` | retrieval at 131k and 262k | 5/5 and multi-hop at 262k, 693 s cold (§53) | thinking off, temperature 0.3, the window the profile serves |
-| `embed`, `rerank` | none | | |
+**Quality roles** decide by the quality verdict: better, or equivalent and
+ahead on the tie-breaks. **Speed roles** decide by non-inferiority: quality no
+worse than the margin on the role's own tasks, and faster by the role's speed
+threshold, without evicting anything. See [Deciding](#deciding).
+
+| role | contract, short | served as | primary comparison | verdict type | speed and memory | secondary checks |
+|---|---|---|---|---|---|---|
+| `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled | quality | tie-break only | taskbench code; tool-schema suite, where a task the incumbent passes every time and the candidate never passes blocks; contract failures (Open 9, owner's call) |
+| `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
+| `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
+| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` at 131k and 262k, paired, at least 50 questions per length | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
+| `embed`, `rerank` | retrieval support; small, stays loaded | Qwen3 0.6B pair | none yet (Open 6) | | | |
 
 For every role, whatever else it runs:
 
@@ -59,6 +92,36 @@ For every role, whatever else it runs:
 - the general and safety suites as a regression check (backlog A11);
 - profiles verified on the served engine (`profiles/apply.py --verify-only`),
   and temperature 0 repeating and temperature 1 varying (§39, §50).
+
+The 1.15× speed threshold and the 5-point secondary margin are first values,
+set 2026-12-06; they change only by a FINDINGS section that argues the new
+number.
+
+**Bars, latest:** `coder` livecodebench 83.4, humaneval 92.7, mbpp 79.4,
+taskbench code 214/220 (§52). `reasoner` thinking on mmlu_pro 80.8, gsm8k
+97.8 (§65). `fast` fastbench 135/148 on one pass (2026-12-06); taskbench agent 193/220 and
+code 194/220 (§64); 16k to 512 tokens in about 3.6 s prefill-bound (§64). `long` retrieval 10/10 at 131k and
+262k, cold 262k prefill 697 s (§63); `longctx_hard` 5/10 and 4/10 at 131k and
+262k with 10 questions per length (§65).
+
+## Screening
+
+Before any card, the candidate runs one cut-down check per role, in the role's
+served shape, beside the lineup it would join: reason at 200 questions with
+thinking on, code at 200 with thinking off, taskbench agent at one repeat,
+`longctx_hard` at 131k. Each result is read against the incumbent's stored
+numbers. A role where the candidate is within 5 points, or ahead, gets a
+challenge card; the others are recorded as screened out, with the numbers.
+About two hours. A screen never decides a role: stored arms and 200 questions
+are too coarse (Deciding, "Same night").
+
+## When a check cannot run
+
+A gate step or instrument that does not apply to a candidate (no bf16
+reference, an architecture `bench/kld.py` cannot load, an engine that refuses
+the build) is recorded as not applicable, with the reason. A substitute is
+allowed only if the challenge card names it before the run; a substitute
+chosen afterwards is a screen, not a decision.
 
 ## Deciding
 
@@ -78,6 +141,13 @@ B minus A in points, with its 95% interval. With a margin δ = 2 points:
 | wholly below −δ | worse | close |
 | wholly inside ±δ | equivalent | the tie-breaks decide |
 | anything else | inconclusive | more questions if the suite has them; otherwise keep the incumbent |
+
+**Speed roles** (`fast`, `long`) read the same interval differently. The
+candidate is **non-inferior** when the interval's lower end is above −δ. It
+is adopted when it is non-inferior, meets the role's speed threshold, passes
+the gate beside the lineup, and has no secondary loss beyond the role's
+secondary margin. Non-inferior but not fast enough, or fast but with a lower
+end at or below −δ, keeps the incumbent.
 
 **Tie-breaks**, in this order, first difference wins:
 
@@ -120,7 +190,14 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
 - **Splash has a noise floor.** A repeat on Splash flips 0.7% of reason
   answers (§45) and 5% of code answers (§59). MLX at temperature 0 flips none (§14).
 - **Capped answers are wrong.** An answer that hits the token cap is scored
-  wrong, and the count is reported with the score (§42).
+  wrong, and the count is reported with the score (§42). `paired_compare.py`
+  prints both arms' capped counts and warns when they differ by more than 1%
+  of the questions. oMLX's harness cuts a thinking answer off at 8,192 tokens,
+  where the served `reasoner` stops thinking at its budget and still answers,
+  so the harness penalises long thinkers in a way service does not: §65's
+  thinking-on "lead" was 50 capped answers against 17, and on the questions
+  both models finished the incumbent was ahead. Thinking runs use a 32,768
+  answer budget.
 - **Board scores are configuration reports.** Check `specprefill_enabled`,
   `repetition_penalty`, `reasoning_parser` and `enable_thinking` before
   believing one (§28).
@@ -143,11 +220,14 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
 
 Known weaknesses of the method, to be settled before they decide a role:
 
-1. **The reason suites do not test the `reasoner` role as served.** They run
-   thinking off; the role thinks with an 8,192-token budget. Paired runs
-   with thinking on exist (§59, §65); they should become the role's primary
-   comparison. §65 shows why it matters: a candidate 3 points behind with
-   thinking off led by 1.5 with it on.
+1. **The reason suites test `reasoner` close to, not as, it is served.**
+   Since 2026-12-06 the role's primary comparison runs thinking on with a
+   32,768-token answer budget, and capped answers are reported per arm. The
+   harness still cannot apply the served 8,192-token thinking budget, after
+   which the model stops thinking and answers; an own runner through the
+   `qwen-reason` profile would close the gap. §65 showed the cost of the old
+   setting: a thinking-on "lead" that was the incumbent's 50 capped answers
+   against the candidate's 17.
 2. **The long-context test cannot prefer a model.** The 8-bit is at the
    ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
    (§65) counts and combines many facts and sits mid-scale (4–6 of 10), but
@@ -161,9 +241,10 @@ Known weaknesses of the method, to be settled before they decide a role:
    how far training moved the model. It is not a quality ranking and has no
    thresholds.
 6. **`embed` and `rerank` have no benchmark.**
-7. **No tool-schema suite.** Builds differ where agents call tools with
-   nested arguments (§59), and taskbench's `toolcall` has too few such tasks
-   to decide anything beyond a deterministic flip.
+7. **The tool-schema suite saturates.** `bench/toolschema.py` (60 tasks,
+   2026-12-06) catches broken tool shapes like §59's `env` sent as a list,
+   but the current models pass nearly all of it, so it guards against
+   regressions and cannot prefer a model.
 8. **The deterministic-flip tie-break is brittle.** One lucky pass removes a
    task from it (§59's `hschema-nested`, 1/10 against 10/10 over two
    sessions). A per-task exact test pooled over sessions would be sturdier.
