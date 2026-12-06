@@ -4,18 +4,17 @@
 `bench/longctx_quality.py` plants one fact per depth and asks for it back, plus
 one two-fact sum. The 8-bit scores 10/10 there to its 262k window and so does
 Qwen4-35B-A3B to 1M (FINDINGS §64), so it can reject a candidate but never
-prefer one (docs/METHOD.md, Open 2). This asks questions that only a model
-holding many facts at once can answer:
+prefer one (docs/METHOD.md, Open 2). This asks about fifty questions per length that only a model holding many
+facts at once can answer: counts, totals, largest and smallest per category,
+per-depot counts and totals, which depot took the most of a category,
+differences between category totals, three-hop chains (shipment -> depot ->
+forwarded depot -> manager), and the corrected quantity. Every aggregate uses
+the ledger after its correction, and every prompt says so. Extra questions
+cost about a second each once the first has paid the prefill, so the count is
+there for statistical power (docs/METHOD.md, long role spec: at least 50).
 
-  count       how many shipments of one category are in the archive (6 of 24)
-  sum         total crates of one category, six quantities added
-  max         which shipment carried the most of one category
-  chain       a three-hop lookup: shipment -> depot -> forwarded depot -> manager
-  correction  a category total where one record is corrected further on, so the
-              later fact has to win
-
-The facts are the same 24 shipments, 6 depots with forwards and managers, and 2
-corrections at every length; only the filler between them grows, so a length
+The facts are the same 24 shipments, 6 depots with forwards and managers, and a
+correction at every length; only the filler between them grows, so a length
 that fails is a length where dilution beat the model. Facts are spread evenly
 from 2% to 98% depth. The seed fixes facts and questions per length, so two
 models run on the same haystack can be paired question by question
@@ -49,8 +48,10 @@ from omlx_client import Omlx, OmlxError  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = 20261205
+# 1: ten questions per length (FINDINGS §65). 2: about fifty.
+QUESTION_SET = 2
 CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges")
-PER_CATEGORY = 6
+PER_CATEGORY = 6  # on average; sizes vary per category
 DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill")
 MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez")
 # Room for a model that explains before it answers; thinking stays off.
@@ -58,17 +59,22 @@ MAX_TOKENS = 256
 
 
 def make_facts(rng: random.Random) -> dict:
-    """Shipments, depot forwards and managers, and two corrections."""
-    ids = rng.sample(range(100, 1000), len(CATEGORIES) * PER_CATEGORY)
+    """Shipments, depot forwards and managers, and one correction."""
+    total = len(CATEGORIES) * PER_CATEGORY
+    # Category sizes vary (4 to 8, summing to 24), so a count is not guessable.
+    while True:
+        sizes = [rng.randint(4, 8) for _ in CATEGORIES]
+        if sum(sizes) == total and len(set(sizes)) > 1:
+            break
+    ids = iter(rng.sample(range(100, 1000), total))
     shipments = []
-    for c, cat in enumerate(CATEGORIES):
-        # Distinct quantities within a category, so `max` has one answer.
-        qtys = rng.sample(range(3, 40), PER_CATEGORY)
-        for k in range(PER_CATEGORY):
+    for cat, size in zip(CATEGORIES, sizes):
+        # Distinct quantities within a category, so max and min have one answer.
+        for qty in rng.sample(range(3, 40), size):
             shipments.append({
-                "id": f"S{ids[c * PER_CATEGORY + k]}",
+                "id": f"S{next(ids)}",
                 "category": cat,
-                "qty": qtys[k],
+                "qty": qty,
                 "depot": rng.choice(DEPOTS),
             })
     rng.shuffle(shipments)
@@ -80,7 +86,10 @@ def make_facts(rng: random.Random) -> dict:
     managers = dict(zip(DEPOTS, rng.sample(MANAGERS, len(MANAGERS))))
     corrected_cat = rng.choice(CATEGORIES)
     corrected = rng.choice([s for s in shipments if s["category"] == corrected_cat])
-    new_qty = corrected["qty"] + rng.choice([-2, 5, 9])
+    taken = {s["qty"] for s in shipments if s["category"] == corrected_cat}
+    # The corrected quantity stays distinct within its category.
+    new_qty = next(corrected["qty"] + d for d in rng.sample([-2, 5, 9, 11, 13], 5)
+                   if corrected["qty"] + d not in taken and corrected["qty"] + d > 0)
     return {
         "shipments": shipments,
         "forward": dict(zip(DEPOTS, forwards)),
@@ -88,6 +97,12 @@ def make_facts(rng: random.Random) -> dict:
         "correction": {"id": corrected["id"], "category": corrected_cat,
                        "old": corrected["qty"], "new": new_qty},
     }
+
+
+def corrected_ledger(facts: dict) -> list[dict]:
+    """The shipments as the archive states them once its correction applies."""
+    c = facts["correction"]
+    return [{**s, "qty": c["new"]} if s["id"] == c["id"] else s for s in facts["shipments"]]
 
 
 def fact_sentences(facts: dict) -> list[str]:
@@ -110,39 +125,59 @@ def fact_sentences(facts: dict) -> list[str]:
 
 
 def build_questions(facts: dict, rng: random.Random) -> list[dict]:
-    ships = facts["shipments"]
+    """About 50 questions, every one needing more than one fact.
+
+    Aggregates use the corrected ledger, and every prompt says so, so the
+    correction is part of every total rather than a trick in two questions.
+    Questions whose answer would tie are left out.
+    """
+    ships = corrected_ledger(facts)
     corr = facts["correction"]
     by_cat = {cat: [s for s in ships if s["category"] == cat] for cat in CATEGORIES}
-    plain = [c for c in CATEGORIES if c != corr["category"]]
+    by_depot = {d: [s for s in ships if s["depot"] == d] for d in DEPOTS}
+    apply = " Apply any correction the archive makes."
+    num = " Answer with the number only."
     qs = []
-    for cat in rng.sample(plain, 2):
-        qs.append({"kind": "count", "expected": str(len(by_cat[cat])),
-                   "prompt": f"How many separate shipments of {cat} does the archive "
-                             f"record? Answer with the number only."})
-    for cat in rng.sample(plain, 2):
-        qs.append({"kind": "sum", "expected": str(sum(s["qty"] for s in by_cat[cat])),
-                   "prompt": f"How many crates of {cat} were delivered in total, "
-                             f"across all shipments? Answer with the number only."})
-    for cat in rng.sample(plain, 2):
-        top = max(by_cat[cat], key=lambda s: s["qty"])
-        qs.append({"kind": "max", "expected": top["id"],
-                   "prompt": f"Which shipment delivered the most crates of {cat}? "
-                             f"Answer with the shipment identifier only."})
-    for s in rng.sample(ships, 2):
-        final = facts["forward"][s["depot"]]
-        qs.append({"kind": "chain", "expected": facts["manager"][final],
-                   "prompt": f"Shipment {s['id']} went to a depot that forwards its "
-                             f"goods onward. Who manages the depot it is forwarded "
-                             f"to? Answer with the surname only."})
-    cat = corr["category"]
-    total = sum(s["qty"] for s in by_cat[cat]) - corr["old"] + corr["new"]
-    qs.append({"kind": "correction", "expected": str(total),
-               "prompt": f"Taking every correction in the archive into account, how "
-                         f"many crates of {cat} were delivered in total? Answer with "
-                         f"the number only."})
-    qs.append({"kind": "correction", "expected": str(corr["new"]),
-               "prompt": f"After corrections, how many crates did shipment "
-                         f"{corr['id']} deliver? Answer with the number only."})
+
+    def add(kind: str, expected, prompt: str) -> None:
+        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt})
+
+    for cat in CATEGORIES:
+        add("count", len(by_cat[cat]),
+            f"How many separate shipments of {cat} does the archive record?{num}")
+        add("sum", sum(s["qty"] for s in by_cat[cat]),
+            f"How many crates of {cat} were delivered in total, across all "
+            f"shipments?{apply}{num}")
+        add("max", max(by_cat[cat], key=lambda s: s["qty"])["id"],
+            f"Which shipment delivered the most crates of {cat}?{apply} Answer "
+            f"with the shipment identifier only.")
+        add("min", min(by_cat[cat], key=lambda s: s["qty"])["id"],
+            f"Which shipment delivered the fewest crates of {cat}?{apply} Answer "
+            f"with the shipment identifier only.")
+        per_depot = {d: sum(s["qty"] for s in by_depot[d] if s["category"] == cat)
+                     for d in DEPOTS}
+        best = sorted(per_depot.values(), reverse=True)
+        if best[0] > best[1]:
+            add("depot-max", max(per_depot, key=per_depot.get),
+                f"Which depot received the most crates of {cat} in total?{apply} "
+                f"Answer with the depot name only.")
+    for d in DEPOTS:
+        add("depot-count", len(by_depot[d]),
+            f"How many shipments were delivered to the {d} depot?{num}")
+        add("depot-sum", sum(s["qty"] for s in by_depot[d]),
+            f"How many crates, of all kinds, were delivered to the {d} depot?"
+            f"{apply}{num}")
+    for a, b in rng.sample([(a, b) for a in CATEGORIES for b in CATEGORIES if a < b], 4):
+        diff = abs(sum(s["qty"] for s in by_cat[a]) - sum(s["qty"] for s in by_cat[b]))
+        add("difference", diff,
+            f"What is the difference between the total crates of {a} and the "
+            f"total crates of {b}?{apply} Give the positive difference.{num}")
+    for s in rng.sample(ships, 12):
+        add("chain", facts["manager"][facts["forward"][s["depot"]]],
+            f"Shipment {s['id']} went to a depot that forwards its goods onward. "
+            f"Who manages the depot it is forwarded to? Answer with the surname only.")
+    add("correction", corr["new"],
+        f"After corrections, how many crates did shipment {corr['id']} deliver?{num}")
     return qs
 
 
@@ -176,17 +211,22 @@ def build_haystack(target_chars: int, sentences: list[str]) -> str:
 
 
 def score(expected: str, got: str) -> bool:
-    """Exact match on the first number or shipment id, the last manager named."""
-    got = got.replace(",", "")
+    """Exact match on the answer: the number, shipment id or name given last.
+
+    A bare answer is its only token. A model that shows its working ends on the
+    answer, so the last number, id or name in a longer reply is the one scored.
+    """
+    got = got.replace(",", "").strip()
     if expected.isdigit():
         nums = re.findall(r"\d+", got)
-        return bool(nums) and nums[0] == expected
+        return bool(nums) and nums[-1] == expected
     if re.fullmatch(r"S\d+", expected):
         ids = re.findall(r"S\d+", got)
-        return bool(ids) and ids[0] == expected
+        return bool(ids) and ids[-1] == expected
     # A name: the last manager the answer mentions, since a model that reasons
     # aloud names the intermediate depots' managers on the way.
-    named = [(got.lower().rfind(m.lower()), m) for m in MANAGERS if m.lower() in got.lower()]
+    names = MANAGERS if expected in MANAGERS else DEPOTS
+    named = [(got.lower().rfind(m.lower()), m) for m in names if m.lower() in got.lower()]
     return bool(named) and max(named)[1] == expected
 
 
@@ -255,7 +295,7 @@ def cmd_run(args) -> int:
         print(f"   length {L} took {time.perf_counter() - t0:.0f}s")
     payload = {"label": args.label, "model": model,
                "timestamp": datetime.now(timezone.utc).isoformat(),
-               "seed": SEED, "calibration": calib, "rows": rows,
+               "seed": SEED, "question_set": QUESTION_SET, "calibration": calib, "rows": rows,
                "summary": summarize(rows),
                "variant": lq.variant_snapshot(o, model),
                "engine": engine_snapshot(o, model.split(":", 1)[0])}

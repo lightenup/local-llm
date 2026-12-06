@@ -18,6 +18,21 @@ fill.
 Settings scripts read: `.env.local` (see `.env.local.example`) and
 `proxy/.env` (see `proxy/.env.example`). Both are untracked.
 
+## Names, not IDs
+
+Writing to a person (replies, summaries, PR text), call a FINDINGS section,
+backlog item or method weakness by its short name from `docs/NAMES.md`, with
+the ID in brackets only where the reader may want to look it up: "the
+DaisyRose round (§59)". A new section or backlog item gets a name there the
+day it is written; `tests/test_names.py` enforces it.
+
+## Evaluating a candidate
+
+`docs/METHOD.md` is the procedure: gate, screen every role, write a challenge
+card per role from `docs/challenges/TEMPLATE.md` before running, then decide
+by the role spec. The role specs are the only authority on what decides a
+role.
+
 ## Watching for new models
 
 `docs/SCOUT.md` is the runbook for scheduled model scouting:
