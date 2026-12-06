@@ -77,5 +77,19 @@ class ArmAgeTests(unittest.TestCase):
         self.assertEqual(pc.arm_note(3.0), "")
 
 
+class CappedTests(unittest.TestCase):
+    def test_warns_when_one_arm_loses_more_to_the_cap(self):
+        a = {"mmlu_pro": {"truncated_count": 50, "total": 500}}
+        b = {"mmlu_pro": {"truncated_count": 17, "total": 500}}
+        r = pc.capped_report(a, b, ["mmlu_pro"])
+        self.assertEqual((r["a"], r["b"]), (50, 17))
+        self.assertTrue(r["warn"])
+
+    def test_quiet_when_caps_are_level_or_absent(self):
+        a = {"gsm8k": {"truncated_count": 3, "total": 500}}
+        b = {"gsm8k": {"total": 500}}
+        self.assertFalse(pc.capped_report(a, b, ["gsm8k"])["warn"])
+
+
 if __name__ == "__main__":
     unittest.main()

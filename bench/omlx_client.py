@@ -303,6 +303,7 @@ class Omlx:
         enable_thinking: bool = False,
         sampling_profile: str = "deterministic",
         model_id: str = MODEL,
+        max_tokens: int | None = None,
     ) -> dict:
         body = {
             "model_id": model_id,
@@ -311,6 +312,9 @@ class Omlx:
             "enable_thinking": enable_thinking,
             "sampling_profile": sampling_profile,
         }
+        if max_tokens:
+            # oMLX's floor for each question's answer budget (max_tokens_override).
+            body["max_tokens_override"] = max_tokens
         return self.post("/admin/api/bench/accuracy/queue/add", body, timeout=120)
 
     def accuracy_status(self) -> dict:

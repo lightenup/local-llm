@@ -1872,10 +1872,10 @@ is the plan as written on 2026-12-04.
 **Update 2026-12-06 (FINDINGS §65).** The harder long test exists
 (`bench/longctx_hard.py`) and ties: 19 vs 20 of 40 shared questions, p = 1.0;
 the oQ4e holds 4–5 of 10 out to 1M. `long` stays open as a decision, not a
-measurement. New lead: with thinking on the oQ4e scores 84.0 / 97.6 on reason
-against the 8-bit's 80.8 / 97.8 (+1.5 [−0.2, +3.2]) at about a third of the
-time, so it is a `reasoner` challenger; a same-session thinking-on run with
-more questions decides that, as its own item.
+measurement. With thinking on the oQ4e scored 84.0 / 97.6 on reason against the
+8-bit's 80.8 / 97.8, but that was the 8,192-token answer cap (50 capped
+answers against 17); on the questions both finished the 8-bit is ahead. No
+`reasoner` lead.
 
 
 Released 2026-12-03, Apache 2.0, the only open-weight Qwen4. A mixture of

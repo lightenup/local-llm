@@ -59,6 +59,22 @@ def run_records(payload: dict) -> dict[str, dict]:
     return {r["benchmark"]: r for r in tail}
 
 
+def capped_report(ra: dict, rb: dict, suites) -> dict:
+    """Answers each arm lost to the token cap, which score as wrong (§42).
+
+    A cap that cuts one arm's long answers decides a comparison without either
+    model being worse at the question: §65's thinking-on reason "lead" was the
+    8-bit's 50 capped mmlu_pro answers against 17. Warns when the arms' capped
+    counts differ by more than the margin could absorb, here 1% of questions.
+    """
+    ca = sum(ra[s].get("truncated_count") or 0 for s in suites)
+    cb = sum(rb[s].get("truncated_count") or 0 for s in suites)
+    n = sum(ra[s].get("total") or 0 for s in suites) or 1
+    text = (f"A capped {ca}, B capped {cb} of {n}; capped answers score wrong, so "
+            f"read the difference with that in mind (raise --max-tokens)")
+    return {"a": ca, "b": cb, "warn": abs(ca - cb) > 0.01 * n, "text": text}
+
+
 def two_sided_binomial(k: int, n: int) -> float:
     """Exact two-sided p for k successes in n fair Bernoulli trials.
 
@@ -238,6 +254,9 @@ def main() -> int:
     print(f"  verdict: {verdict}")
     if note:
         print(f"  NOTE: {note}")
+    capped = capped_report(ra, rb, per_suite)
+    if capped["warn"]:
+        print(f"  CAPPED: {capped['text']}")
 
     if args.save:
         payload = {

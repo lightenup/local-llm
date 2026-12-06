@@ -111,6 +111,13 @@ def main() -> int:
         choices=["deterministic", "model_settings"],
     )
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument(
+        "--max-tokens",
+        type=int,
+        help="answer budget per question (oMLX's max_tokens_override). Thinking "
+             "runs cap at 8,192 by default and score capped answers wrong; the "
+             "reasoner's primary comparison uses 32768 (METHOD, role specs).",
+    )
     ap.add_argument("--no-wait", action="store_true")
     ap.add_argument(
         "--dry-run",
@@ -149,6 +156,7 @@ def main() -> int:
     print(
         f"   samples={'full' if args.samples == 0 else args.samples} "
         f"batch={args.batch} thinking={args.thinking} sampling={args.sampling}"
+        + (f" max_tokens={args.max_tokens}" if args.max_tokens else "")
     )
     print(f"   omlx.ai upload: {'YES' if uploads else 'no (under 100 samples)'}")
 
@@ -166,6 +174,7 @@ def main() -> int:
         enable_thinking=args.thinking,
         sampling_profile=args.sampling,
         model_id=args.model,
+        max_tokens=args.max_tokens,
     )
     if args.no_wait:
         print("   queued; not waiting")

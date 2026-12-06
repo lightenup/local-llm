@@ -5807,7 +5807,7 @@ other Qwen4 builds can go; the oQ4e stays on disk for that test.
 is on for `Qwen4-35B-A3B-oQ4e-mtp` only, for Qwen's code byte-identical to
 `Qwen/Qwen4-35B-A3B` at `849378c8db`, while it is benchmarked.
 
-## 65. The open tests: thinking turns Qwen4 into a `reasoner` challenger; a harder long test ties
+## 65. The open tests: thinking lifts Qwen4's code but its reason lead was the token cap; a harder long test ties
 
 *Added 2026-12-06. One unattended run, `bench/open_tests.sh`, 20:45–02:24,
 oMLX 0.8.5, Splash 1.7.6, the homelab gateway stopped. Follows §63 and §64.*
@@ -5821,6 +5821,17 @@ equivalent within ±2, 23 of 1,000 answers flipped
 by the engine upgrade. Screening: the 1.7.3 arm is a stored one.
 
 ### Qwen4-35B-A3B-oQ4e, thinking on
+
+**Correction (2026-12-06): the reason lead below is the token cap, not the
+model.** oMLX's harness cuts a thinking answer off at 8,192 tokens and scores
+it wrong. The 8-bit lost 50 mmlu_pro answers that way, the oQ4e 17. On the
+443 mmlu_pro questions both finished the 8-bit is ahead, 399 to 392, and on
+the 497 gsm8k questions both finished, 489 to 486. In service `qwen-reason`
+stops thinking at its budget and answers, so the harness penalised the
+longer thinker in a way clients never see. `paired_compare.py` now prints
+capped counts per arm and warns when they differ, and `accuracy.py
+--max-tokens` raises the answer budget for thinking runs. The paragraph is
+kept as run.
 
 **Reason.** 84.0 / 97.6, against the 8-bit's 80.8 / 97.8 from the same
 night: +1.5 [−0.2, +3.2], inconclusive and leaning to the oQ4e; mmlu_pro
@@ -5889,9 +5900,8 @@ About 25% faster end to end, but across both engine and build, and the plain
 - **A18 `long`: still open.** The harder test exists and ties; deciding a
   1M route now turns on whether "it serves past 262k at speed" is enough
   without a quality lead, which is the owner's call.
-- **A new lead, `reasoner`.** Thinking on, the oQ4e leans ahead of the 8-bit
-  on reason at about a third of the time, from a run of one night. A
-  same-session thinking-on comparison with taskbench `reason`-shaped work
-  would decide it (a new backlog item).
+- **No `reasoner` lead.** The apparent thinking-on lead was the token cap
+  (correction above); on the questions both models finished the 8-bit is
+  slightly ahead. The oQ4e is faster at it, about a third of the time.
 - **Open 1 has a second reference** (the 8-bit thinking on, Splash 1.7.6);
   Open 2 has an instrument, short of the power to separate close models.
