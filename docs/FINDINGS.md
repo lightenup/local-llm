@@ -5905,3 +5905,63 @@ About 25% faster end to end, but across both engine and build, and the plain
   slightly ahead. The oQ4e is faster at it, about a third of the time.
 - **Open 1 has a second reference** (the 8-bit thinking on, Splash 1.7.6);
   Open 2 has an instrument, short of the power to separate close models.
+
+## 66. Qwen4 under the reworked method: no role, `reasoner` inconclusive
+
+*Added 2026-12-06. The first trial run end to end under `docs/METHOD.md` as
+reworked that day: a screen of every role, then a challenge card per role
+written before its run (`docs/challenges/2026-12-06-qwen4-*.md`), run by
+`bench/a18_cards.sh` 09:09–12:59. oMLX 0.8.5, Splash 1.7.6, the homelab
+gateway stopped.*
+
+### The screen
+
+| role | evidence | screen |
+|---|---|---|
+| `coder` | code suites thinking off, as served, against the 8-bit's stored arm: −9.7 [−12.3, −7.1] | out (beyond 5 points) |
+| `fast` | `bench/fastbench.py` one pass: 136/148 against gemma's 135/148 | in |
+| `reasoner` | §65's thinking-on run, level on the questions both finished | in |
+| `long` | §65's first hard long test, 19 against 20 of 40 | in |
+
+### The cards
+
+| role | primary, candidate − incumbent | speed | secondary | verdict |
+|---|---|---|---|---|
+| `fast` | fastbench, 740 paired attempts: −1.49 [−3.75, +0.77] | 1.65x faster end to end (7.4 s against 12.2 s, 16k to 512) | tool-schema −5.33 [−7.88, −2.79], 3 tasks failed every time; code and reason suites thinking off −15.7 and −6.0 (§64) | not shown non-inferior, and blocked twice: gemma keeps it |
+| `reasoner` | mmlu_pro and gsm8k thinking on, 32,768-token budget, 1,000 paired: 84.0 / 96.8 against 85.0 / 97.4, −0.80 [−2.44, +0.84] | 2.7x faster (tie-break only) | capped answers 6 against 9, level | inconclusive: the 8-bit keeps it |
+| `long` | `longctx_hard`, 98 paired: −4.08 [−14.63, +6.47] | met (cold 262k prefill 65 s against 740 s; window to 1M) | | not shown non-inferior, as the card predicted: the 8-bit keeps it |
+
+Notes that change how earlier results read:
+
+- **The 8,192-token cap had been costing the 8-bit about four points.** With
+  thinking on and a 32,768 budget its mmlu_pro is 85.0, against 80.8 under
+  the old cap (§65). Thinking-on references before this section understate
+  long thinkers. `max_tokens_override` applies to local oMLX runs: both
+  result files record 32768.
+- **fastbench's titles.** Qwen4 fails 7 of 10 title items every time by
+  wrapping the title in a sentence; the prompt asked for at most 6 words but
+  not for the title alone. A titles client takes the whole reply, so the
+  failure is real, and the prompt should say "the title only" in the next
+  revision. Without the titles the two models are level on fastbench, and
+  Qwen4 keeps the file path in every compaction where gemma drops it in three
+  of four.
+- **The long test separates shapes, not totals:** Qwen4 answers more chains,
+  the 8-bit more per-depot counts and maxima; Qwen4 holds its level from 131k
+  to 262k while the 8-bit falls. At 49 questions per length it cannot reach
+  ±2; about 400 per length would.
+- The closing doctor failed once on "proxy reachable" (LiteLLM answered 404 at
+  12:59); a rerun a minute later passed 24/24.
+
+### What the reworked method did here
+
+Every verdict follows from a rule written down before its run, and two of the
+three were predicted on the cards (`fast` blocked by secondary checks
+measured the day before, `long` unable to show non-inferiority at its sample
+size). The reasoner comparison, run in the served shape with a budget large
+enough that capping no longer decides it, turned §65's apparent lead into a
+near tie. The method's open limits showed where expected: the long test's
+power and the harness's missing thinking budget.
+
+**Verdict:** no role for Qwen4-35B-A3B. The one result the rule leaves open is
+`reasoner`: about 2,000 more paired mmlu_pro questions would decide it, and
+the incumbent keeps the role meanwhile.

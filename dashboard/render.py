@@ -22,8 +22,8 @@ from suites import GROUP_TITLES, GROUPS, RunSummary, Suite
 
 FINDINGS_PAGE = "findings.html"
 METHOD_PAGE = "method.html"
-STAGE_LABELS = {"gate": "Gate", "accuracy": "Accuracy", "task": "Task fit",
-                "decision": "Decision"}
+STAGE_LABELS = {"gate": "Gate", "screen": "Screen", "card": "Card",
+                "accuracy": "Accuracy", "task": "Task fit", "decision": "Decision"}
 STATE_GLYPH = {"pass": "✓", "fail": "✗", "partial": "◐", "none": "–"}
 SUITE_ORDER = {s: i for i, s in enumerate(
     ("livecodebench", "humaneval", "mbpp", "mmlu_pro", "gsm8k", "mathqa", "mmlu",
@@ -232,18 +232,18 @@ _PIPELINE = [
     ("gate", "Gate", "⏱", "about 10 min",
      "It loads, what it really costs in memory, and that it serves a 16k prompt "
      "with the shipped lineup still loaded.",
-     "Answer quality. A pass only earns the hours of the next step."),
-    ("accuracy", "Accuracy suites", "▤", "hours per suite",
-     "Correctness on 500 questions per suite, compared question by question "
-     "(paired) with the models already in the lineup.",
-     "How it does on this stack's own jobs, or whether a capped answer would "
-     "have been right."),
-    ("task", "Task fit", "⚒", "about 1 hour",
-     "Tool calls, diagrams and code for the jobs this stack does, through the "
-     "LiteLLM roles clients use.",
-     "Anything beyond the tasks in the harness."),
+     "Answer quality. A pass only earns the screen."),
+    ("screen", "Screen", "▤", "about 2 hours",
+     "Which roles it could take: a short run per role in the shape the role is "
+     "served, read against the incumbent; within 5 points earns a card.",
+     "A decision: 200 questions and stored arms are too coarse."),
+    ("card", "Challenge card", "⚖", "hours to a night per role",
+     "The role spec's primary comparison, both models in one session, read "
+     "against a margin fixed on the card before the run.",
+     "Anything the card did not fix in advance."),
     ("decision", "Decision", "⚑", "written up",
-     "A role assignment or a retirement, recorded in FINDINGS with the evidence.",
+     "The candidate takes the role or the incumbent keeps it, recorded on the "
+     "card, in FINDINGS and here.",
      ""),
 ]
 
@@ -266,10 +266,15 @@ def _stepper(c) -> str:
     cells = []
     for s in STAGES:
         st = c.stage(s)
-        cells.append(f'<li class="dot dot-{st}" title="{STAGE_LABELS[s]}: {STATE_WORD[st]}">'
+        word = STATE_WORD[st]
+        if s == "screen" and st == "partial":
+            word = "suite or taskbench runs only, no challenge card"
+        elif s == "card" and c.cards:
+            word = "; ".join(f"{k.role}: {k.state}" for k in c.cards)
+        cells.append(f'<li class="dot dot-{st}" title="{STAGE_LABELS[s]}: {esc(word)}">'
                      f'<span aria-hidden="true">{STATE_GLYPH[st]}</span>'
                      f'<span class="dot-label">{STAGE_LABELS[s]}</span>'
-                     f'<span class="sr">: {STATE_WORD[st]}</span></li>')
+                     f'<span class="sr">: {esc(word)}</span></li>')
     return f'<ol class="stepper">{"".join(cells)}</ol>'
 
 
@@ -326,8 +331,9 @@ def _candidates_section(cands, sections, method: bool = False) -> str:
            '<h3>How a model gets into the lineup</h3>', _pipeline(),
            '<p class="lede">Each step costs more than the one before and answers a '
            'different question, so a model only moves on when the cheaper step '
-           'passes. A gate pass says the model <em>can run here</em>; only the '
-           f'accuracy suites say whether it is <em>any good</em>.{full}</p>',
+           'passes. A gate pass says the model <em>can run here</em>; the screen '
+           'says which roles it <em>could</em> take; only a challenge card, run as '
+           f'written before it started, says whether it <em>takes</em> one.{full}</p>',
            '<h3>Where each model stands</h3>']
     if not cands:
         out.append('<p class="empty-state">no gate or accuracy results yet</p>')
@@ -403,7 +409,7 @@ def _benchmarks_section(suites, summaries, sections, gloss, method: bool = False
             if not in_group:
                 continue
             out.append(f'<h3 class="tier">{esc(GROUP_TITLES[g])}</h3>')
-            out.append('<div class="cards">')
+            out.append('<div class="cardlist">')
             out.extend(_suite_card(s, (summaries or {}).get(s.id), sections, gloss)
                        for s in in_group)
             out.append("</div>")
@@ -642,7 +648,7 @@ def render_page(findings: list[Finding],
     if not dead_ends:
         out.append('<p class="empty-state">no dead ends yet</p>')
     else:
-        out.append('<div class="cards">')
+        out.append('<div class="cardlist">')
         for f in dead_ends:
             link = _findings_link(sections, f.section)
             fm = resolved.get(f.id, [])
@@ -712,6 +718,44 @@ def render_method_page(md: Rendered, generated_at: str) -> str:
     """docs/METHOD.md as a page, laid out like findings.html."""
     return render_doc_page(md, generated_at, "Method",
                            [("index.html", "Dashboard"), (FINDINGS_PAGE, "Findings")])
+
+
+def render_card_page(md: Rendered, generated_at: str) -> str:
+    """One challenge card from docs/challenges/, laid out like method.html."""
+    return render_doc_page(md, generated_at, "Challenge card",
+                           [("index.html", "Dashboard"), ("method.html#challenge-cards", "Method")])
+
+
+CARD_STATE = {"adopted": ("pass", "candidate takes the role"),
+              "kept": ("fail", "incumbent keeps the role"),
+              "inconclusive": ("partial", "inconclusive"),
+              "running": ("partial", "running"),
+              "pending": ("none", "not run yet")}
+
+
+def _first_sentence(text: str) -> str:
+    """The verdict's first sentence: the card page has the rest."""
+    m = re.match(r"(.+?[.;])(\s|$)", text)
+    return m.group(1) if m else text
+
+
+def add_card_table(page: str, cards) -> str:
+    """List the challenge cards, with verdicts, under the method page's section."""
+    if not cards:
+        return page
+    rows = []
+    for c in sorted(cards, key=lambda c: (c.written, c.stem), reverse=True):
+        chip, word = CARD_STATE[c.state]
+        rows.append(f'<tr><td>{esc(c.written)}</td><td>{esc(c.candidate)}</td>'
+                    f'<td><code>{esc(c.role)}</code></td>'
+                    f'<td><span class="chip chip-{chip}">{esc(word)}</span></td>'
+                    f'<td>{inline(_first_sentence(c.verdict))}</td>'
+                    f'<td><a href="{esc(c.page)}">card</a></td></tr>')
+    table = ('<div class="table-wrap"><table class="cardlist"><thead><tr><th>written</th><th>candidate</th><th>role</th>'
+             '<th>outcome</th><th>verdict</th><th></th></tr></thead><tbody>'
+             + "".join(rows) + "</tbody></table></div>")
+    m = re.search(r'<h2 id="challenge-cards">.*?</h2>\s*<p>.*?</p>', page, re.S)
+    return page[:m.end()] + table + page[m.end():] if m else page
 
 
 def render_doc_page(md: Rendered, generated_at: str, title: str,

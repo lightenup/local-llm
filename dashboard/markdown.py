@@ -16,6 +16,7 @@ import html
 import re
 from dataclasses import dataclass, field
 
+from diagrams import inline_svg
 from findings import slug
 
 _FENCE = re.compile(r"^(```|~~~)")
@@ -148,7 +149,14 @@ class _Renderer:
                 while j < n and not lines[j].strip().startswith(fence):
                     j += 1
                 code = "\n".join(lines[i + 1:j])
-                out.append(f"<pre><code>{html.escape(code, quote=False)}</code></pre>")
+                info = line.strip()[len(fence):].strip().lower()
+                svg = inline_svg(code) if info == "mermaid" else None
+                if svg:
+                    # Pre-rendered and themed by dashboard/diagrams.py; GitHub
+                    # draws the same block from its source.
+                    out.append(f'<figure class="diagram">{svg}</figure>')
+                else:
+                    out.append(f"<pre><code>{html.escape(code, quote=False)}</code></pre>")
                 i = j + 1
                 continue
             m = _HEADING.match(line)

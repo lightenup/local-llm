@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-05T15:18:03",
-  "at_epoch": 1796480283,
+  "at": "2026-12-06T13:00:44",
+  "at_epoch": 1796558444,
   "quick": true,
   "results": [
     {
@@ -84,7 +84,7 @@
       "name": "llm_queue reachable",
       "ok": true,
       "kind": "behaviour",
-      "detail": "depth=0 running=None granted=8746",
+      "detail": "depth=0 running=None granted=11411",
       "layer": "queue"
     },
     {
