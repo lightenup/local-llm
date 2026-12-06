@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The D3 gate for a model served by mlx-serve, not oMLX.
+"""The D3 gate for a model served outside oMLX: mlx-serve, or Splash on its own.
 
 candidate_gate.py drives oMLX's admin API: it loads, unloads and reads the
 engine pool. mlx-serve (`brew install ddalcu/mlx-serve/mlx-serve`) is a second
@@ -50,6 +50,8 @@ SAMPLING = {
     "top_k": 20,
     "chat_template_kwargs": {"enable_thinking": False},
 }
+# Set by --omlx-key, so the same probe can measure a model served by oMLX.
+HEADERS: dict[str, str] = {}
 
 
 def get_json(url: str, timeout: float = 10.0) -> dict:
@@ -58,7 +60,8 @@ def get_json(url: str, timeout: float = 10.0) -> dict:
     mlx-serve 26.12.1 serves /v1/models with a stray closing brace, so the
     ids are read from the raw text in that case.
     """
-    with urllib.request.urlopen(url, timeout=timeout) as r:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         text = r.read().decode()
     try:
         return json.loads(text)
@@ -110,7 +113,7 @@ def stream_call(base: str, model: str, text: str, max_tokens: int,
     }
     req = urllib.request.Request(
         f"{base}/v1/chat/completions", data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"})
+        headers={"Content-Type": "application/json", **HEADERS})
     t0 = time.time()
     ttft = None
     chunks = 0
@@ -191,12 +194,22 @@ def main() -> int:
                     choices=["mtp", "nomtp", "default"])
     ap.add_argument("--timeout", type=float, default=900.0)
     ap.add_argument("--label", default="mlxserve_gate")
+    ap.add_argument("--version-cmd", default="mlx-serve --version",
+                    help="recorded as the engine version, e.g. 'splash --version'")
+    ap.add_argument("--omlx-key", action="store_true",
+                    help="send oMLX's API key, to measure a model oMLX serves")
     args = ap.parse_args()
 
     port = int(args.base.rsplit(":", 1)[1].split("/")[0])
     out: dict = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "base": args.base}
-    out["version"] = subprocess.run(
-        ["mlx-serve", "--version"], capture_output=True, text=True).stdout.strip()
+    if args.omlx_key:
+        from omlx_client import API_KEY
+        HEADERS["Authorization"] = f"Bearer {API_KEY}"
+    try:
+        out["version"] = subprocess.run(
+            args.version_cmd.split(), capture_output=True, text=True).stdout.strip()
+    except FileNotFoundError:
+        out["version"] = None
     out["models"] = get_json(f"{args.base}/v1/models")
     ids = model_ids(out["models"])
     model = args.model or (ids[0] if len(ids) == 1 else None)

@@ -1,0 +1,52 @@
+[
+  {
+    "model_id": "Qwen4-35B-A3B-oQ6e-mtp",
+    "at": "2026-12-05T15:05:56",
+    "disk_gib": 47.64,
+    "config_model_type": "qwen4_moe",
+    "context": 1048576,
+    "mtp_compatible": true,
+    "mtp_reason": "",
+    "arch_supported": true,
+    "lineup": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit"
+    ],
+    "load_s": 7.8,
+    "resident_gib": 6.62,
+    "pool_gib": 47.64,
+    "lineup_survived_load": false,
+    "evicted_on_load": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit"
+    ],
+    "calls": [
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16731,
+        "wall_s": 2.4,
+        "finish": "length",
+        "head": ""
+      },
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16731,
+        "wall_s": 2.3,
+        "finish": "length",
+        "head": ""
+      }
+    ],
+    "engine": {
+      "engine": "mlx",
+      "omlx_version": "0.8.5"
+    },
+    "lineup_survived_serving": false,
+    "coexists": false,
+    "verdict": "reject: cannot serve while the lineup is resident",
+    "replaces": "gemma-4-26B-A4B-it-oQ6e-mtp"
+  }
+]

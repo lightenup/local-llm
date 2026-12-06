@@ -1,0 +1,211 @@
+{
+  "at": "2026-12-06T02:23:01",
+  "base": "http://127.0.0.1:8100",
+  "version": "Splash 1.7.6",
+  "models": {
+    "object": "list",
+    "data": [
+      {
+        "id": "mlx-community/Qwen4-35B-A3B-4bit",
+        "object": "model",
+        "created": 0,
+        "owned_by": "splash",
+        "max_model_len": 262144,
+        "context_length": 262144,
+        "vision": false,
+        "input_modalities": [
+          "text"
+        ],
+        "limits": {
+          "request_bytes": 134217728,
+          "images": 64,
+          "image_bytes": 33554432,
+          "image_aspect": 200,
+          "pdf_bytes": 67108864,
+          "pdf_pages": 64
+        },
+        "reasoning": {
+          "thinks": true,
+          "efforts": [
+            "low",
+            "high",
+            "xhigh"
+          ],
+          "default": "high"
+        }
+      }
+    ],
+    "models": [
+      {
+        "name": "mlx-community/Qwen4-35B-A3B-4bit",
+        "description": "Splash resident model",
+        "release_date": ""
+      }
+    ]
+  },
+  "model": "mlx-community/Qwen4-35B-A3B-4bit",
+  "memory_before": {
+    "wired_gib": 25.37,
+    "compressed_gib": 9.08,
+    "free_gib": 22.46,
+    "swap_used_gib": 10.39,
+    "server_rss_gib": 0.71
+  },
+  "calls": [
+    {
+      "ok": true,
+      "prompt_tokens": 16764,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 3.48,
+      "wall_s": 5.76,
+      "prefill_tps": 4821.4,
+      "decode_tps": 224.0,
+      "finish": "length",
+      "head": "# Module-by-Module Breakdown\n\n## 1. `a15_tp_summary.py` \u2014 Throughput Repeat Summary Aggreg",
+      "usage": {
+        "prompt_tokens": 16764,
+        "completion_tokens": 512,
+        "total_tokens": 17276,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "prefix_tokens": 0,
+          "state_source": null,
+          "lost_state": false,
+          "reuse_end": "nothing_matched",
+          "reuse_end_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "call": "cold",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 25.74,
+        "compressed_gib": 9.06,
+        "free_gib": 21.93,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 0.71
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16764,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 3.34,
+      "wall_s": 5.67,
+      "prefill_tps": 5014.5,
+      "decode_tps": 219.5,
+      "finish": "length",
+      "head": "# Module-by-Module Walkthrough\n\n## 1. `a15_tp_summary.py` \u2014 Throughput Repeat Summarizer\n\n",
+      "usage": {
+        "prompt_tokens": 16764,
+        "completion_tokens": 512,
+        "total_tokens": 17276,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "prefix_tokens": 0,
+          "state_source": null,
+          "lost_state": false,
+          "reuse_end": "nothing_matched",
+          "reuse_end_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "call": "rep0",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 25.95,
+        "compressed_gib": 9.06,
+        "free_gib": 21.86,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 0.67
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16765,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 3.4,
+      "wall_s": 5.74,
+      "prefill_tps": 4925.4,
+      "decode_tps": 219.0,
+      "finish": "length",
+      "head": "# Module-by-Module Breakdown\n\n## 1. `a15_tp_summary.py` \u2014 Throughput Repeat Summarizer\n\n**",
+      "usage": {
+        "prompt_tokens": 16765,
+        "completion_tokens": 512,
+        "total_tokens": 17277,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "prefix_tokens": 0,
+          "state_source": null,
+          "lost_state": false,
+          "reuse_end": "nothing_matched",
+          "reuse_end_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "call": "rep1",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 26.16,
+        "compressed_gib": 9.05,
+        "free_gib": 21.6,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 0.67
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16765,
+      "completion_tokens": 512,
+      "content_chunks": 512,
+      "ttft_s": 3.35,
+      "wall_s": 5.71,
+      "prefill_tps": 5006.7,
+      "decode_tps": 216.4,
+      "finish": "length",
+      "head": "# Module-by-Module Description\n\n## `a15_tp_summary.py` \u2014 Throughput Repeat Summary Aggrega",
+      "usage": {
+        "prompt_tokens": 16765,
+        "completion_tokens": 512,
+        "total_tokens": 17277,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "prefix_tokens": 0,
+          "state_source": null,
+          "lost_state": false,
+          "reuse_end": "nothing_matched",
+          "reuse_end_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        }
+      },
+      "call": "rep2",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 26.37,
+        "compressed_gib": 9.05,
+        "free_gib": 21.56,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 0.56
+      }
+    }
+  ],
+  "memory_after": {
+    "wired_gib": 26.37,
+    "compressed_gib": 9.05,
+    "free_gib": 21.56,
+    "swap_used_gib": 10.39,
+    "server_rss_gib": 0.56
+  }
+}

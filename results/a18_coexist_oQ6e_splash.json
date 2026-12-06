@@ -1,0 +1,226 @@
+{
+  "timestamp": "2026-12-05T14:06:52.674521+00:00",
+  "request": {
+    "models": [
+      "Qwen3.8-27B-8bit:qwen-agent",
+      "Qwen4-35B-A3B-oQ6e-mtp"
+    ],
+    "prompt_tokens": 16384,
+    "rounds": 3,
+    "max_tokens": 128,
+    "label": "a18_coexist_oQ6e_splash"
+  },
+  "loaded_before": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3-Reranker-0.6B-mxfp8",
+    "Qwen3.8-27B-8bit"
+  ],
+  "loads": [
+    {
+      "model": "Qwen3.8-27B-8bit",
+      "ok": true,
+      "s": 0.0,
+      "loaded": [
+        "Qwen3-Embedding-0.6B-8bit",
+        "Qwen3-Reranker-0.6B-mxfp8",
+        "Qwen3.8-27B-8bit"
+      ],
+      "pool_gib": 41.02,
+      "ceiling_gib": 90.04
+    },
+    {
+      "model": "Qwen4-35B-A3B-oQ6e-mtp",
+      "ok": true,
+      "s": 7.7,
+      "loaded": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ],
+      "pool_gib": 47.64,
+      "ceiling_gib": 90.0
+    }
+  ],
+  "after_load": {
+    "loaded": [
+      "Qwen4-35B-A3B-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen4-35B-A3B-oQ6e-mtp": {
+        "estimated_gib": 47.64,
+        "actual_gib": 45.48,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 47.64,
+    "ceiling_gib": 90.0,
+    "active_wired_gb": 81.12,
+    "wired_gb": 55.75
+  },
+  "engine": {
+    "engine": "splash",
+    "omlx_version": "0.8.5",
+    "splash": {
+      "version": "1.7.6",
+      "draft_model": "Qwen3.8-27B-DFlash2",
+      "kv_format": "int8",
+      "ane_prefill": true,
+      "max_memory_gb": null,
+      "ssd_cache_gb": null,
+      "serving": false,
+      "max_context_window": 262144,
+      "planned_context": null,
+      "memory_budget_gb": null,
+      "process_memory_gb": null
+    }
+  },
+  "calls": [
+    {
+      "ok": true,
+      "s": 29.1,
+      "prompt_tokens": 15735,
+      "cached_tokens": 0,
+      "completion_tokens": 38,
+      "finish": "stop",
+      "round": 0,
+      "model": "Qwen3.8-27B-8bit:qwen-agent",
+      "loaded": [
+        "Qwen3.8-27B-8bit"
+      ],
+      "pool_gib": 39.79,
+      "ceiling_gib": 89.7,
+      "active_wired_gb": 66.49,
+      "wired_gb": 40.08,
+      "evicted": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 10.7,
+      "prompt_tokens": 15745,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 0,
+      "model": "Qwen4-35B-A3B-oQ6e-mtp",
+      "loaded": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ],
+      "pool_gib": 47.64,
+      "ceiling_gib": 89.61,
+      "active_wired_gb": 83.89,
+      "wired_gb": 58.16,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 31.6,
+      "prompt_tokens": 15735,
+      "cached_tokens": 0,
+      "completion_tokens": 40,
+      "finish": "stop",
+      "round": 1,
+      "model": "Qwen3.8-27B-8bit:qwen-agent",
+      "loaded": [
+        "Qwen3.8-27B-8bit"
+      ],
+      "pool_gib": 39.79,
+      "ceiling_gib": 89.67,
+      "active_wired_gb": 66.93,
+      "wired_gb": 40.26,
+      "evicted": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 11.1,
+      "prompt_tokens": 15745,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 1,
+      "model": "Qwen4-35B-A3B-oQ6e-mtp",
+      "loaded": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ],
+      "pool_gib": 47.64,
+      "ceiling_gib": 90.41,
+      "active_wired_gb": 83.91,
+      "wired_gb": 57.89,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 31.8,
+      "prompt_tokens": 15735,
+      "cached_tokens": 0,
+      "completion_tokens": 40,
+      "finish": "stop",
+      "round": 2,
+      "model": "Qwen3.8-27B-8bit:qwen-agent",
+      "loaded": [
+        "Qwen3.8-27B-8bit"
+      ],
+      "pool_gib": 39.79,
+      "ceiling_gib": 89.5,
+      "active_wired_gb": 67.09,
+      "wired_gb": 40.34,
+      "evicted": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ]
+    },
+    {
+      "ok": true,
+      "s": 10.9,
+      "prompt_tokens": 15745,
+      "cached_tokens": 0,
+      "completion_tokens": 128,
+      "finish": "length",
+      "round": 2,
+      "model": "Qwen4-35B-A3B-oQ6e-mtp",
+      "loaded": [
+        "Qwen4-35B-A3B-oQ6e-mtp"
+      ],
+      "pool_gib": 47.64,
+      "ceiling_gib": 90.23,
+      "active_wired_gb": 84.1,
+      "wired_gb": 57.84,
+      "evicted": [
+        "Qwen3.8-27B-8bit"
+      ]
+    }
+  ],
+  "after_calls": {
+    "loaded": [
+      "Qwen4-35B-A3B-oQ6e-mtp"
+    ],
+    "sizes": {
+      "Qwen4-35B-A3B-oQ6e-mtp": {
+        "estimated_gib": 47.64,
+        "actual_gib": 45.48,
+        "external_engine": null
+      }
+    },
+    "pool_gib": 47.64,
+    "ceiling_gib": 90.23,
+    "active_wired_gb": 84.15,
+    "wired_gb": 57.89
+  },
+  "summary": {
+    "calls": 6,
+    "served": 6,
+    "calls_with_eviction": 6,
+    "peak_pool_gib": 47.64,
+    "peak_active_wired_gb": 84.1,
+    "coexists": false
+  },
+  "loaded_after_restore": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3-Reranker-0.6B-mxfp8",
+    "Qwen3.8-27B-8bit"
+  ]
+}

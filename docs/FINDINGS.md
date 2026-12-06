@@ -5657,3 +5657,251 @@ No change: Flash-Next stays closed on residency (§27). A different engine
 and a different build change the speed by about 10% either way and the
 resident cost by nothing, and residency was the reason. The scout's
 `Flash-Next` exclude stays.
+
+## 63. Splash 1.7.6 under the 8-bit: level on reason, faster prefill
+
+*Added 2026-12-05. oMLX 0.8.5, Splash 1.7.3 → 1.7.6 (brew, 1.7.3 kept for
+rollback), the 8-bit's shipped `splash_262k` variant.*
+
+Splash 1.7.6 adds Qwen4 and RadixArk's DFlash2 draft for it (backlog A18), so
+it replaced 1.7.3 under the shipped 8-bit. The 8-bit reloaded on 1.7.6, still
+plans 262,144 tokens, and doctor passed 24/24.
+
+| check | result | file |
+|---|---|---|
+| profiles: client temperature, thinking per profile, 8,192 thinking budget | all ok (4 of 4 distinct at temperature 0) | `check_splash176_8bit_profiles.json` |
+| reason (mmlu_pro, gsm8k at 500) against `decide_8bit_reason` | 64.0 / 94.0 vs 64.0 / 93.4; +0.30 [−0.22, +0.82], equivalent within ±2; 7 of 1,000 answers flipped | `paired_splash176_8bit_reason.json` |
+| retrieval and multi-hop at 131k and 262k | 10/10, multi-hop passes at both; cold prefill 225 s and 697 s | `longctx_a18_8bit_splash176.json` |
+
+Throughput against `tp_splash173_8bit.json`, the repeat taken with no download
+running:
+
+| prompt | prefill 1.7.3 → 1.7.6, t/s | decode 1.7.3 → 1.7.6, t/s |
+|---|---|---|
+| 1k | 1,137 → 1,206 | 56.6 → 74.8 |
+| 4k | 1,098 → 1,232 | 68.4 → 100.5 |
+| 16k | 824 → 1,005 | 60.7 → 156.1 |
+| 64k | 654 → 760 | 69.7 → 64.1 |
+| batch 2 / 4 at 1k | | 80.8 / 90.7 → 101.4 / 100.1 |
+
+The first 1.7.6 run (`tp_splash176_8bit.json`) showed prefill 17–28% lower at
+1k and 4k; it ran while 345 GB downloaded to the same disk, and the repeat
+without the download is faster than 1.7.3 at every length. Decode varies with
+the drafter's acceptance on the prompt, so the 16k figure is not a general
+speed-up. The reason comparison is against a stored arm 89 hours old:
+screening, not a decision, and enough to keep 1.7.6 under the shipped model.
+
+## 64. Qwen4-35B-A3B: not `fast`, and the only model here that reads 1M tokens
+
+*Added 2026-12-05. Backlog A18. oMLX 0.8.5 (MLX path, the build's own MTP
+head), Splash 1.7.6 for the 8-bit. The homelab gateway was stopped for the
+runs after 13:00. Scripts `bench/a18_{rank,gate,fast,long}.sh`, profiles
+`profiles/qwen4.py`.*
+
+Qwen4-35B-A3B (released 2026-12-03, Apache 2.0) is the released form of the
+`qwen4_exp` architecture Flash-Next previewed (§26): 35B total, about 3B
+active, an MTP head, per-layer n-gram embeddings, a 1,048,576-token window.
+Eight repos were downloaded and checked against the Hub's SHA-256 (199 files):
+mlx-community's plain 4-, 6- and mixed 8-bit, the oQ4e, oQ6e and oQ8e builds,
+Qwen's FP8 and RadixArk's DFlash2 draft.
+
+### Two planned instruments did not apply
+
+- **No FP8 reference.** mlx-vlm's Qwen4 loader dequantizes FP8 to bf16 on load
+  (`mx.from_fp8(..., dtype=mx.bfloat16)`), so the FP8 costs the bf16's ~106 GiB,
+  at the Metal limit. Measured from the code, not by loading it.
+- **No KL step.** `bench/kld.py` loads through mlx_lm, which has no
+  `qwen4_moe`; oMLX serves it through load-time patches (a remap onto its
+  vendored `qwen4_exp`, key renaming, a virtual n-gram table loader). A first
+  attempt to reproduce them outside oMLX failed on missing n-gram weights.
+- **No Splash arm.** oMLX 0.8.5 hands a model to Splash only if it matches
+  `SPLASH_FAMILIES` in `omlx/engine/splash.py`, which does not list Qwen4, so
+  the setting is refused with HTTP 400 although Splash 1.7.6 serves it. The
+  two runs labelled `_splash` are MLX repeats and reproduce the first runs.
+
+### The builds, ranked on the reason suites
+
+mmlu_pro and gsm8k at 500 through oMLX, thinking off, the lineup unloaded, the
+mixed 8-bit as the reference arm (`paired_a18_*_vs_8bit.json`):
+
+| build | GB | mmlu_pro | gsm8k | vs 8-bit, points [95% CI] | flips of 1,000 |
+|---|---|---|---|---|---|
+| mixed 8-bit | 59.9 | 61.8 | 95.8 | reference | |
+| oQ6e-mtp | 48.7 | 61.6 | 96.2 | +0.1 [−2.0, +2.2] | 113 |
+| oQ4e-mtp | 35.2 | 61.8 | 94.6 | −0.6 [−2.9, +1.7] | 132 |
+| 6-bit | 46.1 | 61.2 | 94.6 | −0.9 [−3.0, +1.2] | 119 |
+| oQ8e-mtp | 62.1 | 58.8 | 96.6 | −1.1 [−3.2, +1.0] | 113 |
+| 4-bit | 32.2 | 57.6 | 95.2 | −2.4 [−5.1, +0.3] | 190 |
+
+Every interval crosses ±2, so this ranks rather than decides. Between builds
+11–19% of answers flip, against 0.7% between Splash repeats of one build: the
+suites cannot separate builds this close, and the oQ8e's 58.8 is noise rather
+than a worse build. The plain 4-bit is the one that leans away.
+
+### The gate: the oQ4e fits in gemma's place, the oQ6e does not
+
+`bench/candidate_gate.py --replaces gemma` and `bench/coexist.py` alternating
+the 8-bit and the candidate at 16k for 3 rounds:
+
+| build | resident | in gemma's place | alternating with the 8-bit |
+|---|---|---|---|
+| oQ4e | +34.4 GiB, pool 75.5 GiB | serves 16k, nothing evicted | 12/12 over two runs, no evictions; 4.2 s per call against the 8-bit's 15–17 s |
+| oQ6e | 47.6 GiB | loading it evicts the 8-bit and embed/rerank | 12/12 served, every call an eviction, ~30 s each |
+
+### `fast`: worse on code and reason, level on agent tasks
+
+Same session against gemma-4-26B-A4B, order gemma, Qwen4, gemma; the 8-bit
+loaded throughout; Qwen4 through `q4-agent` and `q4-code` (Qwen's
+non-thinking sampling, thinking off, MTP-neutral; engine checks all ok,
+`check_a18_oq4e_profiles.json`):
+
+| axis | gemma | oQ4e | oQ4e − gemma | read |
+|---|---|---|---|---|
+| code: HumanEval / MBPP / livecodebench | 95.7 / 86.4 / 91.6 | 90.8 / 80.0 / 63.0 | −15.7 [−18.1, −13.3] | worse |
+| reason: mmlu_pro / gsm8k | 70.8 / 95.2 | 60.8 / 93.2 | −6.0 [−8.7, −3.3] | worse |
+| taskbench agent / code, 5 repeats | 193 / 194 of 220 | 206 / 206 of 220 | per-attempt p 0.66 / 0.85 | not measured different |
+| prefill 4k–64k | 2,485–3,211 t/s | 4,234–5,977 t/s | 1.6–1.9x | |
+| decode, single | 61–144 t/s | 80–186 t/s | 1.1–1.4x | |
+| peak memory | 22–26 GB | 34–37 GB | +11.7 GB | |
+
+The deterministic taskbench flips cut both ways: the oQ4e passes `py-diff` and
+`cpuml-multi` 5 of 5, the return-type contracts gemma fails every time (§41),
+and fails `hpy-stdin`, which gemma passes. livecodebench is the outlier at
+−28.6, with thinking off as `fast` runs it. Under "Deciding" the code and
+reason losses are significant and past the margin, so the oQ4e does not take
+`fast`.
+
+### `long`: 20/20 to 1M, prefill 8–11x the 8-bit's
+
+`bench/longctx_quality.py`, five depths and one multi-hop question per length,
+one haystack per length with the prefix cache reused. The 8-bit through
+`qwen-long`; the oQ4e alone, everything else unloaded, through `q4-long` with
+its cap lifted to 1,048,576 for the run:
+
+| length | 8-bit | 8-bit cold prefill | oQ4e | oQ4e cold prefill |
+|---|---|---|---|---|
+| 131k | 5/5, multi-hop pass | 225 s | 5/5, multi-hop pass | 28 s |
+| 262k | 5/5, multi-hop pass | 697 s | 5/5, multi-hop pass | 65 s |
+| 512k | out of range | | 5/5, multi-hop pass | 171 s |
+| 1M (1,048,221 tokens) | out of range | | 5/5, multi-hop pass | 468 s |
+
+Where both run the test is at its ceiling and cannot prefer either (METHOD
+Open 2). Beyond 262k it is pass or fail: the oQ4e reads its whole window, and
+its 1M cold prefill is shorter than the 8-bit's at 262k. Its weaker reasoning
+(above) is untested on questions that need reasoning over what it retrieves.
+
+### Verdict
+
+**`fast`: closed.** gemma-4-26B keeps it; the losses on code and reason
+decide, the speed and the taskbench level do not offset them.
+
+**`long`: open.** The oQ4e is the only model here that serves past 262k, and
+quickly. Whether that earns a route for prompts beyond the 8-bit's window
+waits for a long-context test that can tell two models apart where both run
+(METHOD Open 2) and that asks for reasoning over what was retrieved. The
+other Qwen4 builds can go; the oQ4e stays on disk for that test.
+
+### What stays
+
+`q4-*` profiles are stored and served, wired to nothing; `trust_remote_code`
+is on for `Qwen4-35B-A3B-oQ4e-mtp` only, for Qwen's code byte-identical to
+`Qwen/Qwen4-35B-A3B` at `849378c8db`, while it is benchmarked.
+
+## 65. The open tests: thinking lifts Qwen4's code but its reason lead was the token cap; a harder long test ties
+
+*Added 2026-12-06. One unattended run, `bench/open_tests.sh`, 20:45–02:24,
+oMLX 0.8.5, Splash 1.7.6, the homelab gateway stopped. Follows §63 and §64.*
+
+### The 8-bit's `reasoner`, thinking on, Splash 1.7.6 (METHOD Open 1)
+
+mmlu_pro and gsm8k at 500, thinking on, the harness's 8,192-token answer cap:
+80.8 / 97.8, against 81.2 / 97.2 on Splash 1.7.3 (§59). +0.1 [−0.8, +1.0],
+equivalent within ±2, 23 of 1,000 answers flipped
+(`paired_splash176_8bit_reason_think.json`). The role as served is unchanged
+by the engine upgrade. Screening: the 1.7.3 arm is a stored one.
+
+### Qwen4-35B-A3B-oQ4e, thinking on
+
+**Correction (2026-12-06): the reason lead below is the token cap, not the
+model.** oMLX's harness cuts a thinking answer off at 8,192 tokens and scores
+it wrong. The 8-bit lost 50 mmlu_pro answers that way, the oQ4e 17. On the
+443 mmlu_pro questions both finished the 8-bit is ahead, 399 to 392, and on
+the 497 gsm8k questions both finished, 489 to 486. In service `qwen-reason`
+stops thinking at its budget and answers, so the harness penalised the
+longer thinker in a way clients never see. `paired_compare.py` now prints
+capped counts per arm and warns when they differ, and `accuracy.py
+--max-tokens` raises the answer budget for thinking runs. The paragraph is
+kept as run.
+
+**Reason.** 84.0 / 97.6, against the 8-bit's 80.8 / 97.8 from the same
+night: +1.5 [−0.2, +3.2], inconclusive and leaning to the oQ4e; mmlu_pro
+alone +3.2, p = 0.05 (`paired_a18_q4_vs_8bit_reason_think.json`). With
+thinking off it sat 3.2 below the 8-bit and 10 below gemma (§64), so most of
+§64's reason gap is the thinking switch. It also ran 3.6x faster: 20 min for
+mmlu_pro against the 8-bit's 73 min.
+
+**Code.** Thinking lifts every suite:
+
+| suite | oQ4e off | oQ4e on | gemma off (§64) | 8-bit, stored `coder` arm |
+|---|---|---|---|---|
+| HumanEval | 90.8 | 97.6 | 95.7 | 90.9 |
+| MBPP | 80.0 | 91.0 | 86.4 | 79.4 |
+| livecodebench | 63.0 | 73.8 | 91.6 | 86.2 |
+
+On against off: +10.3 [+7.8, +12.8]. On against gemma: −5.4 [−7.6, −3.2],
+livecodebench still 18 down, so §64's `fast` verdict stands (and `fast` runs
+thinking off). On against the 8-bit: +0.6 [−1.8, +3.0], better on HumanEval
+and MBPP, 12.4 down on livecodebench; the 8-bit's arm is 107 h old, screening
+only. livecodebench with thinking took 2 h 23 min.
+
+### A harder long-context test, and it ties (METHOD Open 2)
+
+`bench/longctx_hard.py`: 24 shipment records, a depot-forwarding chain with
+managers, and two late corrections, spread from 2% to 98% depth; the same
+facts at every length, only the filler grows. Ten questions per length, each
+needing several facts at once: count, sum, max, a three-hop chain, and
+totals after a correction. Same seed per length, so two models pair question
+by question. Smoke runs fixed two harness faults before the real run: a
+64-token answer cap cut off models that explain first (now 256), and name
+scoring now takes the last manager an answer names.
+
+| length | 32k | 65k | 131k | 262k | 512k | 1M |
+|---|---|---|---|---|---|---|
+| 8-bit (`qwen-long`, Splash) | 5/10 | 5/10 | 5/10 | 4/10 | out of range | out of range |
+| oQ4e alone (`q4-long`) | 5/10 | 4/10 | 5/10 | 6/10 | 5/10 | 4/10 |
+
+On the 40 shared questions: 2 discordant to the 8-bit, 3 to the oQ4e, exact
+McNemar p = 1.0. By kind both models answer every chain, most max questions,
+half the corrections, one count in eight to twelve and no sum. So the test
+now has a range (it separates question kinds, and neither model is at the
+ceiling or the floor), but it does not separate these two models, and 40
+questions could only show a large gap. The oQ4e holds its level from 32k to
+1M: dilution does not degrade it. Its 1M length took 8.5 min against the
+8-bit's 11.6 min at 262k.
+
+### Splash 1.7.6 outside oMLX
+
+Splash refuses the oQ4e: the build ships its tokenizer as Python and no
+`tokenizer.json`. The plain 4-bit serves, with RadixArk's DFlash2 draft. The
+same streamed probe as §62, 16k prompt to 512 tokens, three warm reps
+(`a18_probe_*.json`):
+
+| | oQ4e on oMLX, MTP | plain 4-bit on Splash, DFlash2 |
+|---|---|---|
+| time to first token | 4.0–4.2 s | 3.3–3.5 s |
+| decode | 148–151 t/s | 216–224 t/s |
+| wall | 7.4–7.6 s | 5.7–5.8 s |
+
+About 25% faster end to end, but across both engine and build, and the plain
+4-bit sat 2.4 below the mixed 8-bit on reason (§64). Speed only.
+
+### What it changes
+
+- **A18 `long`: still open.** The harder test exists and ties; deciding a
+  1M route now turns on whether "it serves past 262k at speed" is enough
+  without a quality lead, which is the owner's call.
+- **No `reasoner` lead.** The apparent thinking-on lead was the token cap
+  (correction above); on the questions both models finished the 8-bit is
+  slightly ahead. The oQ4e is faster at it, about a third of the time.
+- **Open 1 has a second reference** (the 8-bit thinking on, Splash 1.7.6);
+  Open 2 has an instrument, short of the power to separate close models.

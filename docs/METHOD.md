@@ -144,12 +144,15 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
 Known weaknesses of the method, to be settled before they decide a role:
 
 1. **The reason suites do not test the `reasoner` role as served.** They run
-   thinking off; the role thinks with an 8,192-token budget. One paired run
-   with thinking on exists (§59); it should become the role's primary
-   comparison.
+   thinking off; the role thinks with an 8,192-token budget. Paired runs
+   with thinking on exist (§59, §65); they should become the role's primary
+   comparison. §65 shows why it matters: a candidate 3 points behind with
+   thinking off led by 1.5 with it on.
 2. **The long-context test cannot prefer a model.** The 8-bit is at the
-   ceiling, so retrieval can only reject a candidate. A harder test
-   (combining or counting many facts across 131k–262k) does not exist yet.
+   ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
+   (§65) counts and combines many facts and sits mid-scale (4–6 of 10), but
+   ten questions per length are too few to separate close models; it needs
+   more questions per haystack before it can decide a role.
 3. **taskbench is saturated** for the agent roles (§31).
 4. **KL has five points of calibration and no interval.** Nothing is
    calibrated between 0.11 and 0.27, and `bench/kld.py` reports no

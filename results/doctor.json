@@ -1,6 +1,6 @@
 {
-  "at": "2026-11-29T14:07:19",
-  "at_epoch": 1795957640,
+  "at": "2026-12-05T15:18:03",
+  "at_epoch": 1796480283,
   "quick": true,
   "results": [
     {
@@ -70,21 +70,21 @@
       "name": "8-bit served by the shipped engine",
       "ok": true,
       "kind": "behaviour",
-      "detail": "splash 1.7.3 int8, planned context 262144 (need 262144)",
+      "detail": "splash 1.7.6 int8, planned context 262144 (need 262144)",
       "layer": "engine"
     },
     {
       "name": "no retired profiles still served",
       "ok": true,
       "kind": "behaviour",
-      "detail": "26 served",
+      "detail": "20 served",
       "layer": "engine"
     },
     {
       "name": "llm_queue reachable",
       "ok": true,
       "kind": "behaviour",
-      "detail": "depth=0 running=None granted=9984",
+      "detail": "depth=0 running=None granted=8746",
       "layer": "queue"
     },
     {

@@ -1,0 +1,519 @@
+{
+  "at": "2026-12-06T02:21:22",
+  "base": "http://127.0.0.1:8000",
+  "version": "",
+  "models": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen2.5-Coder-3B-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 16384
+      },
+      {
+        "id": "Qwen3-Embedding-0.6B-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "embedding",
+        "max_model_len": 32768
+      },
+      {
+        "id": "Qwen3-Reranker-0.6B-mxfp8",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "reranker",
+        "max_model_len": 40960
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-DFlash2",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-4bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-DFlash2",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-MTP-4bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-MTP-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen4-35B-A3B-4bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-6bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-8bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-Dflash2",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-FP8",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ6e-mtp",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ8e-mtp",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-reason",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-long",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-long",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-reason",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-reason",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-long",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp:q4-code",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp:q4-agent",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp:q4-reason",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp:q4-long",
+        "object": "model",
+        "created": 1796520082,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      }
+    ]
+  },
+  "model": "Qwen4-35B-A3B-oQ4e-mtp:q4-agent",
+  "memory_before": {
+    "wired_gib": 39.03,
+    "compressed_gib": 10.31,
+    "free_gib": 47.11,
+    "swap_used_gib": 10.39,
+    "server_rss_gib": 21.07
+  },
+  "calls": [
+    {
+      "ok": true,
+      "prompt_tokens": 16762,
+      "completion_tokens": 512,
+      "content_chunks": 32,
+      "ttft_s": 4.02,
+      "wall_s": 7.42,
+      "prefill_tps": 4173.9,
+      "decode_tps": 150.2,
+      "finish": "length",
+      "head": "# Module-by-Module Description\n\n## `a15_tp_summary.py` \u2014 Throughput Repeat Summary\n\nAggreg",
+      "usage": {
+        "prompt_tokens": 16762,
+        "completion_tokens": 512,
+        "total_tokens": 17274,
+        "input_tokens": 16762,
+        "output_tokens": 512,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 4.0,
+        "time_to_first_visible_token": 4.0,
+        "total_time": 7.4,
+        "prompt_eval_duration": 4.0,
+        "generation_duration": 3.4,
+        "prompt_tokens_per_second": 4192.13,
+        "generation_tokens_per_second": 150.42
+      },
+      "call": "cold",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 40.59,
+        "compressed_gib": 10.21,
+        "free_gib": 43.64,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 21.49
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16765,
+      "completion_tokens": 512,
+      "content_chunks": 32,
+      "ttft_s": 4.2,
+      "wall_s": 7.61,
+      "prefill_tps": 3987.3,
+      "decode_tps": 149.9,
+      "finish": "length",
+      "head": "# Module-by-Module Description\n\n## `a15_tp_summary.py` \u2014 Throughput Benchmark Aggregator\n\n",
+      "usage": {
+        "prompt_tokens": 16765,
+        "completion_tokens": 512,
+        "total_tokens": 17277,
+        "input_tokens": 16765,
+        "output_tokens": 512,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 4.19,
+        "time_to_first_visible_token": 4.19,
+        "total_time": 7.6,
+        "prompt_eval_duration": 4.19,
+        "generation_duration": 3.41,
+        "prompt_tokens_per_second": 4001.41,
+        "generation_tokens_per_second": 150.16
+      },
+      "call": "rep0",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 41.05,
+        "compressed_gib": 10.12,
+        "free_gib": 42.23,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 21.52
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16766,
+      "completion_tokens": 512,
+      "content_chunks": 32,
+      "ttft_s": 4.15,
+      "wall_s": 7.53,
+      "prefill_tps": 4039.8,
+      "decode_tps": 151.1,
+      "finish": "length",
+      "head": "# Module-by-Module Description\n\n## 1. `a15_tp_summary.py` \u2014 Throughput Benchmark Summarize",
+      "usage": {
+        "prompt_tokens": 16766,
+        "completion_tokens": 512,
+        "total_tokens": 17278,
+        "input_tokens": 16766,
+        "output_tokens": 512,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 4.14,
+        "time_to_first_visible_token": 4.14,
+        "total_time": 7.53,
+        "prompt_eval_duration": 4.14,
+        "generation_duration": 3.38,
+        "prompt_tokens_per_second": 4047.31,
+        "generation_tokens_per_second": 151.35
+      },
+      "call": "rep1",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 40.73,
+        "compressed_gib": 10.11,
+        "free_gib": 41.93,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 21.49
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 16766,
+      "completion_tokens": 512,
+      "content_chunks": 32,
+      "ttft_s": 4.12,
+      "wall_s": 7.57,
+      "prefill_tps": 4073.0,
+      "decode_tps": 148.0,
+      "finish": "length",
+      "head": "# Module-by-Module Description\n\n## 1. `a15_tp_summary.py` \u2014 Throughput Benchmark Aggregato",
+      "usage": {
+        "prompt_tokens": 16766,
+        "completion_tokens": 512,
+        "total_tokens": 17278,
+        "input_tokens": 16766,
+        "output_tokens": 512,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 4.11,
+        "time_to_first_visible_token": 4.11,
+        "total_time": 7.56,
+        "prompt_eval_duration": 4.11,
+        "generation_duration": 3.45,
+        "prompt_tokens_per_second": 4079.83,
+        "generation_tokens_per_second": 148.23
+      },
+      "call": "rep2",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 40.22,
+        "compressed_gib": 10.09,
+        "free_gib": 41.78,
+        "swap_used_gib": 10.39,
+        "server_rss_gib": 21.48
+      }
+    }
+  ],
+  "memory_after": {
+    "wired_gib": 40.31,
+    "compressed_gib": 10.09,
+    "free_gib": 41.5,
+    "swap_used_gib": 10.39,
+    "server_rss_gib": 21.42
+  }
+}
