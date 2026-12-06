@@ -154,7 +154,7 @@ not re-open".
 | Open 4 | KL uncalibrated |
 | Open 5 | KL across checkpoints |
 | Open 6 | no embed/rerank benchmark |
-| Open 7 | no tool-schema suite |
+| Open 7 | tool-schema suite saturates |
 | Open 8 | brittle flip tie-break |
 | Open 9 | contracts don't block `coder` |
 | Open 10 | normal-approximation interval |
