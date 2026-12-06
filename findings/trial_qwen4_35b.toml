@@ -1,11 +1,11 @@
 id      = "trial_qwen4_35b"
-title   = "Qwen4-35B-A3B takes no role; reasoner is a near tie"
+title   = "Qwen4-35B-A3B ties the 8-bit as reasoner, and does not fit beside it"
 status  = "on-trial"
 models  = ["Qwen4-35B-A3B-oQ4e-mtp"]
 section = 66
 section_title = "Qwen4 under the reworked method: no role, `reasoner` inconclusive"
 updated = 2026-12-06
-rationale = "No role. coder: screened out, -9.7 on code with thinking off. fast: fastbench -1.49 [-3.75, +0.77], not shown non-inferior, 1.65x faster, and blocked by the tool-schema suite and the thinking-off suites. reasoner, thinking on with a 32k budget: 84.0 / 96.8 against the 8-bit's 85.0 / 97.4, -0.80 [-2.44, +0.84], inconclusive, 2.7x faster; more questions are running. long: not shown non-inferior at the long test's power; it alone reads to 1M. q4-* profiles stored, wired to nothing. §64, §65, §66, backlog A18."
+rationale = "No role. coder: screened out, -9.7 on code with thinking off. fast: fastbench -1.49 [-3.75, +0.77], not shown non-inferior, 1.65x faster, and blocked by the tool-schema suite and the thinking-off suites. reasoner, thinking on with a 32k budget, 2,400 paired: -0.08 [-1.31, +1.14], equivalent; smaller (33.0 against 39.8 GB) and 2.3-2.7x faster, but beside the 8-bit, gemma and embed/rerank it would be 95.6 GB, past oMLX's ceiling, so the 8-bit keeps the role until that gate passes. long: not shown non-inferior at the long test's power; it alone reads to 1M. q4-* profiles stored, wired to nothing. §64, §65, §66, backlog A18."
 
 [[metrics]]
 name      = "context verified"

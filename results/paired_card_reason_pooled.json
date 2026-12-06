@@ -1,0 +1,43 @@
+{
+  "a": [
+    "card_reason_8bit",
+    "card_reason2_8bit"
+  ],
+  "b": [
+    "card_reason_q4",
+    "card_reason2_q4"
+  ],
+  "per_suite": {
+    "gsm8k": {
+      "n": 500,
+      "score_a": 97.4,
+      "score_b": 96.8,
+      "only_a": 8,
+      "only_b": 5,
+      "p": 0.5810546875,
+      "capped_a": 0,
+      "capped_b": 0,
+      "p_holm": 1.0
+    },
+    "mmlu_pro": {
+      "n": 1900,
+      "score_a": 83.8,
+      "score_b": 83.9,
+      "only_a": 105,
+      "only_b": 106,
+      "p": 1.0,
+      "capped_a": 44,
+      "capped_b": 22,
+      "p_holm": 1.0
+    }
+  },
+  "n": 2400,
+  "only_a": 113,
+  "only_b": 111,
+  "p": 0.9467485607342843,
+  "diff": -0.08,
+  "lo": -1.31,
+  "hi": 1.14,
+  "verdict": "equivalent",
+  "delta": 2.0
+}

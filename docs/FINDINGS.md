@@ -5962,6 +5962,25 @@ enough that capping no longer decides it, turned §65's apparent lead into a
 near tie. The method's open limits showed where expected: the long test's
 power and the harness's missing thinking budget.
 
-**Verdict:** no role for Qwen4-35B-A3B. The one result the rule leaves open is
+**Verdict:** no role for Qwen4-35B-A3B. The one result the rule left open was
 `reasoner`: about 2,000 more paired mmlu_pro questions would decide it, and
 the incumbent keeps the role meanwhile.
+
+### Addendum, 2026-12-06 23:18: `reasoner` equivalent, blocked by memory
+
+The card's one further run (mmlu_pro at 1,500, thinking on, 32,768-token
+budget, Qwen4 first this time) pooled with the first by question id:
+2,400 paired questions, Qwen4 − 8-bit = **−0.08 [−1.31, +1.14], equivalent**
+within ±2 (113 discordant one way, 111 the other). On this run alone the
+8-bit scored 83.3 and Qwen4 84.0; capped answers 44 against 22 of 1,900.
+
+The tie-breaks favour Qwen4: no taskbench evidence, KL does not apply, and
+it is smaller (33.0 GB loaded against the 8-bit's 39.8 GB, whose Splash KV
+pool is sized for 262k) and 2.3–2.7x faster. But a `reasoner` beside the
+8-bit (still `coder` and `long`), gemma and the embed/rerank pair is
+95.6 GB loaded, above oMLX's 80.9 GB soft target and ~90 GB ceiling; the
+gate in that configuration was not run, and the plain 4-bit loaded beside
+the lineup the day before evicted gemma and embed/rerank. So the 8-bit
+keeps `reasoner` until a gate with the lineup Qwen4 would join passes. The
+card left that gate out: it is required for every role (`docs/METHOD.md`,
+role specs), and a card should list it explicitly.

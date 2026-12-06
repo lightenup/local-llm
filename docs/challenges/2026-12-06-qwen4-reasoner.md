@@ -77,5 +77,36 @@ further run. The rule allows more questions when the suite has them
 
 *Filled in after the run.*
 
-**Verdict:** more questions running since 13:20 (Qwen4, then the 8-bit);
-the pooled verdict is due about 21:50.
+*Run 2026-12-06 13:31–23:18 (`bench/a18_reason_more.sh`): Qwen4 13:31–16:30,
+the 8-bit 16:30–23:18. Pooled by `bench/pool_paired.py`
+(`results/paired_card_reason_pooled.json`).*
+
+| measure | incumbent (8-bit) | candidate (Qwen4) | difference, 95% interval | reading |
+|---|---|---|---|---|
+| this run, mmlu_pro 1,500 | 83.3 | 84.0 | | |
+| primary, pooled: mmlu_pro 1,900 + gsm8k 500 = 2,400 paired | 83.8 / 97.4 | 83.9 / 96.8 | −0.08 [−1.31, +1.14]; 113 discordant to the 8-bit, 111 to Qwen4 | **equivalent** within ±2 |
+| capped answers | 44 of 1,900 | 22 of 1,900 | | under the 1% warning |
+| run time, this run | 24,434 s | 10,667 s | 2.3x faster | |
+
+Equivalent, so the tie-breaks decide (`docs/METHOD.md`, Deciding), first
+difference wins:
+
+1. Deterministic taskbench flips: no taskbench was run for `reasoner`; no
+   evidence.
+2. KL against bf16: between builds of one checkpoint only; does not apply.
+3. Resident memory, oMLX's own accounting: Qwen4 33.0 GB loaded, the 8-bit
+   39.8 GB (its Splash KV pool is sized for `long`'s 262k). Qwen4 is smaller.
+4. Speed: Qwen4 2.3–2.7x faster through the suites.
+
+The tie-breaks favour the candidate. Adoption also needs every role's gate
+"with the lineup it would join", and that was not run for this role: the
+Qwen4 gate (§64) ran in gemma's place. As `reasoner` Qwen4 joins beside the
+8-bit (still `coder` and `long`), gemma (`fast`) and the embed/rerank pair:
+39.8 + 21.5 + 33.0 + 1.3 = 95.6 GB, above oMLX's 80.9 GB soft target and
+its ~90 GB ceiling, and the plain 4-bit loaded beside the lineup on
+2026-12-05 evicted gemma and the embed/rerank pair (§64). The secondary
+check, the same suites thinking off, reads −2.0 [−4.7, +0.7], no collapse.
+
+**Verdict:** equivalent, ahead on the tie-breaks, and not shown to fit beside
+the lineup it would join, so the 8-bit keeps `reasoner` until a gate in that
+configuration passes. FINDINGS: Qwen4 under the new method (§66).
