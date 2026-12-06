@@ -52,5 +52,30 @@ With the cap at 32,768 the 8-bit's mmlu_pro is 85.0, against 80.8 at the old
 
 **Verdict:** inconclusive, so the 8-bit keeps `reasoner`. The rule allows more
 questions: mmlu_pro has 12,032, and about 2,000 more paired questions would
-bring the interval inside ±2 if the difference stays near −0.8. FINDINGS: to
-follow.
+bring the interval inside ±2 if the difference stays near −0.8. FINDINGS: Qwen4 under the new method (§66).
+
+## Addendum: more questions, written before the second run
+
+*Written 2026-12-06 13:15, after the inconclusive result above and before any
+further run. The rule allows more questions when the suite has them
+(`docs/METHOD.md`, Deciding).*
+
+- **Run:** mmlu_pro at 1,500, thinking on, deterministic, answer budget
+  32,768, both models. oMLX samples with a fixed seed, but a larger sample is
+  not a superset of a smaller one, so most of these are new questions.
+- **Order:** the candidate first, then the incumbent (the first run went
+  incumbent first), so drift falls on both arms.
+- **Primary comparison, final:** all paired questions from both runs, mmlu_pro
+  pooled by question id (a question in both samples counts once, from the
+  first run) plus the first run's gsm8k. About 2,400 paired questions; at the
+  first run's 7% discordance the interval's half-width is about ±1.1 points.
+- **Verdict** by the same rule and margin: better, worse, equivalent within
+  ±2, or inconclusive. If still inconclusive, the incumbent keeps the role and
+  the trial closes; no third run.
+
+### Result of the addendum
+
+*Filled in after the run.*
+
+**Verdict:** more questions running since 13:20 (Qwen4, then the 8-bit);
+the pooled verdict is due about 21:50.

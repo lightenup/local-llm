@@ -119,6 +119,24 @@ class RolesTests(unittest.TestCase):
         self.assertTrue({"coder", "reasoner", "fast", "long"} <= roles)
 
 
+class CardStages(unittest.TestCase):
+    """Screen and card stages read the challenge cards (docs/METHOD.md)."""
+
+    def test_screen_and_card_from_cards(self):
+        import sys as _s
+        _s.path.insert(0, str(Path(__file__).resolve().parents[1] / "dashboard"))
+        from candidates import Candidate
+        from challenges import Card
+        c = Candidate("Qwen4-35B-A3B-oQ4e-mtp")
+        self.assertEqual((c.stage("screen"), c.stage("card")), ("none", "none"))
+        c.cards = [Card("a", "t", "Qwen4-35B-A3B-oQ4e", "fast", "2026-12-06",
+                        "not shown non-inferior, so gemma keeps it", Path("."))]
+        self.assertEqual((c.stage("screen"), c.stage("card")), ("pass", "fail"))
+        c.cards.append(Card("b", "t", "Qwen4-35B-A3B-oQ4e", "reasoner", "2026-12-06",
+                            "more questions running", Path(".")))
+        self.assertEqual(c.stage("card"), "partial")
+
+
 if __name__ == "__main__":
     unittest.main()
 

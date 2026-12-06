@@ -33,6 +33,27 @@ The [role specs](#role-specs) are the only authority on what decides a role.
 A backlog plan or a card may add checks; it may not replace the primary
 comparison or change the verdict type.
 
+The whole path. One pass from the screen down runs per role that survives
+the screen; how a card's result becomes a verdict is the decision tree under
+[Deciding](#deciding).
+
+```mermaid
+flowchart TD
+    accTitle: How a candidate challenges a role
+    accDescr: The scout flags a build, the owner picks it, it passes the gate, it is screened against every role, and each role it could take gets a challenge card that is run and then decided and recorded.
+    S(Scout flags a build) --> P{Owner picks it?}
+    P -- no --> X1(Not evaluated)
+    P -- yes --> G{"Gate: loads, real memory,<br/>serves 16k beside the lineup?"}
+    G -- fail --> X2(Closed at the gate)
+    G -- pass --> SC["Screen every role<br/>in its served shape"]
+    SC --> W{"Within 5 points of the<br/>incumbent, or ahead?"}
+    W -- no --> X3(Screened out for that role)
+    W -- yes --> C["Write the challenge card<br/>and freeze it"]
+    C --> R["Run the card:<br/>both arms, one session"]
+    R --> V{{"Verdict by role type<br/>(decision tree, Deciding)"}}
+    V --> REC["Record: card result, FINDINGS,<br/>backlog, dashboard, short name"]
+```
+
 ## The gate order
 
 Run in order, stop at the first failure (backlog D3). Each step is cheaper
@@ -98,11 +119,12 @@ set 2026-12-06; they change only by a FINDINGS section that argues the new
 number.
 
 **Bars, latest:** `coder` livecodebench 83.4, humaneval 92.7, mbpp 79.4,
-taskbench code 214/220 (§52). `reasoner` thinking on mmlu_pro 80.8, gsm8k
-97.8 (§65). `fast` fastbench 135/148 on one pass (2026-12-06); taskbench agent 193/220 and
-code 194/220 (§64); 16k to 512 tokens in about 3.6 s prefill-bound (§64). `long` retrieval 10/10 at 131k and
-262k, cold 262k prefill 697 s (§63); `longctx_hard` 5/10 and 4/10 at 131k and
-262k with 10 questions per length (§65).
+taskbench code 214/220 (§52). `reasoner` thinking on with a 32,768-token
+budget: mmlu_pro 85.0, gsm8k 97.4 (§66; under the old 8,192 cap it read 80.8
+and 97.8, §65). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
+16k to 512 tokens in 12.1–12.4 s warm (§66). `long` retrieval 10/10 at 131k
+and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` 29/49 and
+20/49 at 131k and 262k (§66).
 
 ## Screening
 
@@ -113,7 +135,10 @@ thinking on, code at 200 with thinking off, taskbench agent at one repeat,
 numbers. A role where the candidate is within 5 points, or ahead, gets a
 challenge card; the others are recorded as screened out, with the numbers.
 About two hours. A screen never decides a role: stored arms and 200 questions
-are too coarse (Deciding, "Same night").
+are too coarse (Deciding, "Same night"). Results the candidate already has
+in the role's served shape may stand in for a screen run: the Qwen4 trial
+screened `coder` from its thinking-off code runs and `reasoner` from §65's
+thinking-on run (§66).
 
 ## When a check cannot run
 
@@ -141,6 +166,41 @@ B minus A in points, with its 95% interval. With a margin δ = 2 points:
 | wholly below −δ | worse | close |
 | wholly inside ±δ | equivalent | the tie-breaks decide |
 | anything else | inconclusive | more questions if the suite has them; otherwise keep the incumbent |
+
+The decision tree for one card, quality roles on the left and speed roles on
+the right:
+
+```mermaid
+flowchart TD
+    accTitle: How a challenge card's result becomes a verdict
+    accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. Speed roles need the interval's lower end above minus two, the speed threshold, and the secondary checks.
+    T{Role type} -- "quality: coder, reasoner" --> Q{"Interval against ±2 points"}
+    T -- "speed: fast, long" --> N{"Lower end above −2?"}
+    Q -- "above +2" --> QS{Secondary checks pass?}
+    Q -- "inside ±2" --> TB{Ahead on the tie-breaks?}
+    Q -- "below −2" --> QK1(Incumbent keeps it)
+    Q -- "crosses a bound" --> M{"First run, and the suite<br/>has more questions?"}
+    M -- yes --> MA["Card addendum, one more<br/>run, pooled: read again"]
+    M -- no --> QK2(Incumbent keeps it)
+    TB -- yes --> QS
+    TB -- no --> QK3(Incumbent keeps it)
+    QS -- yes --> QA(Candidate takes the role)
+    QS -- no --> QK4(Incumbent keeps it)
+    N -- no --> SK1(Incumbent keeps it)
+    N -- yes --> F{"At least 1.15× faster<br/>(long: or a longer window)?"}
+    F -- no --> SK2(Incumbent keeps it)
+    F -- yes --> SS{Secondary checks pass?}
+    SS -- yes --> SA(Candidate takes the role)
+    SS -- no --> SK3(Incumbent keeps it)
+```
+
+**More questions, once.** An inconclusive first run may get one further run,
+recorded as an addendum on its challenge card before it starts: the suite,
+the size, the order (reversed from the first run, so drift falls on both
+arms) and the pooled comparison it feeds. `bench/pool_paired.py` pools the
+runs by question id, each question counted once from the first run that has
+it, because oMLX's fixed-seed samples of different sizes overlap only in
+part. Still inconclusive after that, the incumbent keeps the role.
 
 **Speed roles** (`fast`, `long`) read the same interval differently. The
 candidate is **non-inferior** when the interval's lower end is above −δ. It
@@ -215,12 +275,26 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
   trap that reloads the lineup, re-applies the shipped variant and profiles
   and runs the quick doctor.
 - Record the oMLX and Splash versions with every result.
+- A candidate's trial profiles (`q4-*` and the like) have no LiteLLM route, so
+  taskbench, the tool-schema suite and fastbench reach them through llm_queue
+  directly: `PROXY_BASE=http://127.0.0.1:8001` and `PROXY_KEY` set to oMLX's
+  key. Through LiteLLM every request fails, and a 0/148 is that, not the
+  model (§66).
+- The homelab gateway's probes load lineup models mid-run; stop it for a
+  deciding run (§65).
+
+## Challenge cards
+
+Every trial run under this method has a card per role in
+[the challenges folder](challenges/), written before its run and filled in
+after. On the site this section lists them with their verdicts, each linked
+to the card in full.
 
 ## Open
 
 Known weaknesses of the method, to be settled before they decide a role:
 
-1. **The reason suites test `reasoner` close to, not as, it is served.**
+1. **The reason suites test the reasoner role close to, not as, it is served.**
    Since 2026-12-06 the role's primary comparison runs thinking on with a
    32,768-token answer budget, and capped answers are reported per arm. The
    harness still cannot apply the served 8,192-token thinking budget, after
@@ -230,9 +304,10 @@ Known weaknesses of the method, to be settled before they decide a role:
    against the candidate's 17.
 2. **The long-context test cannot prefer a model.** The 8-bit is at the
    ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
-   (§65) counts and combines many facts and sits mid-scale (4–6 of 10), but
-   ten questions per length are too few to separate close models; it needs
-   more questions per haystack before it can decide a role.
+   counts and combines many facts and sits mid-scale (20–29 of 49, §66), but
+   49 questions per length give an interval of about ±10 points between two
+   models; about 400 per length would reach ±2. Until then it can show a
+   large loss and cannot show non-inferiority.
 3. **taskbench is saturated** for the agent roles (§31).
 4. **KL has five points of calibration and no interval.** Nothing is
    calibrated between 0.11 and 0.27, and `bench/kld.py` reports no
@@ -240,7 +315,7 @@ Known weaknesses of the method, to be settled before they decide a role:
 5. **KL across checkpoints** (a fine-tune against its base's bf16) measures
    how far training moved the model. It is not a quality ranking and has no
    thresholds.
-6. **`embed` and `rerank` have no benchmark.**
+6. **The embed and rerank roles have no benchmark.**
 7. **The tool-schema suite saturates.** `bench/toolschema.py` (60 tasks,
    2026-12-06) catches broken tool shapes like §59's `env` sent as a list,
    but the current models pass nearly all of it, so it guards against

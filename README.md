@@ -206,6 +206,8 @@ oMLX and Docker Desktop are Login Items; LiteLLM and Postgres run in Docker.
 - a card per benchmark suite (`findings/suites/*.toml`);
 - a glossary (`findings/glossary/glossary.toml`).
 
+`site/method.html` is `docs/METHOD.md` rendered, with its Mermaid diagrams drawn as inline SVG that follows the page theme (`python3 dashboard/diagrams.py render` after changing one; needs Node 22+) and the challenge cards listed, each rendered as `site/challenge-*.html`.
+
 `site/findings.html` is `docs/FINDINGS.md` rendered, so every "FINDINGS §N" link and every §N mention lands on its section offline. Both pages follow the system light or dark theme and work without JavaScript. `tests/test_site_links.py` fails on any dead link or anchor.
 
 `site/running.html` shows what oMLX is running now: a progress bar per accuracy

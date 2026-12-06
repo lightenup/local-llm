@@ -3,11 +3,17 @@
 Built read-only from what the harnesses already write, with no list to keep
 in sync:
 
-  gate      results/gate_*.json        bench/candidate_gate.py
+  gate      results/*gate*.json        bench/candidate_gate.py
   accuracy  results/acc_*.json         bench/accuracy.py
   task fit  results/task_*.json        bench/taskbench.py (model-named runs only;
                                        role-named runs depend on the date)
+  cards     docs/challenges/*.md       the challenge cards (docs/METHOD.md)
   decision  findings/*.toml status     shipped / on-trial / retired / dead-end
+
+The stepper follows the method's stages (gate, screen, card, decision). A
+model with suite or taskbench runs but no challenge card (everything measured
+before the method existed on 2026-12-06, and builds only ranked) shows its
+screen as partial rather than as never screened.
 
 Where a model has a suite on more than one engine (MLX in-process, or Splash),
 the run on the engine it is served on is shown, and any other run is labelled.
@@ -27,7 +33,7 @@ from findings import models_match
 
 # Below this a suite run is a sample (a timing check), not a measurement.
 FULL_RUN = 250
-STAGES = ("gate", "accuracy", "task", "decision")
+STAGES = ("gate", "screen", "card", "decision")
 
 
 @dataclass
@@ -53,6 +59,7 @@ class Candidate:
     finding: object = None  # findings.Finding
     roles: list[str] = field(default_factory=list)
     runs: list[SuiteRun] = field(default_factory=list)
+    cards: list = field(default_factory=list)  # challenges.Card
 
     @property
     def served_engine(self) -> str:
@@ -73,6 +80,20 @@ class Candidate:
             return "pass" if self.suites else ("partial" if self.samples else "none")
         if name == "task":
             return "pass" if self.tasks else "none"
+        if name == "screen":
+            if self.cards:
+                return "pass"
+            # Measured before the method had a screen: evidence, not a screen.
+            return "partial" if (self.suites or self.tasks) else "none"
+        if name == "card":
+            if not self.cards:
+                return "none"
+            states = {k.state for k in self.cards}
+            if "adopted" in states:
+                return "pass"
+            if states & {"running", "inconclusive", "pending"}:
+                return "partial"
+            return "fail"
         if self.roles:
             return "pass"
         status = getattr(self.finding, "status", None)
@@ -124,16 +145,21 @@ def _pick_suites(c: Candidate) -> None:
             c.suites[run.benchmark] = run
 
 
-def build(results_dir: Path, findings: list, roles: list | None = None) -> list[Candidate]:
+def build(results_dir: Path, findings: list, roles: list | None = None,
+          cards: list | None = None) -> list[Candidate]:
     by_model: dict[str, Candidate] = {}
 
     def get(model: str) -> Candidate:
         return by_model.setdefault(model, Candidate(model))
 
-    for p in sorted(results_dir.glob("gate_*.json")):
+    # bench/candidate_gate.py writes results/<label>.json, and labels vary
+    # (gate_flint_*, a18_gate_*, candidate_gate_gemma); a gate record is one
+    # with a model id and the architecture check.
+    for p in sorted(results_dir.glob("*gate*.json")):
         data = _load(p)
         for r in data if isinstance(data, list) else [data] if isinstance(data, dict) else []:
-            if isinstance(r, dict) and r.get("model_id"):
+            if (isinstance(r, dict) and r.get("model_id")
+                    and (p.name.startswith("gate_") or "arch_supported" in r)):
                 get(r["model_id"]).gates.append({**r, "file": p.name})
 
     for p in sorted(results_dir.glob("acc_*.json")):
@@ -174,6 +200,7 @@ def build(results_dir: Path, findings: list, roles: list | None = None) -> list[
                 if best is None or key > best[0]:
                     best = (key, f)
         c.finding = best[1] if best else None
+        c.cards = [k for k in cards or [] if k.candidate and models_match(c.model, k.candidate)]
         _pick_suites(c)
 
     for role in roles or []:

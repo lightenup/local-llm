@@ -33,7 +33,9 @@ from sources import resolve  # noqa: E402
 from suites import load_suites, run_summaries  # noqa: E402
 from candidates import build as build_candidates  # noqa: E402
 from markdown import render_markdown  # noqa: E402
-from render import render_findings_page, render_method_page, section_ids  # noqa: E402
+from challenges import load_cards  # noqa: E402
+from render import (add_card_table, render_card_page, render_findings_page,  # noqa: E402
+                    render_method_page, section_ids)
 from roles import load_roles  # noqa: E402
 from render import FINDINGS_PAGE  # noqa: E402
 
@@ -70,6 +72,18 @@ def _doc_link(url: str) -> str:
     if url.startswith(("http://", "https://", "#", "mailto:")):
         return url
     return "../docs/" + url
+
+
+def _card_link(url: str) -> str:
+    """Cards sit in docs/challenges/; their links resolve from there."""
+    if url.startswith(("http://", "https://", "#", "mailto:")):
+        return url
+    path, _, frag = url.partition("#")
+    if path in ("../METHOD.md", "METHOD.md"):
+        return "method.html" + (f"#{frag}" if frag else "")
+    if path in ("../FINDINGS.md", "FINDINGS.md"):
+        return "findings.html" + (f"#{frag}" if frag else "")
+    return "../docs/challenges/" + url
 
 
 def _method_link(url: str) -> str:
@@ -133,9 +147,10 @@ def main() -> int:
     roles = load_roles(root / "proxy" / "litellm-config.yaml")
     if not roles and (root / "proxy" / "litellm-config.yaml").is_file():
         print("warning: no role aliases found in proxy/litellm-config.yaml", file=sys.stderr)
+    cards = load_cards(root / "docs" / "challenges")
     html = render_page(findings, sections, resolved, stale, generated_at,
                        suites, run_summaries(results_dir), roles,
-                       build_candidates(results_dir, findings, roles), glossary,
+                       build_candidates(results_dir, findings, roles, cards), glossary,
                        method=method_md.is_file())
 
     site_dir.mkdir(exist_ok=True)
@@ -145,10 +160,15 @@ def main() -> int:
                              _doc_link)
         (site_dir / "findings.html").write_text(
             render_findings_page(md, generated_at, method=method_md.is_file()))
+    for card in cards:
+        md = render_markdown(card.path.read_text(), section_ids(sections), FINDINGS_PAGE,
+                             _card_link)
+        (site_dir / card.page).write_text(render_card_page(md, generated_at))
     if method_md.is_file():
         md = render_markdown(method_md.read_text(), section_ids(sections), FINDINGS_PAGE,
                              _method_link)
-        (site_dir / "method.html").write_text(render_method_page(md, generated_at))
+        (site_dir / "method.html").write_text(
+            add_card_table(render_method_page(md, generated_at), cards))
 
     views = []
     if any(f.status == "shipped" for f in findings):

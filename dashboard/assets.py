@@ -292,6 +292,10 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 .doc pre { background: var(--surface); border: 1px solid var(--border); border-radius: .4rem;
            padding: .6rem .8rem; overflow-x: auto; font-size: .8rem; }
 .doc code { font-size: .85em; }
+.doc figure.diagram { margin: 1rem 0; max-width: 46rem; overflow-x: auto; }
+.doc table.cardlist td:nth-child(1), .doc table.cardlist td:nth-child(2) { white-space: nowrap; }
+.doc table.cardlist td:nth-child(5) { min-width: 20rem; }
+.doc figure.diagram svg { width: 100%; height: auto; display: block; }
 .doc blockquote { margin: .5rem 0; padding: .1rem 1rem; border-left: 4px solid var(--border);
                   color: var(--secondary); }
 .doc table { width: auto; font-size: .85rem; }
