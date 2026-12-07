@@ -6040,5 +6040,38 @@ on top of the ±10-point interval §66 reported between two models.
   categories and eight depots, 95 questions each. The facts depend on the
   haystack, not the length, so one control covers every length.
 
-The 8-bit's v3 baseline is the next run; the `long` bar in `docs/METHOD.md`
-waits for it.
+### The 8-bit's v3 baseline
+
+`results/longhard_v3_8bit.json`, 2026-12-07, the bare `Qwen3.8-27B-8bit`,
+Splash 1.7.6, 190 questions per length:
+
+| kind | facts only | 131k | 262k |
+|---|---|---|---|
+| all | 103/190 | 134/190 | 95/190 |
+| chain | 26/72 | 63/72 | 32/72 |
+| list every shipment to a depot | 15/16 | 15/16 | 13/16 |
+| list every shipment of a category | 8/12 | 3/12 | 2/12 |
+| categories a depot took, depots a category reached | 20/28 | 21/28 | 18/28 |
+| counts (category, depot) | 12/28 | 8/28 | 9/28 |
+| largest, smallest, most shipments | 20/32 | 22/32 | 19/32 |
+| correction | 2/2 | 2/2 | 2/2 |
+
+What it shows:
+
+- the test now separates the two lengths: 134 against 95 of 190, where v2
+  read 29 against 20 of 49 with sampling noise on top;
+- chains still score higher in the haystack than on the bare list (63/72
+  against 26/72), so the presentation effect survives temperature 0. For
+  chains the control is no floor; read them by length. The 40 chain
+  failures at 262k are complete answers, 18 of them the same wrong surname;
+- the list kinds behave as intended: high on bare facts, falling with length;
+- counts are low even on bare facts (12/28), so they still measure counting
+  more than context.
+
+**A sizing fault, found and fixed in this run.** The first 262k pass put the
+prompt at 262,088 tokens, 456 over its target, which left 56 tokens to
+answer in: 36 answers stopped mid-sentence and the 262k score read 62/190.
+The harness now holds back a further 0.5% of the window and records each
+answer's finish reason; the re-run (260,777 prompt tokens, no answer capped)
+replaced the 262k rows (`results/longhard_v3_8bit_262k.json`). The control
+and 131k rows predate the finish-reason field; 131k left 130k tokens spare.

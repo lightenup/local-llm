@@ -324,7 +324,8 @@ def _candidate_notes(c, sections) -> str:
     if getattr(c, "ledger", None):
         from markdown import slug
         anchor = slug(c.ledger_model)
-        notes.append(f'<li class="ledger-line">benchmarks: {esc(c.ledger)} '
+        key = " (* inferred: run before results were stamped)" if "*" in c.ledger else ""
+        notes.append(f'<li class="ledger-line">benchmarks: {esc(c.ledger)}{key} '
                      f'<a href="ledger.html#{anchor}">ledger</a></li>')
     return f'<ul class="notes">{"".join(notes)}</ul>' if notes else ""
 

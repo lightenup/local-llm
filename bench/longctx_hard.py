@@ -283,10 +283,12 @@ def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
                          timeout=lq.REQUEST_TIMEOUT,
                          chat_template_kwargs={"enable_thinking": False})
         return {"ok": True, "text": r["text"], "prompt_tokens": r["prompt_tokens"],
-                "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"], "error": None}
+                "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
+                "finish_reason": r["finish_reason"], "error": None}
     except Exception as e:  # noqa: BLE001  an unattended run must not die here
         return {"ok": False, "text": "", "prompt_tokens": 0, "cached_tokens": 0,
-                "wall_s": 0.0, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+                "wall_s": 0.0, "finish_reason": None,
+                "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
 def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
@@ -300,7 +302,7 @@ def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
                      "kind": q["kind"], "expected": q["expected"], "got": got,
                      "correct": ok, "prompt_tokens": r["prompt_tokens"],
                      "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
-                     "error": r["error"]})
+                     "finish_reason": r["finish_reason"], "error": r["error"]})
         print(f"   {q['kind']:<13} {'PASS' if ok else 'FAIL'} want={q['expected'][:24]:<24} "
               f"prompt={r['prompt_tokens']} cached={r['cached_tokens']} {r['wall_s']}s "
               f"-> {got[:30]!r}" + (f" | {r['error']}" if r["error"] else ""))
@@ -318,7 +320,9 @@ def run_control(o: Omlx, model: str) -> list[dict]:
 
 
 def run_length(o: Omlx, model: str, target: int, calib: dict) -> list[dict]:
-    reserve = MAX_TOKENS + lq.SAFETY_TOKENS
+    # The calibration overshoots by up to about 0.2% (456 tokens at 262k on
+    # 2026-12-07), which left 56 tokens to answer in; hold back 0.5% more.
+    reserve = MAX_TOKENS + lq.SAFETY_TOKENS + target // 200
     prompt_target = target - reserve
     rows = []
     for h in range(HAYSTACKS):
@@ -353,6 +357,10 @@ def summarize(rows: list[dict]) -> dict:
         "by_kind": {k: _rate([r for r in measured if r["kind"] == k]) for k in kinds},
         "by_length_kind": {}, "drop": {},
         "overall": _rate(measured),
+        # Answers the token budget cut off: a sizing fault, not a wrong answer.
+        "capped": {str(L): sum(1 for r in rows if r["target_tokens"] == L
+                               and r.get("finish_reason") == "length")
+                   for L in [0, *lengths]},
     }
     for L in lengths:
         at = [r for r in measured if r["target_tokens"] == L]
@@ -414,6 +422,7 @@ def cmd_run(args) -> int:
     print(f"  {json.dumps(summ['by_length'])}")
     print(f"  {json.dumps(summ['by_kind'])}")
     print(f"  drop from control {json.dumps(summ['drop'])}")
+    print(f"  capped answers {json.dumps(summ['capped'])}")
     path = ROOT / f"results/{args.label}.json"
     path.write_text(json.dumps(stamp(payload, "longctx_hard"), indent=2))
     print(f"  saved -> {path.relative_to(ROOT)}")

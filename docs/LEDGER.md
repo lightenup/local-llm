@@ -34,6 +34,20 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | throughput | v1 *inferred* | 1 |  |  |
 | tool-schema suite | v1 *inferred* | 1 | 2026-12-06 | profile q4-agent |
 
+### Qwen3.8-27B-8bit
+
+| benchmark | version | runs | dates | detail |
+|---|---|---|---|---|
+| oMLX accuracy suites, thinking off | v1 *inferred* | 22 | 2026-12-01 to 2026-12-05 | humaneval,mbpp,livecodebench; thinking off; humaneval,mbpp,livecodebench; thinking off; 16384 tokens; livecodebench; thinking off; mathqa; thinking off; mmlu,ar |
+| oMLX accuracy suites, thinking on | v1 *inferred* | 2 | 2026-12-05 | mmlu_pro,gsm8k; thinking on; 8192 tokens |
+| oMLX accuracy suites, thinking on | v2 *inferred* | 2 | 2026-12-06 | mmlu_pro,gsm8k; thinking on; 32768 tokens; mmlu_pro; thinking on; 32768 tokens |
+| long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile qwen-long |
+| long-context reasoning | v2 *inferred* | 2 | 2026-12-06 | profile qwen-long |
+| long-context reasoning | v3 | 2 | 2026-12-07 |  |
+| long-context retrieval | v1 *inferred* | 8 | 2026-09-08 to 2026-12-05 |  |
+| taskbench (this stack's jobs) | v1 *inferred* | 5 | 2026-11-27 to 2026-12-01 | profile qwen-agent; profile qwen-code |
+| throughput | v1 *inferred* | 31 |  |  |
+
 ### gemma-4-26B-A4B-it-oQ6e-mtp
 
 | benchmark | version | runs | dates | detail |
@@ -52,19 +66,6 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | benchmark | version | runs | dates | detail |
 |---|---|---|---|---|
 | streamed serving probe | v1 *inferred* | 1 | 2026-12-06 |  |
-
-### Qwen3.8-27B-8bit
-
-| benchmark | version | runs | dates | detail |
-|---|---|---|---|---|
-| oMLX accuracy suites, thinking off | v1 *inferred* | 22 | 2026-12-01 to 2026-12-05 | humaneval,mbpp,livecodebench; thinking off; humaneval,mbpp,livecodebench; thinking off; 16384 tokens; livecodebench; thinking off; mathqa; thinking off; mmlu,ar |
-| oMLX accuracy suites, thinking on | v1 *inferred* | 2 | 2026-12-05 | mmlu_pro,gsm8k; thinking on; 8192 tokens |
-| oMLX accuracy suites, thinking on | v2 *inferred* | 2 | 2026-12-06 | mmlu_pro,gsm8k; thinking on; 32768 tokens; mmlu_pro; thinking on; 32768 tokens |
-| long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile qwen-long |
-| long-context reasoning | v2 *inferred* | 2 | 2026-12-06 | profile qwen-long |
-| long-context retrieval | v1 *inferred* | 8 | 2026-09-08 to 2026-12-05 |  |
-| taskbench (this stack's jobs) | v1 *inferred* | 5 | 2026-11-27 to 2026-12-01 | profile qwen-agent; profile qwen-code |
-| throughput | v1 *inferred* | 31 |  |  |
 
 ### fast
 

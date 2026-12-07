@@ -292,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Findings: what was measured on this stack, and what it settled <span class="stamp">[generated at: 2026-12-07 09:13:10 CET]</span></h1>
+<h1>Findings: what was measured on this stack, and what it settled <span class="stamp">[generated at: 2026-12-07 10:48:14 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html">Method</a>
 </div>
@@ -1711,6 +1711,11 @@ Chat completion: model=Qwen3.8-27B-oQ4e-mtp ... prompt: 117801, finish_reason=st
 <h3 id="version-3">Version 3</h3>
 <p><code>bench/versions.py</code> records <code>longctx_hard</code> v3, not comparable with v1 or v2:</p>
 <ul><li><strong>no arithmetic.</strong> Sums and differences are replaced by exhaustive-recall questions scored as sets: every shipment of a category, every shipment to a depot, every depot a category reached, every category a depot took. Counts, largest, smallest, chains and the correction stay; "which depot took the most" counts shipments instead of adding crates;</li><li><strong>temperature 0 on the bare model, thinking off,</strong> so a repeat gives the same answer. The role's profile samples at 0.3; the test now measures the weights at the window, not the sampler;</li><li><strong>a facts-only control in every run,</strong> with each kind reported as the drop from the control;</li><li><strong>about 200 questions per length:</strong> two haystacks of 48 shipments over six categories and eight depots, 95 questions each. The facts depend on the haystack, not the length, so one control covers every length.</li></ul>
-<p>The 8-bit's v3 baseline is the next run; the <code>long</code> bar in <code>docs/METHOD.md</code> waits for it.</p></main>
+<h3 id="the-8-bits-v3-baseline">The 8-bit's v3 baseline</h3>
+<p><code>results/longhard_v3_8bit.json</code>, 2026-12-07, the bare <code>Qwen3.8-27B-8bit</code>, Splash 1.7.6, 190 questions per length:</p>
+<div class="table-wrap"><table><thead><tr><th>kind</th><th>facts only</th><th>131k</th><th>262k</th></tr></thead><tbody><tr><td>all</td><td>103/190</td><td>134/190</td><td>95/190</td></tr><tr><td>chain</td><td>26/72</td><td>63/72</td><td>32/72</td></tr><tr><td>list every shipment to a depot</td><td>15/16</td><td>15/16</td><td>13/16</td></tr><tr><td>list every shipment of a category</td><td>8/12</td><td>3/12</td><td>2/12</td></tr><tr><td>categories a depot took, depots a category reached</td><td>20/28</td><td>21/28</td><td>18/28</td></tr><tr><td>counts (category, depot)</td><td>12/28</td><td>8/28</td><td>9/28</td></tr><tr><td>largest, smallest, most shipments</td><td>20/32</td><td>22/32</td><td>19/32</td></tr><tr><td>correction</td><td>2/2</td><td>2/2</td><td>2/2</td></tr></tbody></table></div>
+<p>What it shows:</p>
+<ul><li>the test now separates the two lengths: 134 against 95 of 190, where v2 read 29 against 20 of 49 with sampling noise on top;</li><li>chains still score higher in the haystack than on the bare list (63/72 against 26/72), so the presentation effect survives temperature 0. For chains the control is no floor; read them by length. The 40 chain failures at 262k are complete answers, 18 of them the same wrong surname;</li><li>the list kinds behave as intended: high on bare facts, falling with length;</li><li>counts are low even on bare facts (12/28), so they still measure counting more than context.</li></ul>
+<p><strong>A sizing fault, found and fixed in this run.</strong> The first 262k pass put the prompt at 262,088 tokens, 456 over its target, which left 56 tokens to answer in: 36 answers stopped mid-sentence and the 262k score read 62/190. The harness now holds back a further 0.5% of the window and records each answer's finish reason; the re-run (260,777 prompt tokens, no answer capped) replaced the 262k rows (<code>results/longhard_v3_8bit_262k.json</code>). The control and 131k rows predate the finish-reason field; 131k left 130k tokens spare.</p></main>
 </div>
 </body></html>

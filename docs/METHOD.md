@@ -84,7 +84,7 @@ suites run expecting equivalence, and the tie-breaks decide.
 | throughput (`bench/throughput.py`) | prefill and decode by prompt length and concurrency | single stream and batch; the engine is recorded with the result | noisy beside the live stack (backlog B7) |
 | tool-schema suite (`bench/toolschema.py`) | tool calls with nested arguments: schema-valid and saying what the prompt asked, 40 plain and 20 harder tasks over eight agent-shaped tools | 5 repeats, through the role's profile; results in taskbench's format, so `taskbench.py compare` pairs them | a regression guard: gemma-26B 60/60 and the 8-bit 59/60 on a first pass (2026-12-06), so it catches a build that breaks tool shapes, not a better one |
 | `fast` jobs (`bench/fastbench.py`) | the `fast` contract's jobs on generated material: where things are defined and who calls whom in a 12-file repository, diff summaries, session compaction, titles; each checkable fact is one item | through the role's profile, 5 repeats; taskbench's result format, so `taskbench.py compare` pairs it and prints the interval and the non-inferiority reading | gemma-26B 135/148 and the 8-bit 137/148 on one pass (2026-12-06): near the ceiling, which suits non-inferiority; diff summaries saturate, exploration and compaction carry the signal |
-| long-context reasoning (`bench/longctx_hard.py`, v3) | 190 questions per length that count, list and chain facts spread through the window; no arithmetic (§67) | the bare model at temperature 0, thinking off; two haystacks per length, prefix cache reused; a facts-only control per run, each kind read as the drop from it | v3 baseline pending; at 190 paired questions per length about ±5 points between two models |
+| long-context reasoning (`bench/longctx_hard.py`, v3) | 190 questions per length that count, list and chain facts spread through the window; no arithmetic (§67) | the bare model at temperature 0, thinking off; two haystacks per length, prefix cache reused; a facts-only control per run, each kind read as the drop from it | 8-bit 134/190 at 131k, 95/190 at 262k (§67); at 190 paired questions per length about ±5 points between two models |
 | coexistence (`bench/coexist.py`) | alternating calls across models that must stay resident | 3 rounds of 16k | evictions count; zero is the bar |
 
 ## Role specs
@@ -123,8 +123,8 @@ taskbench code 214/220 (§52). `reasoner` thinking on with a 32,768-token
 budget: mmlu_pro 85.0, gsm8k 97.4 (§66; under the old 8,192 cap it read 80.8
 and 97.8, §65). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
 16k to 512 tokens in 12.1–12.4 s warm (§66). `long` retrieval 10/10 at 131k
-and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v3 pending
-(v2 read 29/49 and 20/49 at 131k and 262k, §66, and is not comparable, §67).
+and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v3 134/190 and
+95/190 at 131k and 262k, facts-only control 103/190 (§67; v2 is not comparable).
 
 ## Screening
 
