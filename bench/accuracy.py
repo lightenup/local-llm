@@ -28,6 +28,7 @@ from typing import Callable
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_info import EngineWatch, engine_tag  # noqa: E402
 from omlx_client import MODEL, Omlx, OmlxError  # noqa: E402
+from versions import stamp  # noqa: E402
 
 GROUPS: dict[str, list[str]] = {
     "code": ["humaneval", "mbpp", "livecodebench"],
@@ -216,7 +217,9 @@ def main() -> int:
         "engine": watch.result(),
         "results": fresh or allres,
     }
-    Omlx.save(f"acc_{args.label}", payload)
+    payload["request"]["max_tokens"] = args.max_tokens
+    Omlx.save(f"acc_{args.label}",
+              stamp(payload, "accuracy_thinking" if args.thinking else "accuracy"))
     print(f"   engine={engine_tag(payload)}")
 
     print(f"\n  {'suite':<16} {'score':>8} {'correct':>9} {'total':>7} {'time s':>8}  upload")

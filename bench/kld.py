@@ -58,6 +58,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versions import stamp  # noqa: E402
 RESULTS = ROOT / "results"
 CACHE = RESULTS / "kld_cache"
 OMLX = Path("/Applications/oMLX.app/Contents/Resources")
@@ -302,7 +304,7 @@ def cmd_compare(args) -> int:
         "long_by_depth": {f"<{b}": summarise(v, [True] * len(v), [0.0] * len(v))
                           for b, v in depth.items() if v},
     }
-    (RESULTS / f"{args.label}.json").write_text(json.dumps(result, indent=2) + "\n")
+    (RESULTS / f"{args.label}.json").write_text(json.dumps(stamp(result, "kld"), indent=2) + "\n")
     s = result["summary"]
     print(f"  {args.label}: KL mean {s['kl_mean']} median {s['kl_median']} p99 {s['kl_p99']} "
           f"top1 {s['top1_agree']:.4f} dNLL {s['dnll']}", flush=True)

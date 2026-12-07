@@ -1,32 +1,40 @@
 #!/usr/bin/env python3
-"""A long-context test that can prefer a model: count, sum and chain many facts.
+"""A long-context test that can prefer a model: count, list and chain many facts.
 
 `bench/longctx_quality.py` plants one fact per depth and asks for it back, plus
 one two-fact sum. The 8-bit scores 10/10 there to its 262k window and so does
 Qwen4-35B-A3B to 1M (FINDINGS §64), so it can reject a candidate but never
-prefer one (docs/METHOD.md, Open 2). This asks about fifty questions per length that only a model holding many
-facts at once can answer: counts, totals, largest and smallest per category,
-per-depot counts and totals, which depot took the most of a category,
-differences between category totals, three-hop chains (shipment -> depot ->
-forwarded depot -> manager), and the corrected quantity. Every aggregate uses
-the ledger after its correction, and every prompt says so. Extra questions
-cost about a second each once the first has paid the prefill, so the count is
-there for statistical power (docs/METHOD.md, long role spec: at least 50).
+prefer one (docs/METHOD.md, Open 2). This asks about 200 questions per length
+that only a model holding many facts at once can answer: counts per category
+and depot, the largest and smallest shipment per category, which depot took
+the most shipments of a category, exhaustive lists (every shipment of a
+category, every shipment to a depot, every depot a category reached, every
+category a depot took) scored as sets, three-hop chains (shipment -> depot ->
+forwarded depot -> manager), and the corrected quantity.
 
-The facts are the same 24 shipments, 6 depots with forwards and managers, and a
-correction at every length; only the filler between them grows, so a length
-that fails is a length where dilution beat the model. Facts are spread evenly
-from 2% to 98% depth. The seed fixes facts and questions per length, so two
-models run on the same haystack can be paired question by question
+Version 3 (2026-12-07, bench/versions.py) changed three things after the
+controls in §67:
+- no arithmetic: sums and differences scored 0 even on 979 tokens of bare
+  facts, so they measured adding, not context;
+- temperature 0 through the bare model with thinking off: the `qwen-long`
+  profile samples at 0.3 and flipped 18% of answers between repeats;
+- a facts-only control: the same questions on the facts alone, so each kind
+  reads as the drop the filler causes, not as a raw score.
+
+Two haystacks, each with its own 48 shipments, 8 depots with forwards and
+managers, and a correction. The facts depend on the haystack, not the length,
+so one control per haystack covers every length and a length that fails is a
+length where dilution beat the model. Facts are spread evenly from 2% to 98%
+depth. Two models run on the same seed pair question by question
 (`compare`).
 
 Haystack sizing, the prefix cache and the request path are longctx_quality's:
-one haystack per length, the first question pays the prefill, the rest are
-cache hits, every request records cached_tokens.
+the first question per haystack pays the prefill, the rest are cache hits,
+every request records cached_tokens.
 
-    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit:qwen-long \\
-        --lengths 131072 262144 --label longhard_8bit
-    python3 bench/longctx_hard.py compare longhard_8bit longhard_oq4e
+    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit \\
+        --lengths 131072 262144 --label longhard_8bit_v3
+    python3 bench/longctx_hard.py compare longhard_8bit_v3 longhard_candidate_v3
 """
 
 from __future__ import annotations
@@ -45,32 +53,41 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import longctx_quality as lq  # noqa: E402
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
 from omlx_client import Omlx, OmlxError  # noqa: E402
+from versions import stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SEED = 20261205
-# 1: ten questions per length (FINDINGS §65). 2: about fifty.
-QUESTION_SET = 2
-CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges")
-PER_CATEGORY = 6  # on average; sizes vary per category
-DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill")
-MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez")
-# Room for a model that explains before it answers; thinking stays off.
+SEED = 20261207
+# 1: ten questions per length (§65). 2: about fifty (§66). 3: about 200, no
+# arithmetic, temperature 0, a facts-only control (§67).
+QUESTION_SET = 3
+HAYSTACKS = 2
+CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges",
+              "bearing assemblies", "gasket kits")
+SHIPMENTS = 48
+DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill",
+          "Glenholt", "Harrowby")
+MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez",
+            "Brennan", "Sato")
+CHAINS = 36
+# Room for a model that explains before it answers, and for a list of eleven
+# identifiers; thinking stays off.
 MAX_TOKENS = 256
+# Answers scored as a set of identifiers or names, not a single token.
+SET_KINDS = ("list-category", "list-depot", "depots-of", "categories-at")
 
 
 def make_facts(rng: random.Random) -> dict:
     """Shipments, depot forwards and managers, and one correction."""
-    total = len(CATEGORIES) * PER_CATEGORY
-    # Category sizes vary (4 to 8, summing to 24), so a count is not guessable.
+    # Category sizes vary (5 to 11, summing to 48), so a count is not guessable.
     while True:
-        sizes = [rng.randint(4, 8) for _ in CATEGORIES]
-        if sum(sizes) == total and len(set(sizes)) > 1:
+        sizes = [rng.randint(5, 11) for _ in CATEGORIES]
+        if sum(sizes) == SHIPMENTS and len(set(sizes)) > 2:
             break
-    ids = iter(rng.sample(range(100, 1000), total))
+    ids = iter(rng.sample(range(100, 1000), SHIPMENTS))
     shipments = []
     for cat, size in zip(CATEGORIES, sizes):
         # Distinct quantities within a category, so max and min have one answer.
-        for qty in rng.sample(range(3, 40), size):
+        for qty in rng.sample(range(3, 60), size):
             shipments.append({
                 "id": f"S{next(ids)}",
                 "category": cat,
@@ -125,11 +142,11 @@ def fact_sentences(facts: dict) -> list[str]:
 
 
 def build_questions(facts: dict, rng: random.Random) -> list[dict]:
-    """About 50 questions, every one needing more than one fact.
+    """About 100 questions per haystack, every one needing more than one fact.
 
-    Aggregates use the corrected ledger, and every prompt says so, so the
-    correction is part of every total rather than a trick in two questions.
-    Questions whose answer would tie are left out.
+    No question needs arithmetic beyond counting. Largest and smallest use the
+    corrected ledger, and those prompts say so. Questions whose answer would
+    tie are left out.
     """
     ships = corrected_ledger(facts)
     corr = facts["correction"]
@@ -137,48 +154,58 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
     by_depot = {d: [s for s in ships if s["depot"] == d] for d in DEPOTS}
     apply = " Apply any correction the archive makes."
     num = " Answer with the number only."
+    ids = " List the shipment identifiers only, separated by commas."
     qs = []
 
     def add(kind: str, expected, prompt: str) -> None:
+        if not isinstance(expected, (str, int)):
+            expected = ", ".join(sorted(expected))
         qs.append({"kind": kind, "expected": str(expected), "prompt": prompt})
 
     for cat in CATEGORIES:
         add("count", len(by_cat[cat]),
             f"How many separate shipments of {cat} does the archive record?{num}")
-        add("sum", sum(s["qty"] for s in by_cat[cat]),
-            f"How many crates of {cat} were delivered in total, across all "
-            f"shipments?{apply}{num}")
         add("max", max(by_cat[cat], key=lambda s: s["qty"])["id"],
             f"Which shipment delivered the most crates of {cat}?{apply} Answer "
             f"with the shipment identifier only.")
         add("min", min(by_cat[cat], key=lambda s: s["qty"])["id"],
             f"Which shipment delivered the fewest crates of {cat}?{apply} Answer "
             f"with the shipment identifier only.")
-        per_depot = {d: sum(s["qty"] for s in by_depot[d] if s["category"] == cat)
-                     for d in DEPOTS}
+        per_depot = {d: sum(1 for s in by_depot[d] if s["category"] == cat) for d in DEPOTS}
         best = sorted(per_depot.values(), reverse=True)
         if best[0] > best[1]:
-            add("depot-max", max(per_depot, key=per_depot.get),
-                f"Which depot received the most crates of {cat} in total?{apply} "
+            add("depot-most", max(per_depot, key=per_depot.get),
+                f"Which depot received the most separate shipments of {cat}? "
                 f"Answer with the depot name only.")
+        add("list-category", [s["id"] for s in by_cat[cat]],
+            f"List every shipment of {cat} the archive records.{ids}")
+        add("depots-of", {s["depot"] for s in by_cat[cat]},
+            f"Which depots received at least one shipment of {cat}? List the "
+            f"depot names only, separated by commas.")
     for d in DEPOTS:
         add("depot-count", len(by_depot[d]),
             f"How many shipments were delivered to the {d} depot?{num}")
-        add("depot-sum", sum(s["qty"] for s in by_depot[d]),
-            f"How many crates, of all kinds, were delivered to the {d} depot?"
-            f"{apply}{num}")
-    for a, b in rng.sample([(a, b) for a in CATEGORIES for b in CATEGORIES if a < b], 4):
-        diff = abs(sum(s["qty"] for s in by_cat[a]) - sum(s["qty"] for s in by_cat[b]))
-        add("difference", diff,
-            f"What is the difference between the total crates of {a} and the "
-            f"total crates of {b}?{apply} Give the positive difference.{num}")
-    for s in rng.sample(ships, 12):
+        if not by_depot[d]:
+            continue  # an empty list has nothing to recall
+        add("list-depot", [s["id"] for s in by_depot[d]],
+            f"List every shipment delivered to the {d} depot.{ids}")
+        add("categories-at", {s["category"] for s in by_depot[d]},
+            f"Which kinds of goods did the {d} depot receive? List the kinds "
+            f"only, separated by commas.")
+    for s in rng.sample(ships, CHAINS):
         add("chain", facts["manager"][facts["forward"][s["depot"]]],
             f"Shipment {s['id']} went to a depot that forwards its goods onward. "
             f"Who manages the depot it is forwarded to? Answer with the surname only.")
     add("correction", corr["new"],
         f"After corrections, how many crates did shipment {corr['id']} deliver?{num}")
     return qs
+
+
+def haystack_set(h: int) -> tuple[dict, list[dict], list[str]]:
+    """Facts, questions and sentences of haystack h, the same at every length."""
+    rng = random.Random(SEED + h)
+    facts = make_facts(rng)
+    return facts, build_questions(facts, rng), fact_sentences(facts)
 
 
 def build_haystack(target_chars: int, sentences: list[str]) -> str:
@@ -210,63 +237,138 @@ def build_haystack(target_chars: int, sentences: list[str]) -> str:
     return text
 
 
-def score(expected: str, got: str) -> bool:
-    """Exact match on the answer: the number, shipment id or name given last.
+def _names_in(got: str, names) -> list[tuple[int, str]]:
+    """(last position, name) for each name the answer mentions, plural or not."""
+    low = got.lower()
+    out = []
+    for n in names:
+        stem = n.lower().rstrip("s")
+        if stem in low:
+            out.append((low.rfind(stem), n))
+    return out
 
-    A bare answer is its only token. A model that shows its working ends on the
-    answer, so the last number, id or name in a longer reply is the one scored.
+
+def score(expected: str, got: str, kind: str = "") -> bool:
+    """Exact match on the answer.
+
+    A single answer is the number, shipment id or name given last: a model that
+    shows its working ends on the answer. A list kind is scored as a set: every
+    expected item named and nothing else of that type.
     """
+    if kind in SET_KINDS:
+        got = got.replace(",", " ")
+        want = set(expected.split(", "))
+        if re.fullmatch(r"S\d+", next(iter(want))):
+            return set(re.findall(r"S\d+", got)) == want
+        names = DEPOTS if next(iter(want)) in DEPOTS else CATEGORIES
+        return {n for _, n in _names_in(got, names)} == want
     got = got.replace(",", "").strip()
     if expected.isdigit():
         nums = re.findall(r"\d+", got)
         return bool(nums) and nums[-1] == expected
     if re.fullmatch(r"S\d+", expected):
-        ids = re.findall(r"S\d+", got)
-        return bool(ids) and ids[-1] == expected
+        found = re.findall(r"S\d+", got)
+        return bool(found) and found[-1] == expected
     # A name: the last manager the answer mentions, since a model that reasons
     # aloud names the intermediate depots' managers on the way.
-    names = MANAGERS if expected in MANAGERS else DEPOTS
-    named = [(got.lower().rfind(m.lower()), m) for m in names if m.lower() in got.lower()]
+    named = _names_in(got, MANAGERS if expected in MANAGERS else DEPOTS)
     return bool(named) and max(named)[1] == expected
 
 
-def run_length(o: Omlx, model: str, target: int, calib: dict) -> list[dict]:
-    rng = random.Random(SEED + target)
-    facts = make_facts(rng)
-    questions = build_questions(facts, rng)
-    sentences = fact_sentences(facts)
-    reserve = MAX_TOKENS + lq.SAFETY_TOKENS
-    prompt_target = target - reserve
-    haystack = build_haystack(lq.chars_for(calib, prompt_target), sentences)
-    prefix = lq.make_prefix(haystack)
-    print(f"\n== target {target} tok ({len(haystack)} chars, {len(sentences)} facts, "
-          f"{len(questions)} questions), aiming at {prompt_target} prompt tokens")
+def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
+    """lq.ask at temperature 0 with thinking off, on the bare model."""
+    messages = prefix + [{"role": "user", "content": prompt}]
+    try:
+        r = o.timed_chat(messages, model=model, max_tokens=MAX_TOKENS, temperature=0.0,
+                         timeout=lq.REQUEST_TIMEOUT,
+                         chat_template_kwargs={"enable_thinking": False})
+        return {"ok": True, "text": r["text"], "prompt_tokens": r["prompt_tokens"],
+                "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"], "error": None}
+    except Exception as e:  # noqa: BLE001  an unattended run must not die here
+        return {"ok": False, "text": "", "prompt_tokens": 0, "cached_tokens": 0,
+                "wall_s": 0.0, "error": f"{type(e).__name__}: {str(e)[:300]}"}
+
+
+def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
+            target: int, h: int) -> list[dict]:
     rows = []
     for i, q in enumerate(questions):
-        r = lq.ask(o, model, prefix, q["prompt"], MAX_TOKENS)
+        r = ask(o, model, prefix, q["prompt"])
         got = r["text"].strip()
-        ok = bool(r["ok"]) and score(q["expected"], got)
-        rows.append({"target_tokens": target, "qid": f"{target}:{i}", "kind": q["kind"],
-                     "expected": q["expected"], "got": got, "correct": ok,
-                     "prompt_tokens": r["prompt_tokens"], "cached_tokens": r["cached_tokens"],
-                     "wall_s": r["wall_s"], "error": r["error"]})
-        print(f"   {q['kind']:<10} {'PASS' if ok else 'FAIL'} want={q['expected']:<10} "
+        ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
+        rows.append({"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
+                     "kind": q["kind"], "expected": q["expected"], "got": got,
+                     "correct": ok, "prompt_tokens": r["prompt_tokens"],
+                     "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
+                     "error": r["error"]})
+        print(f"   {q['kind']:<13} {'PASS' if ok else 'FAIL'} want={q['expected'][:24]:<24} "
               f"prompt={r['prompt_tokens']} cached={r['cached_tokens']} {r['wall_s']}s "
               f"-> {got[:30]!r}" + (f" | {r['error']}" if r["error"] else ""))
     return rows
 
 
+def run_control(o: Omlx, model: str) -> list[dict]:
+    """Every haystack's questions on its facts alone: target_tokens 0."""
+    rows = []
+    for h in range(HAYSTACKS):
+        _, questions, sentences = haystack_set(h)
+        print(f"\n== control, haystack {h}: facts only, {len(questions)} questions")
+        rows += ask_all(o, model, lq.make_prefix("\n".join(sentences)), questions, 0, h)
+    return rows
+
+
+def run_length(o: Omlx, model: str, target: int, calib: dict) -> list[dict]:
+    reserve = MAX_TOKENS + lq.SAFETY_TOKENS
+    prompt_target = target - reserve
+    rows = []
+    for h in range(HAYSTACKS):
+        _, questions, sentences = haystack_set(h)
+        haystack = build_haystack(lq.chars_for(calib, prompt_target), sentences)
+        print(f"\n== target {target} tok, haystack {h} ({len(haystack)} chars, "
+              f"{len(sentences)} facts, {len(questions)} questions), aiming at "
+              f"{prompt_target} prompt tokens")
+        rows += ask_all(o, model, lq.make_prefix(haystack), questions, target, h)
+    return rows
+
+
+def _rate(rows: list[dict]) -> dict:
+    return {"correct": sum(r["correct"] for r in rows), "asked": len(rows)}
+
+
 def summarize(rows: list[dict]) -> dict:
-    out: dict = {"by_length": {}, "by_kind": {}}
-    for key, field in (("by_length", "target_tokens"), ("by_kind", "kind")):
-        for v in sorted({r[field] for r in rows}, key=str):
-            sel = [r for r in rows if r[field] == v]
-            out[key][str(v)] = {"correct": sum(r["correct"] for r in sel),
-                                "asked": len(sel)}
-    out["overall"] = {"correct": sum(r["correct"] for r in rows), "asked": len(rows)}
+    """Scores by length and kind; the control (length 0) is kept apart.
+
+    `drop` is the control's share correct minus the length's, per kind: what
+    the filler cost, with whatever the model gets wrong on bare facts removed.
+    """
+    control = [r for r in rows if r["target_tokens"] == 0]
+    measured = [r for r in rows if r["target_tokens"] != 0]
+    lengths = sorted({r["target_tokens"] for r in measured})
+    kinds = sorted({r["kind"] for r in rows})
+    out: dict = {
+        "control": _rate(control),
+        "control_by_kind": {k: _rate([r for r in control if r["kind"] == k]) for k in kinds},
+        "by_length": {str(L): _rate([r for r in measured if r["target_tokens"] == L])
+                      for L in lengths},
+        "by_kind": {k: _rate([r for r in measured if r["kind"] == k]) for k in kinds},
+        "by_length_kind": {}, "drop": {},
+        "overall": _rate(measured),
+    }
+    for L in lengths:
+        at = [r for r in measured if r["target_tokens"] == L]
+        out["by_length_kind"][str(L)] = {k: _rate([r for r in at if r["kind"] == k])
+                                         for k in kinds}
+        if control:
+            out["drop"][str(L)] = {}
+            for k in kinds:
+                c, m = out["control_by_kind"][k], out["by_length_kind"][str(L)][k]
+                if c["asked"] and m["asked"]:
+                    out["drop"][str(L)][k] = round(c["correct"] / c["asked"]
+                                                   - m["correct"] / m["asked"], 3)
     out["verified_prompt_tokens"] = {
-        str(L): max((r["prompt_tokens"] for r in rows if r["target_tokens"] == L), default=0)
-        for L in sorted({r["target_tokens"] for r in rows})}
+        str(L): max((r["prompt_tokens"] for r in measured if r["target_tokens"] == L),
+                    default=0)
+        for L in lengths}
     return out
 
 
@@ -282,10 +384,14 @@ def exact_mcnemar(b: int, c: int) -> float:
 
 def cmd_run(args) -> int:
     o = Omlx()
-    model = args.model
-    print(f"== longctx hard on {model}, lengths {args.lengths}")
+    # Version 3 runs on the bare model: temperature 0, thinking off, whatever
+    # the role's profile samples at (bench/versions.py).
+    model = args.model.split(":", 1)[0]
+    if model != args.model:
+        print(f"   note: profile dropped, v3 asks the bare model {model} at temperature 0")
+    print(f"== longctx hard v{QUESTION_SET} on {model}, lengths {args.lengths}")
+    rows = [] if args.no_control else run_control(o, model)
     calib = lq.calibrate(o, model, [0.5, 0.95])
-    rows = []
     for L in args.lengths:
         t0 = time.perf_counter()
         try:
@@ -295,27 +401,45 @@ def cmd_run(args) -> int:
         print(f"   length {L} took {time.perf_counter() - t0:.0f}s")
     payload = {"label": args.label, "model": model,
                "timestamp": datetime.now(timezone.utc).isoformat(),
-               "seed": SEED, "question_set": QUESTION_SET, "calibration": calib, "rows": rows,
+               "seed": SEED, "question_set": QUESTION_SET, "haystacks": HAYSTACKS,
+               "request": {"temperature": 0.0, "enable_thinking": False,
+                           "max_tokens": MAX_TOKENS},
+               "calibration": calib, "rows": rows,
                "summary": summarize(rows),
                "variant": lq.variant_snapshot(o, model),
-               "engine": engine_snapshot(o, model.split(":", 1)[0])}
+               "engine": engine_snapshot(o, model)}
     print(f"   engine={engine_tag(payload)}")
-    print(f"\n  {json.dumps(payload['summary']['by_length'])}")
-    print(f"  {json.dumps(payload['summary']['by_kind'])}")
+    summ = payload["summary"]
+    print(f"\n  control {json.dumps(summ['control'])}")
+    print(f"  {json.dumps(summ['by_length'])}")
+    print(f"  {json.dumps(summ['by_kind'])}")
+    print(f"  drop from control {json.dumps(summ['drop'])}")
     path = ROOT / f"results/{args.label}.json"
-    path.write_text(json.dumps(payload, indent=2))
+    path.write_text(json.dumps(stamp(payload, "longctx_hard"), indent=2))
     print(f"  saved -> {path.relative_to(ROOT)}")
     return 0
 
 
 def cmd_compare(args) -> int:
-    a = {r["qid"]: r for r in json.loads((ROOT / f"results/{args.a}.json").read_text())["rows"]}
-    b = {r["qid"]: r for r in json.loads((ROOT / f"results/{args.b}.json").read_text())["rows"]}
-    shared = sorted(set(a) & set(b), key=lambda q: (int(q.split(":")[0]), int(q.split(":")[1])))
+    pa = json.loads((ROOT / f"results/{args.a}.json").read_text())
+    pb = json.loads((ROOT / f"results/{args.b}.json").read_text())
+    from versions import check_same, infer
+    va, vb = infer(args.a, pa), infer(args.b, pb)
+    note = check_same(va[:2] if va else None, vb[:2] if vb else None)
+    if note:
+        print(f"  VERSION: {note}")
+    a = {r["qid"]: r for r in pa["rows"]}
+    b = {r["qid"]: r for r in pb["rows"]}
+    def key(q: str) -> tuple:
+        return tuple(int(p) for p in q.split(":"))
+
+    # The control (length 0) is printed but never paired: it is not the test.
+    both = sorted(set(a) & set(b), key=key)
+    shared = [q for q in both if key(q)[0] != 0]
     print(f"== {args.a} (A) vs {args.b} (B): {len(shared)} shared questions")
-    for L in sorted({int(q.split(':')[0]) for q in shared}):
-        qs = [q for q in shared if q.startswith(f"{L}:")]
-        print(f"   {L:>8}  A {sum(a[q]['correct'] for q in qs)}/{len(qs)}  "
+    for L in sorted({key(q)[0] for q in both}):
+        qs = [q for q in both if key(q)[0] == L]
+        print(f"   {'control' if L == 0 else L:>8}  A {sum(a[q]['correct'] for q in qs)}/{len(qs)}  "
               f"B {sum(b[q]['correct'] for q in qs)}/{len(qs)}")
     only_a = sum(1 for q in shared if a[q]["correct"] and not b[q]["correct"])
     only_b = sum(1 for q in shared if b[q]["correct"] and not a[q]["correct"])
@@ -331,6 +455,8 @@ def main() -> int:
     r.add_argument("--model", required=True)
     r.add_argument("--lengths", type=int, nargs="+", default=[131072, 262144])
     r.add_argument("--label", required=True)
+    r.add_argument("--no-control", action="store_true",
+                   help="skip the facts-only control (it costs about two minutes)")
     c = sub.add_parser("compare")
     c.add_argument("a")
     c.add_argument("b")

@@ -13,6 +13,7 @@ change starts a new card.*
 | candidate | <model and build>, profile `<profile>`, engine <engine and version> |
 | verdict type | quality / speed (non-inferiority), from the role spec |
 | primary comparison | <suites or tasks, sample size, thinking on or off, as the role spec says> |
+| benchmark versions | <id vN for each benchmark the card runs, from `bench/versions.py`> |
 | margin | δ = 2 points (or the role spec's value) |
 | speed threshold | <from the role spec, or "tie-break only"> |
 | secondary checks | <from the role spec, plus any this card adds> |

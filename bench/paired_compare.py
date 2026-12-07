@@ -36,6 +36,8 @@ from datetime import datetime
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parent.parent / "results"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versions import check_same, infer  # noqa: E402
 DELTA = 2.0          # points; the margin in docs/METHOD.md
 SAME_NIGHT_H = 24.0  # arms further apart than this are stored, not paired runs
 
@@ -237,6 +239,9 @@ def main() -> int:
         c["p_holm"] = round(adj[s], 5)
     hours = hours_apart(pa, pb)
     note = arm_note(hours)
+    va = infer(args.arm_a if args.arm_a.startswith("acc_") else "acc_" + args.arm_a, pa)
+    vb = infer(args.arm_b if args.arm_b.startswith("acc_") else "acc_" + args.arm_b, pb)
+    version_note = check_same(va[:2] if va else None, vb[:2] if vb else None)
     print()
     print("  per suite, secondary (Holm-adjusted p): "
           + ", ".join(f"{s} {c['p_holm']:.3g}" for s, c in per_suite.items()))
@@ -254,6 +259,8 @@ def main() -> int:
     print(f"  verdict: {verdict}")
     if note:
         print(f"  NOTE: {note}")
+    if version_note:
+        print(f"  VERSION: {version_note}")
     capped = capped_report(ra, rb, per_suite)
     if capped["warn"]:
         print(f"  CAPPED: {capped['text']}")

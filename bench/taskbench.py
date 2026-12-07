@@ -70,6 +70,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from versions import stamp  # noqa: E402
 from verifier import (ChainVerifier, CommandVerifier, PythonSyntaxVerifier,  # noqa: E402
                       Verdict, XMLWellFormedVerifier, extract)
 
@@ -1186,7 +1187,7 @@ def cmd_run(args) -> int:
            "repeats": args.repeats, "rows": rows}
     RESULTS.mkdir(exist_ok=True)
     p = RESULTS / f"task_{args.label}.json"
-    p.write_text(json.dumps(out, indent=2))
+    p.write_text(json.dumps(stamp(out, "taskbench"), indent=2))
     print(f"\nsaved -> {p.relative_to(ROOT)}")
     return 0
 
@@ -1229,6 +1230,11 @@ def cmd_compare(args) -> int:
         return json.loads((RESULTS / f"task_{lbl}.json").read_text())
 
     A, B = load(args.a), load(args.b)
+    from versions import check_same, infer
+    va, vb = infer(f"task_{args.a}", A), infer(f"task_{args.b}", B)
+    version_note = check_same(va[:2] if va else None, vb[:2] if vb else None)
+    if version_note:
+        print(f"  VERSION: {version_note}")
     # Collapse repeats to "passed at least once" so a flip means a real
     # capability difference rather than one unlucky sample.
     #

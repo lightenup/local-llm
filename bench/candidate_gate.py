@@ -44,6 +44,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
 from omlx_client import Omlx, OmlxError  # noqa: E402
+from versions import stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GIB = 2**30
@@ -282,7 +283,7 @@ def main() -> int:
         now = [m["id"] for m in o.models() if m.get("loaded")]
         print(f"restored: {now}  (drift: {sorted(set(baseline) ^ set(now)) or 'none'})")
         path = ROOT / f"results/{args.label}.json"
-        path.write_text(json.dumps(out, indent=2))
+        path.write_text(json.dumps([stamp(r, "candidate_gate") for r in out], indent=2))
         print(f"saved -> {path.relative_to(ROOT)}")
     return 0
 

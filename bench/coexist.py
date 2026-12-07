@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
 from omlx_client import MODEL, Omlx, OmlxError  # noqa: E402
+from versions import stamp  # noqa: E402
 
 GIB = 2**30
 
@@ -205,7 +206,7 @@ def main() -> int:
             except (OmlxError, OSError) as e:
                 print(f"   restore {b}: {str(e)[:160]}")
         rec["loaded_after_restore"] = loaded(o)
-        Omlx.save(args.label, rec)
+        Omlx.save(args.label, stamp(rec, "coexist"))
         print(f"   restored: {rec['loaded_after_restore']}")
     return 0 if rec.get("summary", {}).get("coexists") else 1
 
