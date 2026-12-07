@@ -17,6 +17,16 @@ section; the owner decides whether v5 becomes the `long` role's version.*
 - 192 shipments and 12 depots per haystack, three haystacks: 925 questions
   per length, 1,850 paired across 131k and 262k.
 
+**Amended 2026-12-07 16:45, before any result file was written.** The first
+wording, "End your reply with a final line of the form Answer: ...", made the
+8-bit reason aloud before every answer: about 10 s an answer against 0.4 s in
+v4, which would have stretched a run past 8 hours and changed what is
+measured. The run was stopped after 28 control answers. Their pass and fail
+lines were in the log; none was tallied or compared. The wording is now
+"Reply with one line only, of the form Answer: ...". On 12 control questions
+it gave the line every time, in 0.3–1.7 s after the cold prefill. The
+criteria are unchanged.
+
 ## Runs
 
 Bare models, temperature 0, thinking off, 131k and 262k plus the control, in

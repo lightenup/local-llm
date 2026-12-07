@@ -287,7 +287,7 @@ def _names_in(got: str, names) -> list[tuple[int, str]]:
 
 
 ANSWER_LINE = re.compile(r"^[\W_]*answer\s*[:：][*_\s]*(.*)$", re.I | re.M)
-ASK_FORMAT = " End your reply with a final line of the form \"Answer: ...\"."
+ASK_FORMAT = " Reply with one line only, of the form \"Answer: ...\"."
 
 
 def answer_line(got: str) -> str | None:
