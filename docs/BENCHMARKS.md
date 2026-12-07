@@ -51,7 +51,7 @@ Harness: `bench/longctx_quality.py`.
 |---|---|---|
 | v1 | 2026-09-06 | Five needles and one two-needle sum per length, through the role's profile. |
 
-## long-context reasoning (`longctx_hard`), current v3
+## long-context reasoning (`longctx_hard`), current v3, draft v4 under validation
 
 Harness: `bench/longctx_hard.py`.
 
@@ -60,6 +60,7 @@ Harness: `bench/longctx_hard.py`.
 | v1 | 2026-12-05 | 24 shipments; ten questions per length (count, sum, max, chain, correction); through the role's profile (§65). |
 | v2 | 2026-12-06 | 49 questions per length over ten kinds; category sizes vary; aggregates use the corrected ledger (§66). |
 | v3 | 2026-12-07 | Arithmetic questions (sum, difference, per-depot sum) replaced by exhaustive-recall questions scored as sets: they failed on 979 tokens of bare facts, so they measured arithmetic, not context. Answers at temperature 0 through the bare model with thinking off, not the profile's 0.3 sampling, which flipped 18% of answers between repeats. A facts-only control per run. 48 shipments and two haystacks per length for about 200 questions. Not comparable with v1 or v2. |
+| v4 | 2026-12-07 | Draft, under validation; v3 decides until it is adopted. The control keeps the haystack's numbered sections without filler; counts dropped; chains answer the forwarded depot and its manager; per-category-per-depot lists and two-hop managers added; list precision and recall and fact depth recorded. 96 shipments, three haystacks, about 600 questions per length. Not comparable with v3. |
 
 ## throughput (`throughput`), current v1
 

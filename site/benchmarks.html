@@ -292,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Benchmarks and their versions <span class="stamp">[generated at: 2026-12-07 10:48:14 CET]</span></h1>
+<h1>Benchmarks and their versions <span class="stamp">[generated at: 2026-12-07 16:14:38 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html">Method</a>
 <a class="running-link" href="ledger.html">Ledger</a>
@@ -306,7 +306,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <li><a href="#tool-schema-suite-toolschema-current-v1">tool-schema suite (toolschema), current v1</a></li>
 <li><a href="#fasts-own-jobs-fastbench-current-v1">fast&#x27;s own jobs (fastbench), current v1</a></li>
 <li><a href="#long-context-retrieval-longctx_quality-current-v1">long-context retrieval (longctx_quality), current v1</a></li>
-<li><a href="#long-context-reasoning-longctx_hard-current-v3">long-context reasoning (longctx_hard), current v3</a></li>
+<li><a href="#long-context-reasoning-longctx_hard-current-v3-draft-v4-under-validation">long-context reasoning (longctx_hard), current v3, draft v4 under validation</a></li>
 <li><a href="#throughput-throughput-current-v1">throughput (throughput), current v1</a></li>
 <li><a href="#candidate-gate-candidate_gate-current-v1">candidate gate (candidate_gate), current v1</a></li>
 <li><a href="#coexistence-coexist-current-v1">coexistence (coexist), current v1</a></li>
@@ -332,9 +332,9 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <h2 id="long-context-retrieval-longctx_quality-current-v1">long-context retrieval (<code>longctx_quality</code>), current v1</h2>
 <p>Harness: <code>bench/longctx_quality.py</code>.</p>
 <div class="table-wrap"><table><thead><tr><th>version</th><th>date</th><th>what changed</th></tr></thead><tbody><tr><td>v1</td><td>2026-09-06</td><td>Five needles and one two-needle sum per length, through the role's profile.</td></tr></tbody></table></div>
-<h2 id="long-context-reasoning-longctx_hard-current-v3">long-context reasoning (<code>longctx_hard</code>), current v3</h2>
+<h2 id="long-context-reasoning-longctx_hard-current-v3-draft-v4-under-validation">long-context reasoning (<code>longctx_hard</code>), current v3, draft v4 under validation</h2>
 <p>Harness: <code>bench/longctx_hard.py</code>.</p>
-<div class="table-wrap"><table><thead><tr><th>version</th><th>date</th><th>what changed</th></tr></thead><tbody><tr><td>v1</td><td>2026-12-05</td><td>24 shipments; ten questions per length (count, sum, max, chain, correction); through the role's profile (<a href="findings.html#65-the-open-tests-thinking-lifts-qwen4s-code-but-its-reason-lead-was-the-token-cap-a-harder-long-test-ties">§65</a>).</td></tr><tr><td>v2</td><td>2026-12-06</td><td>49 questions per length over ten kinds; category sizes vary; aggregates use the corrected ledger (<a href="findings.html#66-qwen4-under-the-reworked-method-no-role-reasoner-inconclusive">§66</a>).</td></tr><tr><td>v3</td><td>2026-12-07</td><td>Arithmetic questions (sum, difference, per-depot sum) replaced by exhaustive-recall questions scored as sets: they failed on 979 tokens of bare facts, so they measured arithmetic, not context. Answers at temperature 0 through the bare model with thinking off, not the profile's 0.3 sampling, which flipped 18% of answers between repeats. A facts-only control per run. 48 shipments and two haystacks per length for about 200 questions. Not comparable with v1 or v2.</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>version</th><th>date</th><th>what changed</th></tr></thead><tbody><tr><td>v1</td><td>2026-12-05</td><td>24 shipments; ten questions per length (count, sum, max, chain, correction); through the role's profile (<a href="findings.html#65-the-open-tests-thinking-lifts-qwen4s-code-but-its-reason-lead-was-the-token-cap-a-harder-long-test-ties">§65</a>).</td></tr><tr><td>v2</td><td>2026-12-06</td><td>49 questions per length over ten kinds; category sizes vary; aggregates use the corrected ledger (<a href="findings.html#66-qwen4-under-the-reworked-method-no-role-reasoner-inconclusive">§66</a>).</td></tr><tr><td>v3</td><td>2026-12-07</td><td>Arithmetic questions (sum, difference, per-depot sum) replaced by exhaustive-recall questions scored as sets: they failed on 979 tokens of bare facts, so they measured arithmetic, not context. Answers at temperature 0 through the bare model with thinking off, not the profile's 0.3 sampling, which flipped 18% of answers between repeats. A facts-only control per run. 48 shipments and two haystacks per length for about 200 questions. Not comparable with v1 or v2.</td></tr><tr><td>v4</td><td>2026-12-07</td><td>Draft, under validation; v3 decides until it is adopted. The control keeps the haystack's numbered sections without filler; counts dropped; chains answer the forwarded depot and its manager; per-category-per-depot lists and two-hop managers added; list precision and recall and fact depth recorded. 96 shipments, three haystacks, about 600 questions per length. Not comparable with v3.</td></tr></tbody></table></div>
 <h2 id="throughput-throughput-current-v1">throughput (<code>throughput</code>), current v1</h2>
 <p>Harness: <code>bench/throughput.py</code>.</p>
 <div class="table-wrap"><table><thead><tr><th>version</th><th>date</th><th>what changed</th></tr></thead><tbody><tr><td>v1</td><td>2026-09-05</td><td>Prefill and decode by prompt length and batch, through oMLX's benchmark API.</td></tr></tbody></table></div>

@@ -4,6 +4,7 @@ Run: python3 -m unittest discover -s tests -v
 """
 
 import random
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -25,27 +26,38 @@ class Facts(unittest.TestCase):
 
     def test_questions_answer_from_the_corrected_ledger(self):
         qs = lh.build_questions(self.facts, random.Random(2))
-        self.assertGreaterEqual(len(qs), 90)
+        self.assertGreaterEqual(len(qs), 170)
         corr = self.facts["correction"]
         ledger = lh.corrected_ledger(self.facts)
         self.assertEqual([q for q in qs if q["kind"] == "correction"][0]["expected"],
                          str(corr["new"]))
-        counts = sorted(int(q["expected"]) for q in qs if q["kind"] == "count")
-        self.assertEqual(sum(counts), len(ledger))
-        self.assertGreater(len(set(counts)), 1)
         listed = [i for q in qs if q["kind"] == "list-category" for i in q["expected"].split(", ")]
         self.assertEqual(sorted(listed), sorted(s["id"] for s in ledger))
 
-    def test_no_arithmetic_kinds(self):
-        # v3: sums and differences failed on bare facts (§67).
+    def test_no_arithmetic_or_count_kinds(self):
+        # v3 dropped sums and differences, v4 counts: both failed on bare facts (§67).
         kinds = {q["kind"] for q in lh.build_questions(self.facts, random.Random(2))}
-        self.assertFalse(kinds & {"sum", "difference", "depot-sum"})
+        self.assertFalse(kinds & {"sum", "difference", "depot-sum", "count", "depot-count"})
+
+    def test_chain_names_depot_and_manager(self):
+        qs = lh.build_questions(self.facts, random.Random(2))
+        for q in qs:
+            if q["kind"] == "chain":
+                depot, manager = q["expected"].split(", ")
+                self.assertEqual(self.facts["manager"][depot], manager)
+
+    def test_single_shipment_questions_carry_depth(self):
+        _, qs, _ = lh.haystack_set(0)
+        for q in qs:
+            if q["kind"] in ("chain", "two-hop", "correction"):
+                self.assertTrue(0.0 < q["depth"] < 1.0, q)
 
     def test_haystacks_differ_and_repeat(self):
         a, b = lh.haystack_set(0), lh.haystack_set(1)
         self.assertNotEqual(a[2], b[2])
         self.assertEqual(lh.haystack_set(0), a)
-        self.assertGreaterEqual(len(a[1]) + len(b[1]), 180)
+        total = sum(len(lh.haystack_set(h)[1]) for h in range(lh.HAYSTACKS))
+        self.assertGreaterEqual(total, 540)
 
     def test_correction_keeps_quantities_distinct(self):
         for seed in range(50):
@@ -71,6 +83,18 @@ class Haystack(unittest.TestCase):
         self.assertTrue(sentences[-1].startswith("Correction"))
 
 
+class Control(unittest.TestCase):
+    def test_control_keeps_the_sections_and_drops_the_filler(self):
+        sentences = lh.fact_sentences(lh.make_facts(random.Random(3)))
+        full = lh.build_haystack(400_000, sentences)
+        bare = lh.build_haystack(0, sentences, filler=False)
+        self.assertNotIn(lh.lq.FILLER.strip()[:30], bare)
+        for head in re.findall(r"\[section \d+\]", bare):
+            self.assertIn(head, full)
+        self.assertEqual([bare.index(s) for s in sentences],
+                         sorted(bare.index(s) for s in sentences))
+
+
 class Score(unittest.TestCase):
     def test_numbers_ids_and_names(self):
         self.assertTrue(lh.score("142", "142"))
@@ -92,6 +116,17 @@ class Score(unittest.TestCase):
         self.assertTrue(lh.score("gasket kits, pump seals", "Pump seals, gasket kit",
                                  "categories-at"))
         self.assertFalse(lh.score("pump seals", "pump seals, torque sensors", "categories-at"))
+
+    def test_chain_needs_both_parts(self):
+        self.assertTrue(lh.score("Fernhill, Sato", "Fernhill, Sato", "chain"))
+        self.assertTrue(lh.score("Fernhill, Sato",
+                                 "S1 went to Aldwick (Okafor), forwarded to Fernhill: Sato", "chain"))
+        self.assertFalse(lh.score("Fernhill, Sato", "Dunmere, Sato", "chain"))
+        self.assertFalse(lh.score("Fernhill, Sato", "Fernhill, Okafor", "chain"))
+
+    def test_overlap(self):
+        self.assertEqual(lh.overlap("S1, S2, S3, S4", "S1, S2, S9"), (0.667, 0.5))
+        self.assertEqual(lh.overlap("S1", "nothing"), (0.0, 0.0))
 
     def test_summary_reads_drop_from_control(self):
         rows = [{"target_tokens": L, "kind": "chain", "correct": c, "prompt_tokens": L}
