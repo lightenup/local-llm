@@ -28,6 +28,7 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | fast's own jobs | v1 *inferred* | 2 | 2026-12-06 | profile q4-agent |
 | long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile q4-long |
 | long-context reasoning | v2 *inferred* | 1 | 2026-12-06 | profile q4-long |
+| long-context reasoning | v4 | 1 | 2026-12-07 |  |
 | long-context retrieval | v1 *inferred* | 1 | 2026-12-05 |  |
 | streamed serving probe | v1 *inferred* | 2 | 2026-12-06 | profile q4-agent |
 | taskbench (this stack's jobs) | v1 *inferred* | 2 | 2026-12-05 | profile q4-agent; profile q4-code |
@@ -44,6 +45,7 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v2 *inferred* | 2 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v3 | 2 | 2026-12-07 |  |
+| long-context reasoning | v4 | 2 | 2026-12-07 |  |
 | long-context retrieval | v1 *inferred* | 8 | 2026-09-08 to 2026-12-05 |  |
 | taskbench (this stack's jobs) | v1 *inferred* | 5 | 2026-11-27 to 2026-12-01 | profile qwen-agent; profile qwen-code |
 | throughput | v1 *inferred* | 31 |  |  |

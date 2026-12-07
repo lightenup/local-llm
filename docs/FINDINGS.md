@@ -6075,3 +6075,76 @@ The harness now holds back a further 0.5% of the window and records each
 answer's finish reason; the re-run (260,777 prompt tokens, no answer capped)
 replaced the 262k rows (`results/longhard_v3_8bit_262k.json`). The control
 and 131k rows predate the finish-reason field; 131k left 130k tokens spare.
+
+## 68. Long test v4 validated: it separates two models, but temperature 0 does not repeat
+
+*Added 2026-12-07. The draft v4 of `bench/longctx_hard.py` (bench/versions.py)
+run three times, 11:00–16:12: the 8-bit twice (runs a and b) and
+Qwen4-35B-A3B oQ4e once, bare, temperature 0, thinking off, 553 questions per
+length plus a 553-question control. Splash 1.7.6 for the 8-bit, oMLX's own
+engine for Qwen4 (`trust_remote_code` on for the run only, off again after).
+`results/longhard_v4_8bit_a.json`, `results/longhard_v4_8bit_b.json`,
+`results/longhard_v4_oq4e.json`; the comparison is
+`bench/longctx_hard_validate.py`. The validation tests were agreed before the
+runs: repeats agree on at least 98% of answers, the control scores at or above
+every length on every kind, and the paired interval between two models is
+within ±2.5 points.*
+
+### Scores
+
+| | control | 131k | 262k |
+|---|---|---|---|
+| 8-bit, run a | 435/553 | 397/553 = 71.8% [67.9, 75.4] | 369/553 = 66.7% [62.7, 70.5] |
+| 8-bit, run b | 425/553 | 408/553 = 73.8% [70.0, 77.3] | 379/553 = 68.5% [64.5, 72.3] |
+| Qwen4 oQ4e | 461/553 | 455/553 = 82.3% [78.9, 85.2] | 455/553 = 82.3% [78.9, 85.2] |
+
+### The three tests
+
+| test | result | passes |
+|---|---|---|
+| repeats agree on ≥98% of answers | 1,412 of 1,659 (85.1%); the answer text was identical for 708 (43%), and for 333 of 553 (60%) even on the 3,100-token control | no |
+| control at or above every length | 8-bit: chains at both lengths (179 and 176 against 158 of 192), largest at 262k by one question; Qwen4: ten kind-and-length cases, eight of them by one to three questions | no |
+| paired interval within ±2.5 | Qwen4 − 8-bit **+13.0 [+9.9, +16.2]** against run a, **+11.1 [+8.0, +14.3]** against run b, 1,106 paired; ±3.1 | no, narrowly |
+
+What the failures mean:
+
+- **Temperature 0 does not make a run repeat on this stack.** v3's design
+  assumed it would (§67) and never measured it. Run b − run a is
+  **+0.66 [−1.19, +2.52]** over 1,659 paired questions, so the flips cancel:
+  the noise costs interval width, not bias. Flips concentrate in the
+  per-category-per-depot lists (81) and chains (77). Batched decode and
+  prefix-cache reuse are plausible causes; neither is confirmed.
+- **Chains score higher in the haystack than in the control** even with the
+  control in the haystack's section format, so the filler between facts
+  helps the 8-bit chain them; the format was not the cause (§67's guess).
+- **±3.1 against ±2.5:** the test reads a moderate difference cleanly, and a
+  2-point non-inferiority margin is still out of reach at this size.
+
+### Against v2, the only Qwen4 result before
+
+v2 read Qwen4 − 8-bit as −4.08 [−14.63, +6.47] on 98 paired questions, with
+the order of the two models reversed between 131k and 262k (§66). v4 puts
+Qwen4 ahead at both lengths, +8.5 to +10.5 at 131k and +13.7 to +15.6 at
+262k, each interval clear of zero. The lead holds under two checks:
+- **scoring:** rescoring largest and smallest on the first identifier named,
+  because Qwen4 states the answer first and then names the corrected shipment,
+  so the last-identifier rule cost it 43 of its 72 (54 right on the first identifier, 11 as scored; the 8-bit's 43 do not move);
+- **capped answers:** dropping the pairs where either answer hit the 256-token
+  cap (35 and 37 pairs; at the two lengths the 8-bit hit it 27 and 29 times, Qwen4 8).
+
+Under these checks the lead reads between +9.6 and +16.9.
+
+### Faults v4 still has
+
+- largest and smallest are scored on the last identifier, which penalises an
+  answer that states the result first;
+- lists of a whole category (about 16 identifiers) fail even on the control
+  for the 8-bit (1/18), though recall per list is 0.77–0.86;
+- 2% of answers hit the 256-token cap: runaway lists, and answers that cite
+  their evidence;
+- the cost: 2 h 04 m and 1 h 13 m at 262k for the 8-bit's two runs, 29 m
+  for Qwen4.
+
+**Not decided here:** whether v4 replaces v3. v3 stays the long role's
+version until then. No role changes: Qwen4 still fails the gate beside the
+lineup (§66).
