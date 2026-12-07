@@ -41,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from candidate_gate import corpus  # noqa: E402
+from versions import stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 GIB = 2**30
@@ -251,7 +252,7 @@ def main() -> int:
                 print(f"  {arm:6} {name:5} FAILED {c['error'][:200]}")
     finally:
         out["memory_after"] = host_memory(pid)
-        path.write_text(json.dumps(out, indent=2))
+        path.write_text(json.dumps(stamp(out, "probe"), indent=2))
         print(f"saved -> {path.relative_to(ROOT)}")
     return 0
 

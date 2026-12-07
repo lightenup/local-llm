@@ -5991,3 +5991,87 @@ lineup evicted gemma and the embed/rerank pair, and the gate rejects it. The
 trial closes with no role: Qwen4-35B-A3B matches the 8-bit as a reasoner at
 less memory and more than twice the speed, and this machine cannot hold it
 beside the models that hold the other roles.
+
+## 67. The hard long test measured adding and sampling: version 3
+
+*Added 2026-12-07. Two controls on `bench/longctx_hard.py` version 2 with the
+8-bit through `qwen-long` (temperature 0.3, thinking off), then a rework.
+`results/longhard_control_facts_only_8bit.json`,
+`results/longhard_control_repeats_8bit.json`.*
+
+### The controls
+
+**Facts only.** The same 49 questions per length, asked on the facts alone:
+about 980 prompt tokens, no filler. The 8-bit scored 15/49 and 14/49 on the
+facts behind the 131k and 262k haystacks, below its 29/49 and 20/49 with the
+filler in place (§66).
+
+| kind | facts only, both seeds | in the 131k and 262k haystacks (§66) |
+|---|---|---|
+| sum, per-depot sum, difference | 0/28 | 3/28 |
+| chain | 1/24 | 18/24 |
+| count | 5/8 | 0/8 |
+| max, min | 7/16 | 12/16 |
+
+Arithmetic fails with no context to get lost in, so those 14 questions per
+length measured adding, not reading. Chains fail on a bare list and pass in
+the haystack, so the score also depends on how the facts are presented.
+
+**Repeats.** The facts-only archive asked three times: 16, 14 and 16 of 49,
+and 9 of 49 questions (18%) changed outcome between repeats. In a paired
+comparison those flips count as discordant pairs that neither model earned,
+on top of the ±10-point interval §66 reported between two models.
+
+### Version 3
+
+`bench/versions.py` records `longctx_hard` v3, not comparable with v1 or v2:
+
+- **no arithmetic.** Sums and differences are replaced by exhaustive-recall
+  questions scored as sets: every shipment of a category, every shipment to a
+  depot, every depot a category reached, every category a depot took. Counts,
+  largest, smallest, chains and the correction stay; "which depot took the
+  most" counts shipments instead of adding crates;
+- **temperature 0 on the bare model, thinking off,** so a repeat gives the
+  same answer. The role's profile samples at 0.3; the test now measures the
+  weights at the window, not the sampler;
+- **a facts-only control in every run,** with each kind reported as the drop
+  from the control;
+- **about 200 questions per length:** two haystacks of 48 shipments over six
+  categories and eight depots, 95 questions each. The facts depend on the
+  haystack, not the length, so one control covers every length.
+
+### The 8-bit's v3 baseline
+
+`results/longhard_v3_8bit.json`, 2026-12-07, the bare `Qwen3.8-27B-8bit`,
+Splash 1.7.6, 190 questions per length:
+
+| kind | facts only | 131k | 262k |
+|---|---|---|---|
+| all | 103/190 | 134/190 | 95/190 |
+| chain | 26/72 | 63/72 | 32/72 |
+| list every shipment to a depot | 15/16 | 15/16 | 13/16 |
+| list every shipment of a category | 8/12 | 3/12 | 2/12 |
+| categories a depot took, depots a category reached | 20/28 | 21/28 | 18/28 |
+| counts (category, depot) | 12/28 | 8/28 | 9/28 |
+| largest, smallest, most shipments | 20/32 | 22/32 | 19/32 |
+| correction | 2/2 | 2/2 | 2/2 |
+
+What it shows:
+
+- the test now separates the two lengths: 134 against 95 of 190, where v2
+  read 29 against 20 of 49 with sampling noise on top;
+- chains still score higher in the haystack than on the bare list (63/72
+  against 26/72), so the presentation effect survives temperature 0. For
+  chains the control is no floor; read them by length. The 40 chain
+  failures at 262k are complete answers, 18 of them the same wrong surname;
+- the list kinds behave as intended: high on bare facts, falling with length;
+- counts are low even on bare facts (12/28), so they still measure counting
+  more than context.
+
+**A sizing fault, found and fixed in this run.** The first 262k pass put the
+prompt at 262,088 tokens, 456 over its target, which left 56 tokens to
+answer in: 36 answers stopped mid-sentence and the 262k score read 62/190.
+The harness now holds back a further 0.5% of the window and records each
+answer's finish reason; the re-run (260,777 prompt tokens, no answer capped)
+replaced the 262k rows (`results/longhard_v3_8bit_262k.json`). The control
+and 131k rows predate the finish-reason field; 131k left 130k tokens spare.

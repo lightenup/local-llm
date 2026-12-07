@@ -59,6 +59,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
 from omlx_client import Omlx, OmlxError  # noqa: E402
+from versions import stamp  # noqa: E402
 
 # Seed estimate only, used to size the two calibration probes. The real
 # chars->tokens relationship is measured per model at run time by calibrate();
@@ -636,7 +637,7 @@ def main() -> int:
         "summary": summary,
     }
     payload["engine"] = engine_snapshot(o, model)
-    Omlx.save(args.label, payload)
+    Omlx.save(args.label, stamp(payload, "longctx_quality"))
     print(f"   engine={engine_tag(payload)}")
     print_matrix(rows, summary)
 

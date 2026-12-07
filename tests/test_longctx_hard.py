@@ -19,23 +19,33 @@ class Facts(unittest.TestCase):
 
     def test_shape(self):
         ships = self.facts["shipments"]
-        self.assertEqual(len(ships), len(lh.CATEGORIES) * lh.PER_CATEGORY)
+        self.assertEqual(len(ships), lh.SHIPMENTS)
         self.assertEqual(len({s["id"] for s in ships}), len(ships))
         self.assertTrue(all(a != b for a, b in self.facts["forward"].items()))
 
     def test_questions_answer_from_the_corrected_ledger(self):
         qs = lh.build_questions(self.facts, random.Random(2))
-        self.assertGreaterEqual(len(qs), 45)
+        self.assertGreaterEqual(len(qs), 90)
         corr = self.facts["correction"]
         ledger = lh.corrected_ledger(self.facts)
-        total = sum(s["qty"] for s in ledger if s["category"] == corr["category"])
-        sums = {q["prompt"]: q["expected"] for q in qs if q["kind"] == "sum"}
-        self.assertIn(str(total), sums.values())
         self.assertEqual([q for q in qs if q["kind"] == "correction"][0]["expected"],
                          str(corr["new"]))
         counts = sorted(int(q["expected"]) for q in qs if q["kind"] == "count")
         self.assertEqual(sum(counts), len(ledger))
         self.assertGreater(len(set(counts)), 1)
+        listed = [i for q in qs if q["kind"] == "list-category" for i in q["expected"].split(", ")]
+        self.assertEqual(sorted(listed), sorted(s["id"] for s in ledger))
+
+    def test_no_arithmetic_kinds(self):
+        # v3: sums and differences failed on bare facts (§67).
+        kinds = {q["kind"] for q in lh.build_questions(self.facts, random.Random(2))}
+        self.assertFalse(kinds & {"sum", "difference", "depot-sum"})
+
+    def test_haystacks_differ_and_repeat(self):
+        a, b = lh.haystack_set(0), lh.haystack_set(1)
+        self.assertNotEqual(a[2], b[2])
+        self.assertEqual(lh.haystack_set(0), a)
+        self.assertGreaterEqual(len(a[1]) + len(b[1]), 180)
 
     def test_correction_keeps_quantities_distinct(self):
         for seed in range(50):
@@ -73,6 +83,22 @@ class Score(unittest.TestCase):
         self.assertTrue(lh.score("Haddad", "Okafor forwards to Haddad's depot: Haddad"))
         self.assertFalse(lh.score("Haddad", "Haddad forwards to Okafor"))
         self.assertTrue(lh.score("Dunmere", "Aldwick has 12, Dunmere 40: Dunmere"))
+
+    def test_sets(self):
+        self.assertTrue(lh.score("S101, S202", "S202, S101", "list-depot"))
+        self.assertFalse(lh.score("S101, S202", "S101", "list-depot"))
+        self.assertFalse(lh.score("S101, S202", "S101, S202, S303", "list-depot"))
+        self.assertTrue(lh.score("Aldwick, Dunmere", "Dunmere and Aldwick", "depots-of"))
+        self.assertTrue(lh.score("gasket kits, pump seals", "Pump seals, gasket kit",
+                                 "categories-at"))
+        self.assertFalse(lh.score("pump seals", "pump seals, torque sensors", "categories-at"))
+
+    def test_summary_reads_drop_from_control(self):
+        rows = [{"target_tokens": L, "kind": "chain", "correct": c, "prompt_tokens": L}
+                for L, c in ((0, True), (0, True), (1000, True), (1000, False))]
+        s = lh.summarize(rows)
+        self.assertEqual(s["overall"], {"correct": 1, "asked": 2})
+        self.assertEqual(s["drop"]["1000"]["chain"], 0.5)
 
     def test_exact_mcnemar(self):
         self.assertEqual(lh.exact_mcnemar(0, 0), 1.0)

@@ -321,6 +321,12 @@ def _candidate_notes(c, sections) -> str:
     if c.finding is not None:
         notes.append(f'<li><a href="{_findings_link(sections, c.finding.section)}">'
                      f'FINDINGS §{c.finding.section}</a>: {esc(c.finding.title)}</li>')
+    if getattr(c, "ledger", None):
+        from markdown import slug
+        anchor = slug(c.ledger_model)
+        key = " (* inferred: run before results were stamped)" if "*" in c.ledger else ""
+        notes.append(f'<li class="ledger-line">benchmarks: {esc(c.ledger)}{key} '
+                     f'<a href="ledger.html#{anchor}">ledger</a></li>')
     return f'<ul class="notes">{"".join(notes)}</ul>' if notes else ""
 
 
@@ -493,7 +499,7 @@ def render_page(findings: list[Finding],
     out.append('<div id="tooltip"></div>')
     if method:
         _header(out, generated_at, "Findings: local-LLM stack",
-                (METHOD_PAGE, "Method"), ("running.html", "Running now"))
+                (METHOD_PAGE, "Method"), ("ledger.html", "Ledger"), ("running.html", "Running now"))
     else:
         _header(out, generated_at)
     out.append('<div class="bar">')
@@ -751,7 +757,8 @@ def render_findings_page(md: Rendered, generated_at: str, method: bool = False) 
 def render_method_page(md: Rendered, generated_at: str) -> str:
     """docs/METHOD.md as a page, laid out like findings.html."""
     return render_doc_page(md, generated_at, "Method",
-                           [("index.html", "Dashboard"), (FINDINGS_PAGE, "Findings")])
+                           [("index.html", "Dashboard"), (FINDINGS_PAGE, "Findings"),
+                            ("ledger.html", "Ledger")])
 
 
 def render_card_page(md: Rendered, generated_at: str) -> str:

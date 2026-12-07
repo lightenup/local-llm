@@ -84,7 +84,7 @@ suites run expecting equivalence, and the tie-breaks decide.
 | throughput (`bench/throughput.py`) | prefill and decode by prompt length and concurrency | single stream and batch; the engine is recorded with the result | noisy beside the live stack (backlog B7) |
 | tool-schema suite (`bench/toolschema.py`) | tool calls with nested arguments: schema-valid and saying what the prompt asked, 40 plain and 20 harder tasks over eight agent-shaped tools | 5 repeats, through the role's profile; results in taskbench's format, so `taskbench.py compare` pairs them | a regression guard: gemma-26B 60/60 and the 8-bit 59/60 on a first pass (2026-12-06), so it catches a build that breaks tool shapes, not a better one |
 | `fast` jobs (`bench/fastbench.py`) | the `fast` contract's jobs on generated material: where things are defined and who calls whom in a 12-file repository, diff summaries, session compaction, titles; each checkable fact is one item | through the role's profile, 5 repeats; taskbench's result format, so `taskbench.py compare` pairs it and prints the interval and the non-inferiority reading | gemma-26B 135/148 and the 8-bit 137/148 on one pass (2026-12-06): near the ceiling, which suits non-inferiority; diff summaries saturate, exploration and compaction carry the signal |
-| long-context reasoning (`bench/longctx_hard.py`) | 49 questions per length that count, total, compare and chain facts spread through the window | one haystack per length, prefix cache reused, same seed per length so models pair | 8-bit 28/49 at 32k on a first pass (2026-12-06); 50 questions per length bounds what it can resolve |
+| long-context reasoning (`bench/longctx_hard.py`, v3) | 190 questions per length that count, list and chain facts spread through the window; no arithmetic (§67) | the bare model at temperature 0, thinking off; two haystacks per length, prefix cache reused; a facts-only control per run, each kind read as the drop from it | 8-bit 134/190 at 131k, 95/190 at 262k (§67); at 190 paired questions per length about ±5 points between two models |
 | coexistence (`bench/coexist.py`) | alternating calls across models that must stay resident | 3 rounds of 16k | evictions count; zero is the bar |
 
 ## Role specs
@@ -104,7 +104,7 @@ threshold, without evicting anything. See [Deciding](#deciding).
 | `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled | quality | tie-break only | taskbench code; tool-schema suite, where a task the incumbent passes every time and the candidate never passes blocks; contract failures (Open 9, owner's call) |
 | `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
 | `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
-| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` at 131k and 262k, paired, at least 50 questions per length | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
+| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v3 at 131k and 262k, paired, 190 questions per length, the bare model at temperature 0 | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
 | `embed`, `rerank` | retrieval support; small, stays loaded | Qwen3 0.6B pair | none yet (Open 6) | | | |
 
 For every role, whatever else it runs:
@@ -123,8 +123,8 @@ taskbench code 214/220 (§52). `reasoner` thinking on with a 32,768-token
 budget: mmlu_pro 85.0, gsm8k 97.4 (§66; under the old 8,192 cap it read 80.8
 and 97.8, §65). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
 16k to 512 tokens in 12.1–12.4 s warm (§66). `long` retrieval 10/10 at 131k
-and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` 29/49 and
-20/49 at 131k and 262k (§66).
+and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v3 134/190 and
+95/190 at 131k and 262k, facts-only control 103/190 (§67; v2 is not comparable).
 
 ## Screening
 
@@ -222,6 +222,13 @@ tested on seven suites does not get seven chances at p < 0.05. A secondary
 loss that survives the adjustment blocks adoption; a secondary gain does not
 earn it.
 
+**Same benchmark version.** Every benchmark has a version
+(`bench/versions.py`; histories in [BENCHMARKS.md](BENCHMARKS.md)), and every
+result is stamped with it. A deciding comparison uses one version on both
+arms; the comparison tools print a VERSION warning otherwise. Bump a version
+whenever a change could move a score. What each model has been run on, by
+version, and who holds each role is the generated [ledger](LEDGER.md).
+
 **Same night.** Both arms of a deciding comparison run in the same session,
 interleaved where the plan allows. A stored arm screens a candidate and does
 not decide it: a repeat on Splash flips 0.7% of reason answers (§45) and 5%
@@ -304,10 +311,12 @@ Known weaknesses of the method, to be settled before they decide a role:
    against the candidate's 17.
 2. **The long-context test cannot prefer a model.** The 8-bit is at the
    ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
-   counts and combines many facts and sits mid-scale (20–29 of 49, §66), but
-   49 questions per length give an interval of about ±10 points between two
-   models; about 400 per length would reach ±2. Until then it can show a
-   large loss and cannot show non-inferiority.
+   counts, lists and chains many facts. Version 3 (§67) dropped arithmetic,
+   which failed on bare facts, asks at temperature 0, and reads each kind
+   against a facts-only control; 190 questions per length give an interval
+   of about ±5 points between two models (assumed: ±10 at 49 scaled by the
+   square root), and about 1,200 would reach ±2. Until
+   then it can show a moderate loss and cannot show non-inferiority within 2.
 3. **taskbench is saturated** for the agent roles (§31).
 4. **KL has five points of calibration and no interval.** Nothing is
    calibrated between 0.11 and 0.27, and `bench/kld.py` reports no

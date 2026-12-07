@@ -16,6 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from engine_info import EngineWatch, engine_tag  # noqa: E402
 from omlx_client import MODEL, Omlx  # noqa: E402
+from versions import stamp  # noqa: E402
 
 # Which engine-level settings a result was measured under. Recorded with every
 # run because a throughput number is meaningless without its engine variant.
@@ -196,7 +197,7 @@ def main() -> int:
         "summary": summarize(res),
         "raw": res,
     }
-    Omlx.save(f"tp_{args.label}", payload)
+    Omlx.save(f"tp_{args.label}", stamp(payload, "throughput"))
     print(f"   engine={engine_tag(payload)}")
     print()
     print_table(payload["summary"])

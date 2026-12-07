@@ -34,8 +34,8 @@ from suites import load_suites, run_summaries  # noqa: E402
 from candidates import build as build_candidates  # noqa: E402
 from markdown import render_markdown  # noqa: E402
 from challenges import load_cards  # noqa: E402
-from render import (add_card_table, render_card_page, render_findings_page,  # noqa: E402
-                    render_method_page, section_ids)
+from render import (METHOD_PAGE, add_card_table, render_card_page, render_doc_page,  # noqa: E402
+                    render_findings_page, render_method_page, section_ids)
 from roles import load_roles  # noqa: E402
 from render import FINDINGS_PAGE  # noqa: E402
 
@@ -55,6 +55,25 @@ def load_glossary(path: Path) -> tuple[list[dict], list[Problem]]:
             continue
         terms.append(t)
     return terms, problems
+
+
+def _attach_ledger(candidates, root: Path) -> None:
+    """Each candidate's runs by benchmark and version, from bench/ledger.py."""
+    if not (root / "bench" / "ledger.py").is_file():
+        return
+    sys.path.insert(0, str(root / "bench"))
+    from collections import Counter
+    from ledger import collect
+    from versions import BENCHES
+    from findings import models_match
+    entries = collect(root / "results")
+    for c in candidates:
+        mine = [e for e in entries
+                if models_match(c.model, e.model) or models_match(e.model, c.model)]
+        counts = Counter((e.bench, e.version, e.inferred) for e in mine)
+        c.ledger_model = Counter(e.model for e in mine).most_common(1)[0][0] if mine else ""
+        c.ledger = ", ".join(f"{BENCHES[b].id} v{v}{'*' if inf else ''} x{n}"
+                             for (b, v, inf), n in sorted(counts.items()))
 
 
 def _repo_root() -> Path:
@@ -86,11 +105,15 @@ def _card_link(url: str) -> str:
     return "../docs/challenges/" + url
 
 
+_DOC_PAGES = {"FINDINGS.md": "findings.html", "METHOD.md": "method.html",
+              "LEDGER.md": "ledger.html", "BENCHMARKS.md": "benchmarks.html"}
+
+
 def _method_link(url: str) -> str:
-    """METHOD.md sits beside FINDINGS.md; its FINDINGS links go to the page."""
+    """Pages from docs/ link to each other's rendered pages, the rest to docs/."""
     path, _, frag = url.partition("#")
-    if path == "FINDINGS.md":
-        return "findings.html" + (f"#{frag}" if frag else "")
+    if path in _DOC_PAGES:
+        return _DOC_PAGES[path] + (f"#{frag}" if frag else "")
     return _doc_link(url)
 
 
@@ -148,9 +171,11 @@ def main() -> int:
     if not roles and (root / "proxy" / "litellm-config.yaml").is_file():
         print("warning: no role aliases found in proxy/litellm-config.yaml", file=sys.stderr)
     cards = load_cards(root / "docs" / "challenges")
+    candidates = build_candidates(results_dir, findings, roles, cards)
+    _attach_ledger(candidates, root)
     html = render_page(findings, sections, resolved, stale, generated_at,
                        suites, run_summaries(results_dir), roles,
-                       build_candidates(results_dir, findings, roles, cards), glossary,
+                       candidates, glossary,
                        method=method_md.is_file())
 
     site_dir.mkdir(exist_ok=True)
@@ -160,6 +185,15 @@ def main() -> int:
                              _doc_link)
         (site_dir / "findings.html").write_text(
             render_findings_page(md, generated_at, method=method_md.is_file()))
+    for doc, page, title in (("LEDGER.md", "ledger.html", "Ledger"),
+                             ("BENCHMARKS.md", "benchmarks.html", "Benchmarks")):
+        src = root / "docs" / doc
+        if src.is_file():
+            md = render_markdown(src.read_text(), section_ids(sections), FINDINGS_PAGE,
+                                 _method_link)
+            (site_dir / page).write_text(render_doc_page(
+                md, generated_at, title,
+                [("index.html", "Dashboard"), (METHOD_PAGE, "Method"), ("ledger.html", "Ledger")]))
     for card in cards:
         md = render_markdown(card.path.read_text(), section_ids(sections), FINDINGS_PAGE,
                              _card_link)

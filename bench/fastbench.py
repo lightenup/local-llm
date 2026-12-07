@@ -42,6 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import taskbench as tb  # noqa: E402
+from versions import stamp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RESULTS = ROOT / "results"
@@ -330,7 +331,7 @@ def cmd_run(args) -> int:
            "repeats": args.repeats, "rows": rows}
     RESULTS.mkdir(exist_ok=True)
     p = RESULTS / f"task_{args.label}.json"
-    p.write_text(json.dumps(out, indent=2))
+    p.write_text(json.dumps(stamp(out, "fastbench"), indent=2))
     print(f"saved -> {p.relative_to(ROOT)}")
     return 0
 

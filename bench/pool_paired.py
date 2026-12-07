@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from paired_compare import RESULTS, decide, holm, load, paired_interval, run_records, two_sided_binomial  # noqa: E402
+from versions import infer  # noqa: E402
 
 
 def pooled_answers(labels: list[str]) -> tuple[dict[str, dict[str, bool]], dict[str, int]]:
@@ -39,7 +40,13 @@ def pooled_answers(labels: list[str]) -> tuple[dict[str, dict[str, bool]], dict[
     return out, capped
 
 
+def versions_of(labels: list[str]) -> set:
+    return {(v[0], v[1]) for v in (infer(l if l.startswith("acc_") else "acc_" + l, load(l))
+                                   for l in labels) if v}
+
+
 def pool(a_labels: list[str], b_labels: list[str], delta: float = 2.0) -> dict:
+    seen = versions_of(a_labels) | versions_of(b_labels)
     a, cap_a = pooled_answers(a_labels)
     b, cap_b = pooled_answers(b_labels)
     per_suite = {}
@@ -67,7 +74,10 @@ def pool(a_labels: list[str], b_labels: list[str], delta: float = 2.0) -> dict:
             "only_a": tot_a, "only_b": tot_b,
             "p": two_sided_binomial(tot_b, tot_a + tot_b),
             "diff": round(diff, 2), "lo": round(lo, 2), "hi": round(hi, 2),
-            "verdict": decide(lo, hi, delta), "delta": delta}
+            "verdict": decide(lo, hi, delta), "delta": delta,
+            "versions": sorted(f"{i} v{v}" for i, v in seen),
+            "version_warning": (f"runs span benchmark versions {sorted(seen)}: not a deciding "
+                                f"comparison" if len(seen) > 1 else None)}
 
 
 def main() -> int:
@@ -87,6 +97,9 @@ def main() -> int:
           f"McNemar p = {r['p']:.5f}")
     print(f"  B - A = {r['diff']:+.2f} points, 95% CI [{r['lo']:+.2f}, {r['hi']:+.2f}]")
     print(f"  verdict: {r['verdict']} (margin +/-{r['delta']:g})")
+    print(f"  benchmark versions: {', '.join(r['versions'])}")
+    if r["version_warning"]:
+        print(f"  VERSION: {r['version_warning']}")
     if args.save:
         p = RESULTS / f"paired_{args.save}.json"
         p.write_text(json.dumps(r, indent=2))
