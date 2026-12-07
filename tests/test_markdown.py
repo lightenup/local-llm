@@ -44,6 +44,13 @@ class BlockTests(unittest.TestCase):
 
 
 class InlineTests(unittest.TestCase):
+    def test_bold_and_link_text_may_contain_code(self):
+        # Code spans used to be cut out before bold and links were parsed, so
+        # "**the `reasoner` role**" rendered with literal asterisks.
+        out = inline("**The `reasoner` role** and [`T.md`](x.md)")
+        self.assertIn("<strong>The <code>reasoner</code> role</strong>", out)
+        self.assertIn('<a href="x.md"><code>T.md</code></a>', out)
+
     def test_code_spans_are_literal(self):
         self.assertEqual(inline("`a*b*`"), "<code>a*b*</code>")
 

@@ -12,12 +12,14 @@ from __future__ import annotations
 
 import html
 import re
+from pathlib import Path
 from dataclasses import dataclass
 
 from assets import SCRIPTS, STYLE
 from charts import bar_chart_svg
 from findings import Finding, models_match, section_anchor
 from markdown import Rendered, inline, link_sections
+from valuefmt import display_value
 from suites import GROUP_TITLES, GROUPS, RunSummary, Suite
 
 FINDINGS_PAGE = "findings.html"
@@ -96,16 +98,16 @@ def tooltip_html(metric, findings_link: str, raw_link: str | None,
     """Tooltip content: what / how / evidence / links, in that order (contracts/ui.md)."""
     parts = [
         f'<div class="tt-title">{esc(metric.name)}</div>',
-        f'<div><b>what</b> — {esc(metric.tooltip_what)}</div>',
-        f'<div><b>how</b> — {esc(metric.tooltip_how)}</div>',
-        f'<div><b>evidence</b> — {esc(metric.tooltip_evidence)}</div>',
+        f'<div><b>what</b>: {esc(metric.tooltip_what)}</div>',
+        f'<div><b>how</b>: {esc(metric.tooltip_how)}</div>',
+        f'<div><b>evidence</b>: {esc(metric.tooltip_evidence)}</div>',
     ]
     links = [f'<a href="{esc(findings_link)}">FINDINGS §{section_num}</a>']
     if raw_link:
         links.append(f'<a href="{esc(raw_link)}">raw results</a>')
-    parts.append('<div><b>links</b> — ' + ' · '.join(links) + '</div>')
+    parts.append('<div><b>links</b>: ' + ' · '.join(links) + '</div>')
     if baseline_label is not None and baseline_value is not None:
-        parts.append(f'<div><b>baseline</b> ({esc(baseline_label)}) — {esc(baseline_value)}</div>')
+        parts.append(f'<div><b>baseline</b> ({esc(baseline_label)}: {esc(baseline_value)}</div>')
     return "".join(parts)
 
 
@@ -346,20 +348,34 @@ def _candidates_section(cands, sections, method: bool = False) -> str:
                    '<span class="flag">✂N</span> N answers hit the token cap; '
                    '<span class="flag">old</span> scored on the old livecodebench '
                    'harness. Hover a score for detail; click it for the raw result.</p>')
-        out.append('<div class="table-wrap"><table class="cands"><tr><th scope="col">model</th>'
-                   '<th scope="col">progress</th><th scope="col">decision</th>'
-                   '<th scope="col">evidence</th></tr>')
-        for c in cands:
-            dec = c.decision
-            badge = {"in lineup": "shipped", "open": "open", "not recorded": "retired"}.get(dec, dec)
-            role = f'<br><span class="meta">as {esc(", ".join(c.roles))}</span>' if c.roles else ""
-            out.append(f'<tr><th scope="row" class="model">{esc(c.model)}</th>'
-                       f'<td>{_stepper(c)}</td>'
-                       f'<td><span class="badge badge-{esc(badge)}">{esc(dec)}</span>{role}</td>'
-                       f'<td>{_candidate_notes(c, sections)}</td></tr>')
-        out.append("</table></div>")
+        # What is being decided, and what holds a role, stay open; everything
+        # closed (retired, dead end, failed gate, never written up) folds away.
+        live = [c for c in cands if c.decision in ("open", "on-trial", "in lineup", "shipped")]
+        closed = [c for c in cands if c not in live]
+        out.append(_cands_table(live, sections))
+        if closed:
+            out.append(f'<details class="closed-cands"><summary>Closed candidates '
+                       f'({len(closed)}): retired, dead ends, failed gates and builds '
+                       f'never written up</summary>{_cands_table(closed, sections)}</details>')
     out.append("</section>")
     return "\n".join(out)
+
+
+def _cands_table(cands, sections) -> str:
+    out = ['<div class="table-wrap"><table class="cands"><tr><th scope="col">model</th>'
+           '<th scope="col">progress</th><th scope="col">decision</th>'
+           '<th scope="col">evidence</th></tr>']
+    for c in cands:
+        dec = c.decision
+        badge = {"in lineup": "shipped", "open": "open", "not recorded": "retired",
+                 "closed at the gate": "retired"}.get(dec, dec)
+        role = f'<br><span class="meta">as {esc(", ".join(c.roles))}</span>' if c.roles else ""
+        out.append(f'<tr><th scope="row" class="model">{esc(c.model)}</th>'
+                   f'<td>{_stepper(c)}</td>'
+                   f'<td><span class="badge badge-{esc(badge)}">{esc(dec)}</span>{role}</td>'
+                   f'<td>{_candidate_notes(c, sections)}</td></tr>')
+    out.append("</table></div>")
+    return "".join(out)
 
 
 def _suite_card(s: Suite, summary: RunSummary | None, sections, gloss) -> str:
@@ -434,7 +450,7 @@ def _glossary_section(terms, sections) -> str:
     return "\n".join(out)
 
 
-def _header(out: list[str], generated_at: str, title: str = "Findings — local-LLM stack",
+def _header(out: list[str], generated_at: str, title: str = "Findings: local-LLM stack",
             *links: tuple[str, str]) -> None:
     out.append("<header>")
     out.append('<div class="head-row">')
@@ -469,14 +485,14 @@ def render_page(findings: list[Finding],
     out.append("<head>")
     out.append('<meta charset="utf-8">')
     out.append('<meta name="viewport" content="width=device-width, initial-scale=1">')
-    out.append("<title>Findings — local-LLM stack</title>")
+    out.append("<title>Findings: local-LLM stack</title>")
     out.append(STYLE)
     out.append("</head>")
     out.append("<body>")
     out.append('<a class="skip" href="#main">Skip to content</a>')
     out.append('<div id="tooltip"></div>')
     if method:
-        _header(out, generated_at, "Findings — local-LLM stack",
+        _header(out, generated_at, "Findings: local-LLM stack",
                 (METHOD_PAGE, "Method"), ("running.html", "Running now"))
     else:
         _header(out, generated_at)
@@ -484,12 +500,16 @@ def render_page(findings: list[Finding],
     out.append('<nav aria-label="Views">')
     out.extend(f'<a href="{h}">{label}</a>' for h, label in NAV)
     out.append("</nav>")
-    if findings:
-        out.append(_control_bar(findings))
     out.append("</div>")
     out.append("</header>")
     out.append('<main id="main">')
     out.append(_roles_strip(roles, method))
+    if findings:
+        # Next to what it filters, not in the page header: it acts on the
+        # findings in the live lineup, the status board and the dead ends only.
+        out.append('<div class="filterbar"><p class="filter-caption">Filter the findings '
+                   'in the live lineup, the status board and the dead ends:</p>'
+                   + _control_bar(findings) + "</div>")
 
     tail = [_candidates_section(candidates or [], sections, method),
             _benchmarks_section(suites, summaries, sections, gloss, method),
@@ -567,7 +587,7 @@ def render_page(findings: list[Finding],
                 out.append('<span class="marker-stale">stale source</span>')
             if not fm:
                 out.append(
-                    f'<p><span class="marker-none">no measurement</span> — '
+                    f'<p><span class="marker-none">no measurement</span>: '
                     f'<a href="{link}">FINDINGS §{f.section}</a></p>')
             out.append("<table>")
             out.append(_lineup_header(sortable=len(fm) >= 2,
@@ -581,12 +601,12 @@ def render_page(findings: list[Finding],
                                    r.baseline_value)
                 if r.outcome == "value":
                     dv = f' data-value="{r.value}"'
-                    raw_cell = (f'<td{dv} class="num"><a href="../results/{esc(m.source_file)}">'
-                                f'{esc(r.value)}</a></td>' if m.source_file
-                                else f'<td{dv} class="num">{esc(r.value)}</td>')
+                    shown, unit = display_value(r.value, m.unit)
+                    rawlink = (f' <a class="rawlink" href="../results/{esc(m.source_file)}">raw</a>'
+                               if m.source_file else "")
                     out.append(
                         f'<tr><td><span tabindex="0" data-tooltip="{esc(tip)}">{esc(m.name)}</span></td>'
-                        f"{raw_cell}<td>{esc(m.unit)}</td></tr>")
+                        f'<td{dv} class="num">{esc(shown)}</td><td>{esc(unit)}{rawlink}</td></tr>')
                     how.append(_details_html(m, link, raw, f.section, sections))
                 elif r.outcome == "stale":
                     out.append(
@@ -660,8 +680,9 @@ def render_page(findings: list[Finding],
                     continue
                 raw = f"../results/{esc(m.source_file)}" if m.source_file else None
                 tip = tooltip_html(m, link, raw, f.section)
+                shown, unit = display_value(r.value, m.unit)
                 chips.append(f'<span class="chip" tabindex="0" data-tooltip="{esc(tip)}">'
-                             f'{esc(m.name)}: <b>{esc(r.value)}</b> {esc(m.unit)}</span>')
+                             f'{esc(m.name)}: <b>{esc(shown)}</b> {esc(unit)}</span>')
                 if raw:
                     raws.append(f'<a href="{esc(raw)}">raw</a>')
                 how.append(_details_html(m, link, raw, f.section, sections))
@@ -692,17 +713,30 @@ def render_page(findings: list[Finding],
     return "\n".join(out) + "\n"
 
 
+def _split_lead(text: str, limit: int = 220) -> tuple[str, str]:
+    """A rationale's lead and the rest: the first sentence when it is short
+    enough, else the first clause (; or :), else the words up to the limit."""
+    if len(text) <= limit:
+        return text, ""
+    for marks in ("[.;]", "[:]"):
+        m = re.match(rf"(.{{80,{limit}}}?{marks})\s+(\S.*)$", text, re.S)
+        if m:
+            return m.group(1), m.group(2)
+    cut = text.rfind(" ", 0, limit)
+    return text[:cut] + " …", text[cut + 1:]
+
+
 def _rationale_cell(text: str, sections, gloss) -> str:
-    """First sentence up front, the rest folded, so the board scans as a table."""
+    """The lead up front, the rest folded, so the board scans as a table."""
     if not text:
         return ""
-    m = re.match(r"(.{80,260}?\.)\s+([A-Z(].+)$", text, re.S)
-    if not m:
-        return f'<span class="rationale">{_prose(text, sections, gloss, set())}</span>'
+    lead, rest = _split_lead(text)
     used: set = set()
-    return (f'<span class="rationale">{_prose(m.group(1), sections, gloss, used)}</span>'
-            f'<details class="more"><summary>more</summary>'
-            f'{_prose(m.group(2), sections, gloss, used)}</details>')
+    out = f'<span class="rationale">{_named_refs(_prose(lead, sections, gloss, used))}</span>'
+    if rest:
+        out += (f'<details class="more"><summary>more</summary>'
+                f'{_named_refs(_prose(rest, sections, gloss, used))}</details>')
+    return out
 
 
 # ---------------------------------------------------------------- findings page
@@ -711,7 +745,7 @@ def render_findings_page(md: Rendered, generated_at: str, method: bool = False) 
     """docs/FINDINGS.md as a page. The document's own # title becomes the h1;
     the ## sections get a sticky table of contents."""
     links = [("index.html", "Dashboard")] + ([(METHOD_PAGE, "Method")] if method else [])
-    return render_doc_page(md, generated_at, "Findings", links)
+    return render_doc_page(md, generated_at, "Findings", links, toc_label=_short_name)
 
 
 def render_method_page(md: Rendered, generated_at: str) -> str:
@@ -726,11 +760,12 @@ def render_card_page(md: Rendered, generated_at: str) -> str:
                            [("index.html", "Dashboard"), ("method.html#challenge-cards", "Method")])
 
 
-CARD_STATE = {"adopted": ("pass", "candidate takes the role"),
-              "kept": ("fail", "incumbent keeps the role"),
-              "inconclusive": ("partial", "inconclusive"),
-              "running": ("partial", "running"),
-              "pending": ("none", "not run yet")}
+# The board's status badges, so one outcome looks the same everywhere.
+CARD_STATE = {"adopted": ("shipped", "candidate takes the role"),
+              "kept": ("retired", "incumbent keeps the role"),
+              "inconclusive": ("on-trial", "inconclusive"),
+              "running": ("on-trial", "running"),
+              "pending": ("open", "not run yet")}
 
 
 def _first_sentence(text: str) -> str:
@@ -748,7 +783,7 @@ def add_card_table(page: str, cards) -> str:
         chip, word = CARD_STATE[c.state]
         rows.append(f'<tr><td>{esc(c.written)}</td><td>{esc(c.candidate)}</td>'
                     f'<td><code>{esc(c.role)}</code></td>'
-                    f'<td><span class="chip chip-{chip}">{esc(word)}</span></td>'
+                    f'<td><span class="badge badge-{chip}">{esc(word)}</span></td>'
                     f'<td>{inline(_first_sentence(c.verdict))}</td>'
                     f'<td><a href="{esc(c.page)}">card</a></td></tr>')
     table = ('<div class="table-wrap"><table class="cardlist"><thead><tr><th>written</th><th>candidate</th><th>role</th>'
@@ -758,8 +793,42 @@ def add_card_table(page: str, cards) -> str:
     return page[:m.end()] + table + page[m.end():] if m else page
 
 
+def _names() -> dict[str, str]:
+    """docs/NAMES.md: short names by ID, "§59" -> "DaisyRose round", "A18" -> "Qwen4 trial"."""
+    p = Path(__file__).resolve().parent.parent / "docs" / "NAMES.md"
+    if not p.is_file():
+        return {}
+    return dict(re.findall(r"^\| (§\d+|[A-F]\d+[a-z]?) \| ([^|]+?) \|", p.read_text(), re.M))
+
+
+def _named_refs(html_text: str) -> str:
+    """Section links and backlog IDs as names a reader knows without the register:
+    "§64" -> "§64 (Qwen4 trial)", "backlog A18" -> "backlog A18 (Qwen4 trial)"; the ID
+    stays first so the sentence it sits in still reads."""
+    names = {k: v.replace("`", "") for k, v in _names().items()}
+
+    def sec(m: re.Match) -> str:
+        name = names.get(f"§{m.group(2)}")
+        return f"{m.group(1)}§{m.group(2)}</a> ({name})" if name else m.group(0)
+
+    def item(m: re.Match) -> str:
+        name = names.get(m.group(1))
+        return f"backlog {m.group(1)} ({name})" if name else m.group(0)
+
+    html_text = re.sub(r'(<a href="[^"]*">)§(\d+)</a>', sec, html_text)
+    return re.sub(r"\bbacklog ([A-F]\d+[a-z]?)\b", item, html_text)
+
+
+def _short_name(label: str) -> str:
+    """A FINDINGS heading ("59. DaisyRose-27B: both 8-bit builds ...") as its
+    short name ("§59 DaisyRose round"); unchanged when it has none."""
+    m = re.match(r"(\d+)\.\s", label)
+    name = _names().get(f"§{m.group(1)}") if m else None
+    return f"§{m.group(1)} {name}" if name else label
+
+
 def render_doc_page(md: Rendered, generated_at: str, title: str,
-                    links: list[tuple[str, str]]) -> str:
+                    links: list[tuple[str, str]], toc_label=None) -> str:
     body = md.html
     m = re.match(r'<h1 id="[^"]*">(.*?)</h1>\n?', body)
     if m:
@@ -776,7 +845,11 @@ def render_doc_page(md: Rendered, generated_at: str, title: str,
     out.append('<nav class="toc" aria-label="Sections"><p class="toc-h">Sections</p><ol>')
     for h in toc:
         label = html.unescape(re.sub(r"<[^>]+>", "", inline(h.text)))
-        out.append(f'<li><a href="#{h.id}">{esc(label)}</a></li>')
+        full = label
+        if toc_label:
+            label = toc_label(label)
+        hover = f' title="{esc(full)}"' if label != full else ""
+        out.append(f'<li><a href="#{h.id}"{hover}>{esc(label)}</a></li>')
     out.append("</ol></nav>")
     out.append(f'<main id="main" class="doc">{body}</main>')
     out.append("</div>")

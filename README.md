@@ -208,6 +208,10 @@ oMLX and Docker Desktop are Login Items; LiteLLM and Postgres run in Docker.
 
 `site/method.html` is `docs/METHOD.md` rendered, with its Mermaid diagrams drawn as inline SVG that follows the page theme (`python3 dashboard/diagrams.py render` after changing one; needs Node 22+) and the challenge cards listed, each rendered as `site/challenge-*.html`.
 
+Before a PR that changes how the site looks, run the look review: screenshots of every page in light and dark, desktop and phone, and checks for overflow, clipped text and accessibility. `--check` exits non-zero on anything new (accepted issues are listed in the script):
+
+    uv run --python 3.12 --with playwright --with pillow python bench/site_review.py --check
+
 `site/findings.html` is `docs/FINDINGS.md` rendered, so every "FINDINGS §N" link and every §N mention lands on its section offline. Both pages follow the system light or dark theme and work without JavaScript. `tests/test_site_links.py` fails on any dead link or anchor.
 
 `site/running.html` shows what oMLX is running now: a progress bar per accuracy
