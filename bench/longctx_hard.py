@@ -60,36 +60,38 @@ SEED = 20261207
 # 1: ten questions per length (§65). 2: about fifty (§66). 3: about 200, no
 # arithmetic, temperature 0, a facts-only control (§67). 4: a draft under
 # validation (bench/versions.py), about 600; v3's code is at commit 6eaf866.
-QUESTION_SET = 4
+# 5 ("v4.1"): a draft, v4's faults fixed and about 900 per length (§68); v4's
+# code is at commit 51cea1c.
+QUESTION_SET = 5
 HAYSTACKS = 3
 CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges",
               "bearing assemblies", "gasket kits")
-SHIPMENTS = 96
+SHIPMENTS = 192
 DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill",
-          "Glenholt", "Harrowby")
+          "Glenholt", "Harrowby", "Ivybridge", "Kelsall", "Langmere", "Morwick")
 MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez",
-            "Brennan", "Sato")
-CHAINS = 64
-TWO_HOPS = 32
-# Room for a model that explains before it answers, and for a list of eleven
-# identifiers; thinking stays off.
-MAX_TOKENS = 256
+            "Brennan", "Sato", "Adeyemi", "Kowalski", "Fontaine", "Ishikawa")
+CHAINS = 128
+TWO_HOPS = 64
+# Room for a model that explains before it answers, and for a list of twenty
+# identifiers; thinking stays off. 256 capped 2% of v4's answers (§68).
+MAX_TOKENS = 512
 # Answers scored as a set of identifiers or names, not a single token.
-SET_KINDS = ("list-category", "list-depot", "depots-of", "categories-at", "list-cat-depot")
+SET_KINDS = ("list-depot", "depots-of", "categories-at", "list-cat-depot")
 
 
 def make_facts(rng: random.Random) -> dict:
     """Shipments, depot forwards and managers, and one correction."""
-    # Category sizes vary (10 to 22, summing to 96).
+    # Category sizes vary (24 to 40, summing to 192).
     while True:
-        sizes = [rng.randint(10, 22) for _ in CATEGORIES]
+        sizes = [rng.randint(24, 40) for _ in CATEGORIES]
         if sum(sizes) == SHIPMENTS and len(set(sizes)) > 2:
             break
     ids = iter(rng.sample(range(100, 1000), SHIPMENTS))
     shipments = []
     for cat, size in zip(CATEGORIES, sizes):
         # Distinct quantities within a category, so max and min have one answer.
-        for qty in rng.sample(range(3, 60), size):
+        for qty in rng.sample(range(3, 100), size):
             shipments.append({
                 "id": f"S{next(ids)}",
                 "category": cat,
@@ -107,8 +109,10 @@ def make_facts(rng: random.Random) -> dict:
     corrected = rng.choice([s for s in shipments if s["category"] == corrected_cat])
     taken = {s["qty"] for s in shipments if s["category"] == corrected_cat}
     # The corrected quantity stays distinct within its category.
-    new_qty = next(corrected["qty"] + d for d in rng.sample([-2, 5, 9, 11, 13], 5)
-                   if corrected["qty"] + d not in taken and corrected["qty"] + d > 0)
+    # Forty shipments can take every offset, so any free quantity is the fallback.
+    new_qty = next((corrected["qty"] + d for d in rng.sample([-2, 5, 9, 11, 13], 5)
+                    if corrected["qty"] + d not in taken and corrected["qty"] + d > 0),
+                   next(q for q in range(3, 200) if q not in taken))
     return {
         "shipments": shipments,
         "forward": dict(zip(DEPOTS, forwards)),
@@ -144,10 +148,11 @@ def fact_sentences(facts: dict) -> list[str]:
 
 
 def build_questions(facts: dict, rng: random.Random) -> list[dict]:
-    """About 200 questions per haystack, every one needing more than one fact.
+    """About 300 questions per haystack, every one needing more than one fact.
 
     No question needs arithmetic, and none asks for a count: v3's counts
     failed on bare facts (§67), and a list answered right holds its count.
+    None asks for a whole category, which failed on the control (§68).
     Largest and smallest use the corrected ledger, and those prompts say so.
     Questions whose answer would tie are left out. A question about one
     shipment records it, so its fact's depth can be reported.
@@ -164,7 +169,7 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
     def add(kind: str, expected, prompt: str, shipment: str | None = None) -> None:
         if not isinstance(expected, (str, int)):
             expected = ", ".join(sorted(expected))
-        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt,
+        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt + ASK_FORMAT,
                    "shipment": shipment})
 
     for cat in CATEGORIES:
@@ -180,8 +185,8 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
             add("depot-most", max(per_depot, key=per_depot.get),
                 f"Which depot received the most separate shipments of {cat}? "
                 f"Answer with the depot name only.")
-        add("list-category", [s["id"] for s in by_cat[cat]],
-            f"List every shipment of {cat} the archive records.{ids}")
+        # No whole-category list: about 30 identifiers, and v4's 16 already
+        # failed on the control (§68).
         add("depots-of", {s["depot"] for s in by_cat[cat]},
             f"Which depots received at least one shipment of {cat}? List the "
             f"depot names only, separated by commas.")
@@ -281,13 +286,33 @@ def _names_in(got: str, names) -> list[tuple[int, str]]:
     return out
 
 
+ANSWER_LINE = re.compile(r"^[\W_]*answer\s*[:：][*_\s]*(.*)$", re.I | re.M)
+ASK_FORMAT = " End your reply with a final line of the form \"Answer: ...\"."
+
+
+def answer_line(got: str) -> str | None:
+    """The content of the last "Answer:" line, or None if the reply has none."""
+    found = ANSWER_LINE.findall(got)
+    return found[-1].strip() if found else None
+
+
 def score(expected: str, got: str, kind: str = "") -> bool:
-    """Exact match on the answer.
+    """Exact match on the answer: the reply's "Answer:" line when it has one.
+
+    Every v5 prompt asks for that line. v4 scored the last item a reply named,
+    which credited a reply that stated a wrong answer and corrected itself
+    (Qwen4 did so on 112 chains) and penalised one that stated the answer and
+    then explained (43 of Qwen4's 72 largest and smallest, §68). The line is
+    the reply's own statement of its answer; without it, the rules below read
+    the whole reply.
 
     A single answer is the number, shipment id or name given last: a model that
     shows its working ends on the answer. A list kind is scored as a set: every
     expected item named and nothing else of that type.
     """
+    line = answer_line(got)
+    if line is not None:
+        got = line
     if kind in SET_KINDS:
         want, have = answer_set(expected, got)
         return have == want
@@ -296,15 +321,14 @@ def score(expected: str, got: str, kind: str = "") -> bool:
         return score(depot, got) and score(manager, got)
     got = got.replace(",", "").strip()
     if expected.isdigit():
-        nums = re.findall(r"\d+", got)
-        return bool(nums) and nums[-1] == expected
-    if re.fullmatch(r"S\d+", expected):
-        found = re.findall(r"S\d+", got)
-        return bool(found) and found[-1] == expected
-    # A name: the last manager the answer mentions, since a model that reasons
-    # aloud names the intermediate depots' managers on the way.
-    named = _names_in(got, MANAGERS if expected in MANAGERS else DEPOTS)
-    return bool(named) and max(named)[1] == expected
+        found = lambda t: re.findall(r"\d+", t)  # noqa: E731
+    elif re.fullmatch(r"S\d+", expected):
+        found = lambda t: re.findall(r"S\d+", t)  # noqa: E731
+    else:
+        names = MANAGERS if expected in MANAGERS else DEPOTS
+        found = lambda t: [n for _, n in sorted(_names_in(t, names))]  # noqa: E731
+    every = found(got)
+    return bool(every) and every[-1] == expected
 
 
 def answer_set(expected: str, got: str) -> tuple[set, set]:
@@ -319,7 +343,8 @@ def answer_set(expected: str, got: str) -> tuple[set, set]:
 
 def overlap(expected: str, got: str) -> tuple[float, float]:
     """Precision and recall of a list answer: a near miss against a collapse."""
-    want, have = answer_set(expected, got)
+    line = answer_line(got)
+    want, have = answer_set(expected, got if line is None else line)
     hit = len(want & have)
     return (round(hit / len(have), 3) if have else 0.0), round(hit / len(want), 3)
 
@@ -349,7 +374,8 @@ def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
         ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
         row = {"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
                "kind": q["kind"], "expected": q["expected"], "got": got,
-               "correct": ok, "depth": q.get("depth"), "prompt_tokens": r["prompt_tokens"],
+               "correct": ok, "depth": q.get("depth"),
+               "answer_line": answer_line(got) is not None, "prompt_tokens": r["prompt_tokens"],
                      "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
                "finish_reason": r["finish_reason"], "error": r["error"]}
         if q["kind"] in SET_KINDS:
@@ -411,6 +437,9 @@ def summarize(rows: list[dict]) -> dict:
         "by_kind": {k: _rate([r for r in measured if r["kind"] == k]) for k in kinds},
         "by_length_kind": {}, "drop": {},
         "overall": _rate(measured),
+        # Replies that gave the "Answer:" line the prompt asks for.
+        "answer_line": {str(L): sum(1 for r in rows if r["target_tokens"] == L
+                                    and r.get("answer_line")) for L in [0, *lengths]},
         # Answers the token budget cut off: a sizing fault, not a wrong answer.
         "capped": {str(L): sum(1 for r in rows if r["target_tokens"] == L
                                and r.get("finish_reason") == "length")
@@ -491,6 +520,7 @@ def cmd_run(args) -> int:
     print(f"  {json.dumps(summ['by_kind'])}")
     print(f"  drop from control {json.dumps(summ['drop'])}")
     print(f"  capped answers {json.dumps(summ['capped'])}")
+    print(f"  answer lines {json.dumps(summ['answer_line'])}")
     print(f"  by depth {json.dumps(summ['by_depth'])}")
     print(f"  list recall {json.dumps(summ['list_recall'])}")
     path = ROOT / f"results/{args.label}.json"

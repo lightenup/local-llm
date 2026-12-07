@@ -5,7 +5,8 @@ this reports per version the score per length with its interval, the control,
 the kinds scoring above their control, the repeat agreement, and the paired
 difference between two models within one version.
 
-    python3 bench/longctx_hard_validate.py
+    python3 bench/longctx_hard_validate.py        # v2, v3 and v4 side by side
+    python3 bench/longctx_hard_validate.py v5     # v5's four tests
 """
 import json, math, sys
 from pathlib import Path
@@ -59,6 +60,68 @@ def kinds_against_control(d):
 
 v2a, v2b = load("card_long_8bit"), load("card_long_q4")
 v3a = load("longhard_v3_8bit")
+def above_control(d, z=2.0):
+    """Kinds scoring more than z standard errors above their own control."""
+    s = d["summary"]; out = []
+    for k, c in s.get("control_by_kind", {}).items():
+        for L, kk in s["by_length_kind"].items():
+            m = kk.get(k)
+            if not (c["asked"] and m and m["asked"]): continue
+            pc, pm = c["correct"] / c["asked"], m["correct"] / m["asked"]
+            se = math.sqrt(pc*(1-pc)/c["asked"] + pm*(1-pm)/m["asked"]) or 1e-9
+            if (pm - pc) / se > z:
+                out.append(f"{k}@{L}: {m['correct']}/{m['asked']} against {c['correct']}/{c['asked']}")
+    return out
+
+
+def criteria(tag):
+    """The four tests of docs/validation/longctx_hard_<tag>.md."""
+    a, b, q = (load(f"longhard_{tag}_8bit_a"), load(f"longhard_{tag}_8bit_b"),
+               load(f"longhard_{tag}_oq4e"))
+    runs = {"8-bit a": a, "8-bit b": b, "Qwen4": q}
+    for name, d in runs.items():
+        if d: print(f"{tag} {name:8} lengths {lengths(d)}  control {control(d)}")
+    ok = {}
+    if a and b:
+        n, _, _, diff, lo, hi = paired(a, b)
+        ok[1] = lo <= 0 <= hi and -2.5 <= lo and hi <= 2.5
+        same = repeat({"rows": [r for r in a["rows"] if not r["qid"].startswith("0:")]}, b)
+        print(f"1 retest b - a: {diff} [{lo}, {hi}] on {n}; same outcome {same[0]}/{same[1]}: "
+              f"{'pass' if ok[1] else 'FAIL'}")
+    two = []
+    for name, d in runs.items():
+        if not d: continue
+        s = d["summary"]; c = s["control"]["correct"] / s["control"]["asked"]
+        below = [L for L, v in s["by_length"].items() if v["correct"] / v["asked"] > c]
+        two.append(not below)
+        print(f"2 control {name}: {s['control']['correct']}/{s['control']['asked']}, lengths above it: "
+              f"{below or 'none'}; kinds >2 SE above control: {above_control(d) or 'none'}")
+    ok[2] = all(two) if two else None
+    print(f"2 control: {'pass' if ok[2] else 'FAIL'}")
+    if q:
+        widths = []
+        for name, d in (("a", a), ("b", b)):
+            if d:
+                n, _, _, diff, lo, hi = paired(d, q); widths.append((hi - lo) / 2)
+                print(f"3 Qwen4 - 8-bit {name}: {diff} [{lo}, {hi}] on {n}, half-width {(hi - lo) / 2:.2f}")
+        ok[3] = all(w <= 2.5 for w in widths)
+        print(f"3 resolution: {'pass' if ok[3] else 'FAIL'}")
+    caps = []
+    for name, d in runs.items():
+        if not d: continue
+        n = len(d["rows"]); c = sum(1 for r in d["rows"] if r.get("finish_reason") == "length")
+        lines = sum(1 for r in d["rows"] if r.get("answer_line"))
+        caps.append(c / n <= 0.01)
+        print(f"4 capped {name}: {c}/{n} = {100 * c / n:.2f}%; answer lines {lines}/{n}")
+    ok[4] = all(caps) if caps else None
+    print(f"4 answer budget: {'pass' if ok[4] else 'FAIL'}")
+    print(f"criteria: {ok}")
+
+
+if len(sys.argv) > 1:
+    criteria(sys.argv[1])
+    raise SystemExit(0)
+
 v4a, v4b, v4q = load("longhard_v4_8bit_a"), load("longhard_v4_8bit_b"), load("longhard_v4_oq4e")
 v2ctl = load("longhard_control_facts_only_8bit")
 for tag, d in (("v2 8-bit", v2a), ("v2 Qwen4", v2b), ("v3 8-bit", v3a), ("v4 8-bit a", v4a),

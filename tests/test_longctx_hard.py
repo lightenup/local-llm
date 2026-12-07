@@ -26,13 +26,15 @@ class Facts(unittest.TestCase):
 
     def test_questions_answer_from_the_corrected_ledger(self):
         qs = lh.build_questions(self.facts, random.Random(2))
-        self.assertGreaterEqual(len(qs), 170)
+        self.assertGreaterEqual(len(qs), 280)
         corr = self.facts["correction"]
         ledger = lh.corrected_ledger(self.facts)
         self.assertEqual([q for q in qs if q["kind"] == "correction"][0]["expected"],
                          str(corr["new"]))
-        listed = [i for q in qs if q["kind"] == "list-category" for i in q["expected"].split(", ")]
+        listed = [i for q in qs if q["kind"] == "list-depot" for i in q["expected"].split(", ")]
         self.assertEqual(sorted(listed), sorted(s["id"] for s in ledger))
+        self.assertNotIn("list-category", {q["kind"] for q in qs})
+        self.assertTrue(all(q["prompt"].endswith(lh.ASK_FORMAT) for q in qs))
 
     def test_no_arithmetic_or_count_kinds(self):
         # v3 dropped sums and differences, v4 counts: both failed on bare facts (§67).
@@ -57,7 +59,7 @@ class Facts(unittest.TestCase):
         self.assertNotEqual(a[2], b[2])
         self.assertEqual(lh.haystack_set(0), a)
         total = sum(len(lh.haystack_set(h)[1]) for h in range(lh.HAYSTACKS))
-        self.assertGreaterEqual(total, 540)
+        self.assertGreaterEqual(total, 850)
 
     def test_correction_keeps_quantities_distinct(self):
         for seed in range(50):
@@ -117,6 +119,18 @@ class Score(unittest.TestCase):
                                  "categories-at"))
         self.assertFalse(lh.score("pump seals", "pump seals, torque sensors", "categories-at"))
 
+    def test_answer_line_decides(self):
+        # v4 credited a wrong first answer corrected later, and penalised a
+        # right one explained after (§68); the Answer line is the reply's own.
+        self.assertTrue(lh.score("S1", "**S1**: 56 crates\n(S2 was corrected)\nAnswer: S1"))
+        self.assertFalse(lh.score("Calloway, Sato",
+                                  "Answer: Aldwick, Brennan\nforwarded to Calloway, Sato", "chain"))
+        self.assertTrue(lh.score("Calloway, Sato", "Aldwick, no.\n**Answer:** Calloway, Sato",
+                                 "chain"))
+        self.assertTrue(lh.score("S1, S2", "S9 is not one.\nAnswer: S2, S1", "list-depot"))
+        self.assertIsNone(lh.answer_line("S1"))
+        self.assertTrue(lh.score("S1", "S1"))  # no line: the whole reply is read
+
     def test_chain_needs_both_parts(self):
         self.assertTrue(lh.score("Fernhill, Sato", "Fernhill, Sato", "chain"))
         self.assertTrue(lh.score("Fernhill, Sato",
@@ -126,6 +140,7 @@ class Score(unittest.TestCase):
 
     def test_overlap(self):
         self.assertEqual(lh.overlap("S1, S2, S3, S4", "S1, S2, S9"), (0.667, 0.5))
+        self.assertEqual(lh.overlap("S1, S2", "S7 first\nAnswer: S1, S2"), (1.0, 1.0))
         self.assertEqual(lh.overlap("S1", "nothing"), (0.0, 0.0))
 
     def test_summary_reads_drop_from_control(self):

@@ -1,0 +1,49 @@
+# Validation: long test "v4.1" (registry v5)
+
+*Written 2026-12-07, before any v5 run, and committed before the runs start.
+Nothing here changes after the results are in. The results go to a FINDINGS
+section; the owner decides whether v5 becomes the `long` role's version.*
+
+## What v5 changes from v4 (FINDINGS §68)
+
+- every prompt asks for a final `Answer:` line, and that line is scored. v4
+  scored the last item a reply named, which credited Qwen4 on 112 chains
+  where it stated a wrong answer first and corrected itself, and failed 43
+  of its 72 largest and smallest where it stated the answer and then
+  explained. Without the line, the whole reply is read as before; how often
+  each model gives the line is reported;
+- answers may run to 512 tokens (256 capped 2%);
+- no whole-category lists (they failed on the control);
+- 192 shipments and 12 depots per haystack, three haystacks: 925 questions
+  per length, 1,850 paired across 131k and 262k.
+
+## Runs
+
+Bare models, temperature 0, thinking off, 131k and 262k plus the control, in
+this order: the 8-bit (run a), Qwen4-35B-A3B oQ4e (`trust_remote_code` on for
+the run only), the 8-bit again (run b). The homelab gateway is off.
+
+## Criteria
+
+v5 passes only if every one holds.
+
+| # | test | passes when |
+|---|---|---|
+| 1 | retest | 8-bit run b − run a, paired over both lengths: the 95% interval contains 0 and lies within ±2.5 points |
+| 2 | control | for each run, the control's share correct is at or above each length's share. A kind scoring more than 2 standard errors above its own control is listed and read length against length, not against the control; it does not fail the test |
+| 3 | resolution | Qwen4 − 8-bit, paired over both lengths, against each 8-bit run: the 95% interval's half-width is at most 2.5 points |
+| 4 | answer budget | at most 1% of each run's answers stop at the 512-token cap |
+
+Reported, not tested:
+- the repeat agreement;
+- the answer-line rate per model;
+- scores by kind and depth;
+- list recall;
+- the time per run.
+
+## What follows
+
+- **All pass:** v5 is proposed as the `long` role's version, replacing v3,
+  and the 8-bit's v5 run a becomes the bar.
+- **Any fails:** v5 stays a draft, v3 decides, and the failure is recorded
+  with its cause.

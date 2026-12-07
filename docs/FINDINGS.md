@@ -6110,8 +6110,10 @@ What the failures mean:
 
 - **Temperature 0 does not make a run repeat on this stack.** v3's design
   assumed it would (§67) and never measured it. Run b − run a is
-  **+0.66 [−1.19, +2.52]** over 1,659 paired questions, so the flips cancel:
-  the noise costs interval width, not bias. Flips concentrate in the
+  +0.66 [−1.19, +2.52] over all 1,659 paired questions, the control
+  included, and **+1.9 [−0.4, +4.2]** over the 1,106 at 131k and 262k.
+  The interval contains 0, so no bias is shown, but a repeat can move the
+  score by up to 4 points: the noise costs interval width. Flips concentrate in the
   per-category-per-depot lists (81) and chains (77). Batched decode and
   prefix-cache reuse are plausible causes; neither is confirmed.
 - **Chains score higher in the haystack than in the control** even with the

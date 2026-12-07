@@ -81,7 +81,15 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "added; list precision and recall and fact depth recorded. 96 "
                           "shipments, three haystacks, about 600 questions per length. "
                           "Not comparable with v3."),
-    ), draft=4),
+        (5, "2026-12-07", "Draft \"v4.1\", under validation against criteria written "
+                          "before its runs (docs/validation/longctx_hard_v5.md). v4's "
+                          "faults fixed: every prompt asks for a final \"Answer:\" line "
+                          "and that line is scored, not the last item named; 512-token "
+                          "answers; no whole-category "
+                          "lists. 192 shipments and 12 depots per haystack, three "
+                          "haystacks, about 900 questions per length. Not comparable "
+                          "with v4."),
+    ), draft=5),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "
                           "benchmark API."),
