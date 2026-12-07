@@ -27,6 +27,9 @@ class Bench:
     version: int
     tool: str
     changelog: tuple = field(default_factory=tuple)  # (version, date, change)
+    # A version under validation: its harness stamps it, but `version` stays
+    # the one roles are decided on until the draft is adopted.
+    draft: int | None = None
 
 
 BENCHES: dict[str, Bench] = {b.id: b for b in (
@@ -71,7 +74,14 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "between repeats. A facts-only control per run. 48 shipments and "
                           "two haystacks per length for about 200 questions. Not comparable "
                           "with v1 or v2."),
-    )),
+        (4, "2026-12-07", "Draft, under validation; v3 decides until it is adopted. "
+                          "The control keeps the haystack's numbered sections without "
+                          "filler; counts dropped; chains answer the forwarded depot and "
+                          "its manager; per-category-per-depot lists and two-hop managers "
+                          "added; list precision and recall and fact depth recorded. 96 "
+                          "shipments, three haystacks, about 600 questions per length. "
+                          "Not comparable with v3."),
+    ), draft=4),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "
                           "benchmark API."),
@@ -93,10 +103,17 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
 )}
 
 
-def stamp(payload: dict, bench_id: str) -> dict:
-    """Record the benchmark and its version in a result payload, in place."""
+def stamp(payload: dict, bench_id: str, version: int | None = None) -> dict:
+    """Record the benchmark and its version in a result payload, in place.
+
+    `version` is for a harness running a draft; it must be the current
+    version or the draft.
+    """
     b = BENCHES[bench_id]
-    payload["bench"] = {"id": b.id, "version": b.version,
+    version = b.version if version is None else version
+    if version not in (b.version, b.draft):
+        raise ValueError(f"{bench_id} has no version {version}")
+    payload["bench"] = {"id": b.id, "version": version,
                         "stamped": datetime.now(timezone.utc).isoformat(timespec="seconds")}
     return payload
 

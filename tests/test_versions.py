@@ -39,7 +39,7 @@ class Infer(unittest.TestCase):
 class Registry(unittest.TestCase):
     def test_changelog_ends_at_the_current_version(self):
         for b in versions.BENCHES.values():
-            self.assertEqual(b.changelog[-1][0], b.version, b.id)
+            self.assertEqual(b.changelog[-1][0], b.draft or b.version, b.id)
 
     def test_every_harness_stamps_its_results(self):
         for b in versions.BENCHES.values():

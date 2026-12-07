@@ -58,29 +58,31 @@ from versions import stamp  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 SEED = 20261207
 # 1: ten questions per length (§65). 2: about fifty (§66). 3: about 200, no
-# arithmetic, temperature 0, a facts-only control (§67).
-QUESTION_SET = 3
-HAYSTACKS = 2
+# arithmetic, temperature 0, a facts-only control (§67). 4: a draft under
+# validation (bench/versions.py), about 600; v3's code is at commit 6eaf866.
+QUESTION_SET = 4
+HAYSTACKS = 3
 CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges",
               "bearing assemblies", "gasket kits")
-SHIPMENTS = 48
+SHIPMENTS = 96
 DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill",
           "Glenholt", "Harrowby")
 MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez",
             "Brennan", "Sato")
-CHAINS = 36
+CHAINS = 64
+TWO_HOPS = 32
 # Room for a model that explains before it answers, and for a list of eleven
 # identifiers; thinking stays off.
 MAX_TOKENS = 256
 # Answers scored as a set of identifiers or names, not a single token.
-SET_KINDS = ("list-category", "list-depot", "depots-of", "categories-at")
+SET_KINDS = ("list-category", "list-depot", "depots-of", "categories-at", "list-cat-depot")
 
 
 def make_facts(rng: random.Random) -> dict:
     """Shipments, depot forwards and managers, and one correction."""
-    # Category sizes vary (5 to 11, summing to 48), so a count is not guessable.
+    # Category sizes vary (10 to 22, summing to 96).
     while True:
-        sizes = [rng.randint(5, 11) for _ in CATEGORIES]
+        sizes = [rng.randint(10, 22) for _ in CATEGORIES]
         if sum(sizes) == SHIPMENTS and len(set(sizes)) > 2:
             break
     ids = iter(rng.sample(range(100, 1000), SHIPMENTS))
@@ -142,11 +144,13 @@ def fact_sentences(facts: dict) -> list[str]:
 
 
 def build_questions(facts: dict, rng: random.Random) -> list[dict]:
-    """About 100 questions per haystack, every one needing more than one fact.
+    """About 200 questions per haystack, every one needing more than one fact.
 
-    No question needs arithmetic beyond counting. Largest and smallest use the
-    corrected ledger, and those prompts say so. Questions whose answer would
-    tie are left out.
+    No question needs arithmetic, and none asks for a count: v3's counts
+    failed on bare facts (§67), and a list answered right holds its count.
+    Largest and smallest use the corrected ledger, and those prompts say so.
+    Questions whose answer would tie are left out. A question about one
+    shipment records it, so its fact's depth can be reported.
     """
     ships = corrected_ledger(facts)
     corr = facts["correction"]
@@ -157,14 +161,13 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
     ids = " List the shipment identifiers only, separated by commas."
     qs = []
 
-    def add(kind: str, expected, prompt: str) -> None:
+    def add(kind: str, expected, prompt: str, shipment: str | None = None) -> None:
         if not isinstance(expected, (str, int)):
             expected = ", ".join(sorted(expected))
-        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt})
+        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt,
+                   "shipment": shipment})
 
     for cat in CATEGORIES:
-        add("count", len(by_cat[cat]),
-            f"How many separate shipments of {cat} does the archive record?{num}")
         add("max", max(by_cat[cat], key=lambda s: s["qty"])["id"],
             f"Which shipment delivered the most crates of {cat}?{apply} Answer "
             f"with the shipment identifier only.")
@@ -182,37 +185,65 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
         add("depots-of", {s["depot"] for s in by_cat[cat]},
             f"Which depots received at least one shipment of {cat}? List the "
             f"depot names only, separated by commas.")
+        for d in DEPOTS:
+            both = [s["id"] for s in by_depot[d] if s["category"] == cat]
+            if both:  # an empty list has nothing to recall
+                add("list-cat-depot", both,
+                    f"List every shipment of {cat} delivered to the {d} depot.{ids}")
     for d in DEPOTS:
-        add("depot-count", len(by_depot[d]),
-            f"How many shipments were delivered to the {d} depot?{num}")
         if not by_depot[d]:
-            continue  # an empty list has nothing to recall
+            continue
         add("list-depot", [s["id"] for s in by_depot[d]],
             f"List every shipment delivered to the {d} depot.{ids}")
         add("categories-at", {s["category"] for s in by_depot[d]},
             f"Which kinds of goods did the {d} depot receive? List the kinds "
             f"only, separated by commas.")
-    for s in rng.sample(ships, CHAINS):
-        add("chain", facts["manager"][facts["forward"][s["depot"]]],
+    picked = rng.sample(ships, CHAINS + TWO_HOPS)
+    for s in picked[:CHAINS]:
+        to = facts["forward"][s["depot"]]
+        # Both parts must be right: a guessed surname alone is right one time
+        # in eight, a guessed depot and surname one time in 64.
+        add("chain", f"{to}, {facts['manager'][to]}",
             f"Shipment {s['id']} went to a depot that forwards its goods onward. "
-            f"Who manages the depot it is forwarded to? Answer with the surname only.")
+            f"Which depot is it forwarded to, and who manages that depot? Answer "
+            f"as: depot name, manager's surname.", s["id"])
+    for s in picked[CHAINS:]:
+        add("two-hop", facts["manager"][s["depot"]],
+            f"Who manages the depot that shipment {s['id']} was delivered to? "
+            f"Answer with the surname only.", s["id"])
     add("correction", corr["new"],
-        f"After corrections, how many crates did shipment {corr['id']} deliver?{num}")
+        f"After corrections, how many crates did shipment {corr['id']} deliver?{num}",
+        corr["id"])
     return qs
 
 
 def haystack_set(h: int) -> tuple[dict, list[dict], list[str]]:
-    """Facts, questions and sentences of haystack h, the same at every length."""
+    """Facts, questions and sentences of haystack h, the same at every length.
+
+    Each question about one shipment gets the depth its shipment's sentence is
+    planted at (build_haystack spreads sentences from 2% to 98%).
+    """
     rng = random.Random(SEED + h)
     facts = make_facts(rng)
-    return facts, build_questions(facts, rng), fact_sentences(facts)
+    questions = build_questions(facts, rng)
+    sentences = fact_sentences(facts)
+    at = {}
+    for i, sent in enumerate(sentences):
+        m = re.match(r"Shipment (S\d+) ", sent)
+        if m:
+            at[m.group(1)] = round(0.02 + 0.96 * i / max(1, len(sentences) - 1), 3)
+    for q in questions:
+        q["depth"] = at.get(q.pop("shipment")) if q.get("shipment") else None
+    return facts, questions, sentences
 
 
-def build_haystack(target_chars: int, sentences: list[str]) -> str:
+def build_haystack(target_chars: int, sentences: list[str], filler: bool = True) -> str:
     """longctx_quality's numbered filler, with the facts spread from 2% to 98%.
 
     Several facts can share a section; they are prepended in order. The last
-    section is padded to hit the character budget and holds no fact.
+    section is padded to hit the character budget and holds no fact. Without
+    filler (the control) only the sections holding facts remain, under the
+    same numbers, so the control reads like the haystack less the filler.
     """
     n = lq.SECTIONS
     headers = sum(len(f"[section {i}]\n") for i in range(n))
@@ -223,6 +254,8 @@ def build_haystack(target_chars: int, sentences: list[str]) -> str:
         depth = 0.02 + 0.96 * i / max(1, len(sentences) - 1)
         idx = min(n - 2, round(depth * (n - 1)))
         planted.setdefault(idx, []).append(s)
+    if not filler:
+        return "\n\n".join(f"[section {i}]\n{' '.join(planted[i])}" for i in sorted(planted))
     blocks = [" ".join(planted.get(i, [])) + (" " if i in planted else "")
               + lq.FILLER * reps for i in range(n)]
 
@@ -256,12 +289,11 @@ def score(expected: str, got: str, kind: str = "") -> bool:
     expected item named and nothing else of that type.
     """
     if kind in SET_KINDS:
-        got = got.replace(",", " ")
-        want = set(expected.split(", "))
-        if re.fullmatch(r"S\d+", next(iter(want))):
-            return set(re.findall(r"S\d+", got)) == want
-        names = DEPOTS if next(iter(want)) in DEPOTS else CATEGORIES
-        return {n for _, n in _names_in(got, names)} == want
+        want, have = answer_set(expected, got)
+        return have == want
+    if kind == "chain":
+        depot, manager = expected.split(", ")
+        return score(depot, got) and score(manager, got)
     got = got.replace(",", "").strip()
     if expected.isdigit():
         nums = re.findall(r"\d+", got)
@@ -273,6 +305,23 @@ def score(expected: str, got: str, kind: str = "") -> bool:
     # aloud names the intermediate depots' managers on the way.
     named = _names_in(got, MANAGERS if expected in MANAGERS else DEPOTS)
     return bool(named) and max(named)[1] == expected
+
+
+def answer_set(expected: str, got: str) -> tuple[set, set]:
+    """The expected set and the set of that type's items the answer names."""
+    got = got.replace(",", " ")
+    want = set(expected.split(", "))
+    if re.fullmatch(r"S\d+", next(iter(want))):
+        return want, set(re.findall(r"S\d+", got))
+    names = DEPOTS if next(iter(want)) in DEPOTS else CATEGORIES
+    return want, {n for _, n in _names_in(got, names)}
+
+
+def overlap(expected: str, got: str) -> tuple[float, float]:
+    """Precision and recall of a list answer: a near miss against a collapse."""
+    want, have = answer_set(expected, got)
+    hit = len(want & have)
+    return (round(hit / len(have), 3) if have else 0.0), round(hit / len(want), 3)
 
 
 def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
@@ -298,11 +347,14 @@ def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
         r = ask(o, model, prefix, q["prompt"])
         got = r["text"].strip()
         ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
-        rows.append({"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
-                     "kind": q["kind"], "expected": q["expected"], "got": got,
-                     "correct": ok, "prompt_tokens": r["prompt_tokens"],
+        row = {"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
+               "kind": q["kind"], "expected": q["expected"], "got": got,
+               "correct": ok, "depth": q.get("depth"), "prompt_tokens": r["prompt_tokens"],
                      "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
-                     "finish_reason": r["finish_reason"], "error": r["error"]})
+               "finish_reason": r["finish_reason"], "error": r["error"]}
+        if q["kind"] in SET_KINDS:
+            row["precision"], row["recall"] = overlap(q["expected"], got)
+        rows.append(row)
         print(f"   {q['kind']:<13} {'PASS' if ok else 'FAIL'} want={q['expected'][:24]:<24} "
               f"prompt={r['prompt_tokens']} cached={r['cached_tokens']} {r['wall_s']}s "
               f"-> {got[:30]!r}" + (f" | {r['error']}" if r["error"] else ""))
@@ -314,8 +366,10 @@ def run_control(o: Omlx, model: str) -> list[dict]:
     rows = []
     for h in range(HAYSTACKS):
         _, questions, sentences = haystack_set(h)
-        print(f"\n== control, haystack {h}: facts only, {len(questions)} questions")
-        rows += ask_all(o, model, lq.make_prefix("\n".join(sentences)), questions, 0, h)
+        print(f"\n== control, haystack {h}: the haystack's sections without filler, "
+              f"{len(questions)} questions")
+        rows += ask_all(o, model, lq.make_prefix(build_haystack(0, sentences, filler=False)),
+                        questions, 0, h)
     return rows
 
 
@@ -373,6 +427,20 @@ def summarize(rows: list[dict]) -> dict:
                 if c["asked"] and m["asked"]:
                     out["drop"][str(L)][k] = round(c["correct"] / c["asked"]
                                                    - m["correct"] / m["asked"], 3)
+    # Diagnostics beside the score: where in the window one-shipment questions
+    # fail, and how much of each list an answer got.
+    bands = [(0.0, 0.2), (0.2, 0.4), (0.4, 0.6), (0.6, 0.8), (0.8, 1.0)]
+    out["by_depth"], out["list_recall"] = {}, {}
+    for L in [0, *lengths]:
+        at = [r for r in rows if r["target_tokens"] == L]
+        out["by_depth"][str(L)] = {
+            f"{lo:.1f}-{hi:.1f}": _rate([r for r in at if r.get("depth") is not None
+                                         and lo <= r["depth"] < hi + (hi == 1.0)])
+            for lo, hi in bands}
+        out["list_recall"][str(L)] = {
+            k: round(sum(r["recall"] for r in sel) / len(sel), 3)
+            for k in SET_KINDS
+            if (sel := [r for r in at if r["kind"] == k and "recall" in r])}
     out["verified_prompt_tokens"] = {
         str(L): max((r["prompt_tokens"] for r in measured if r["target_tokens"] == L),
                     default=0)
@@ -423,8 +491,10 @@ def cmd_run(args) -> int:
     print(f"  {json.dumps(summ['by_kind'])}")
     print(f"  drop from control {json.dumps(summ['drop'])}")
     print(f"  capped answers {json.dumps(summ['capped'])}")
+    print(f"  by depth {json.dumps(summ['by_depth'])}")
+    print(f"  list recall {json.dumps(summ['list_recall'])}")
     path = ROOT / f"results/{args.label}.json"
-    path.write_text(json.dumps(stamp(payload, "longctx_hard"), indent=2))
+    path.write_text(json.dumps(stamp(payload, "longctx_hard", QUESTION_SET), indent=2))
     print(f"  saved -> {path.relative_to(ROOT)}")
     return 0
 
