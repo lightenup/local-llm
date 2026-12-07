@@ -6150,3 +6150,66 @@ Under these checks the lead reads between +9.6 and +16.9.
 **Not decided here:** whether v4 replaces v3. v3 stays the long role's
 version until then. No role changes: Qwen4 still fails the gate beside the
 lineup (§66).
+
+## 69. Long test v4.1 fails its pre-registered validation; Qwen4 reads long context far better
+
+*Added 2026-12-07. Long test "v4.1" (registry v5) against the criteria in
+`docs/validation/longctx_hard_v5.md`, written and committed before the runs.
+The 8-bit twice (16:31–20:21 and 21:06–23:46), Qwen4-35B-A3B oQ4e once
+(20:21–21:06), bare, temperature 0, thinking off, 925 questions per length
+plus a 925-question control. `results/longhard_v5_8bit_a.json`,
+`results/longhard_v5_8bit_b.json`, `results/longhard_v5_oq4e.json`;
+`python3 bench/longctx_hard_validate.py v5`.*
+
+### Scores
+
+| | control | 131k | 262k |
+|---|---|---|---|
+| 8-bit, run a | 665/925 | 563/925 = 60.9% [57.7, 64.0] | 483/925 = 52.2% [49.0, 55.4] |
+| 8-bit, run b | 660/925 | 556/925 = 60.1% [56.9, 63.2] | 507/925 = 54.8% [51.6, 58.0] |
+| Qwen4 oQ4e | 827/925 | 775/925 = 83.8% [81.3, 86.0] | 729/925 = 78.8% [76.1, 81.3] |
+
+### The four tests
+
+| # | test | result | passes |
+|---|---|---|---|
+| 1 | retest within ±2.5, containing 0 | run b − run a **+0.92 [−1.32, +3.16]** on 1,850 paired | no |
+| 2 | control at or above each length | every run; no kind more than 2 standard errors above its control | yes |
+| 3 | half-width at most 2.5 | Qwen4 − 8-bit **+24.8 [+22.2, +27.4]** and **+23.8 [+21.2, +26.5]**: half-widths 2.61 and 2.63 | no, narrowly |
+| 4 | at most 1% capped | 8-bit 194 and 180 of 2,775 (7.0% and 6.5%); Qwen4 0 | no |
+
+**Verdict under the pre-registered rule:** v5 stays a draft and v3 remains the
+`long` role's version.
+
+### What the runs show
+
+- **The repeat is worse than v4's and gets worse with length.** Outcomes
+  agreed on 1,403 of 1,850 measured questions (75.8%). Identical answer text
+  by length:
+  - control: 613/925 identical text, 816/925 same outcome;
+  - 131k: 401 and 724;
+  - 262k: 293 and 679.
+
+  The cause is under test tonight (`bench/t0_repeat.py`).
+- **The control now works as a floor.** No kind beat its control in any run.
+  In v4 and v3 chains did. Answering through an `Answer:` line, with depot
+  and manager asked separately, removed the presentation effect.
+- **The 8-bit does not keep to one line.** 7% of its answers ran to the
+  512-token cap. They narrate a scan of the archive section by section; 2 of
+  run a's 194 are repetition loops. 93% of its replies gave the `Answer:`
+  line, against Qwen4's 2,773 of 2,775. Test 4 failed on the model's
+  behaviour, not on the budget's size, but it failed.
+- **Qwen4 reads long context far better than the 8-bit on this test.** It
+  leads by 24 points at both lengths. Dropping every pair with a capped
+  answer still leaves +21.1 [+18.3, +23.8]. The lead is widest on lists
+  (every shipment to a depot: 26/36 against 5/36 on the control) and chains
+  (308 against 214 of 384 at 131k).
+- **Cost:** 3 h 50 m and 2 h 40 m per 8-bit run (262k alone 2 h 55 m and
+  1 h 46 m), 45 minutes for Qwen4.
+
+### What it means for the `long` role
+
+Nothing changes yet. v3 decides, and Qwen4 still fails the gate beside the
+lineup (§66). On v5, a test not yet adopted, the gap is far beyond any
+non-inferiority margin: on long-document reading Qwen4 is the better model.
+The memory gate, not the evidence on quality, keeps it out.

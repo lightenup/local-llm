@@ -82,6 +82,7 @@ entry here, so a new heading needs a name the day it is written.
 | §66 | Qwen4 under the new method |
 | §67 | the long test's own faults |
 | §68 | long test v4 validation |
+| §69 | long test v4.1 validation |
 
 ## Backlog items
 
