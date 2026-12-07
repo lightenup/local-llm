@@ -1855,7 +1855,9 @@ the 8-bit on the code suites, but from stored arms six weeks old, before the
 **Cost:** about 3–4 h; the 8-bit stays up if the candidates fit beside it.
 **Depends on:** D10.
 
-### A18. Qwen4-35B-A3B for `fast` and `long` — no role under the reworked method 2026-12-06, `reasoner` inconclusive, see §66
+### A18. Qwen4-35B-A3B for `fast` and `long` — CLOSED 2026-12-07, no role, see §66
+
+**Closed 2026-12-07.** `reasoner` came out equivalent over 2,400 paired questions (−0.08 [−1.31, +1.14]) and ahead on the tie-breaks (smaller, 2.3–2.7x faster), and failed the gate beside the shipped lineup: loading it evicted gemma and embed/rerank. No role. `trust_remote_code` switched off for the oQ4e; the Qwen4 builds can be deleted.
 
 **Status 2026-12-06 (FINDINGS §66).** Re-run under the reworked method: screen, then challenge cards in `docs/challenges/`. `coder` screened out; `fast` not shown non-inferior and blocked by the tool-schema suite and the thinking-off suites; `long` not shown non-inferior (the long test's power); `reasoner` inconclusive, −0.80 [−2.44, +0.84] thinking on. The rule leaves `reasoner` open to about 2,000 more paired mmlu_pro questions; otherwise the trial closes. Owner's call.
 

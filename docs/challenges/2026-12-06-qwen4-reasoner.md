@@ -110,3 +110,15 @@ check, the same suites thinking off, reads −2.0 [−4.7, +0.7], no collapse.
 **Verdict:** equivalent, ahead on the tie-breaks, and not shown to fit beside
 the lineup it would join, so the 8-bit keeps `reasoner` until a gate in that
 configuration passes. FINDINGS: Qwen4 under the new method (§66).
+
+### The gate in the reasoner configuration, 2026-12-07
+
+`bench/candidate_gate.py` with the shipped lineup loaded (the 8-bit, gemma,
+embed/rerank; `results/a18_gate_reasoner_beside.json`): loading Qwen4
+evicted gemma and the embed/rerank pair (pool 63.4 to 74.2 GiB), so the gate
+rejects it: "cannot serve while the lineup is resident". The lineup was
+restored with no drift.
+
+**Final verdict:** equivalent and ahead on the tie-breaks, and it fails the
+gate with the lineup it would join, so the 8-bit keeps `reasoner`. The trial
+closes.

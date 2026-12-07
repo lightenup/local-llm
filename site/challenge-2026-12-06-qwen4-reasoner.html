@@ -292,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Challenge card: Qwen4-35B-A3B-oQ4e for reasoner <span class="stamp">[generated at: 2026-12-06 23:20:50 CET]</span></h1>
+<h1>Challenge card: Qwen4-35B-A3B-oQ4e for reasoner <span class="stamp">[generated at: 2026-12-07 06:31:31 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html#challenge-cards">Method</a>
 </div>
@@ -327,6 +327,9 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <p>Equivalent, so the tie-breaks decide (<code>docs/METHOD.md</code>, Deciding), first difference wins:</p>
 <ol><li>Deterministic taskbench flips: no taskbench was run for <code>reasoner</code>; no evidence.</li><li>KL against bf16: between builds of one checkpoint only; does not apply.</li><li>Resident memory, oMLX's own accounting: Qwen4 33.0 GB loaded, the 8-bit 39.8 GB (its Splash KV pool is sized for <code>long</code>'s 262k). Qwen4 is smaller.</li><li>Speed: Qwen4 2.3–2.7x faster through the suites.</li></ol>
 <p>The tie-breaks favour the candidate. Adoption also needs every role's gate "with the lineup it would join", and that was not run for this role: the Qwen4 gate (<a href="findings.html#64-qwen4-35b-a3b-not-fast-and-the-only-model-here-that-reads-1m-tokens">§64</a>) ran in gemma's place. As <code>reasoner</code> Qwen4 joins beside the 8-bit (still <code>coder</code> and <code>long</code>), gemma (<code>fast</code>) and the embed/rerank pair: 39.8 + 21.5 + 33.0 + 1.3 = 95.6 GB, above oMLX's 80.9 GB soft target and its ~90 GB ceiling, and the plain 4-bit loaded beside the lineup on 2026-12-05 evicted gemma and the embed/rerank pair (<a href="findings.html#64-qwen4-35b-a3b-not-fast-and-the-only-model-here-that-reads-1m-tokens">§64</a>). The secondary check, the same suites thinking off, reads −2.0 [−4.7, +0.7], no collapse.</p>
-<p><strong>Verdict:</strong> equivalent, ahead on the tie-breaks, and not shown to fit beside the lineup it would join, so the 8-bit keeps <code>reasoner</code> until a gate in that configuration passes. FINDINGS: Qwen4 under the new method (<a href="findings.html#66-qwen4-under-the-reworked-method-no-role-reasoner-inconclusive">§66</a>).</p></main>
+<p><strong>Verdict:</strong> equivalent, ahead on the tie-breaks, and not shown to fit beside the lineup it would join, so the 8-bit keeps <code>reasoner</code> until a gate in that configuration passes. FINDINGS: Qwen4 under the new method (<a href="findings.html#66-qwen4-under-the-reworked-method-no-role-reasoner-inconclusive">§66</a>).</p>
+<h3 id="the-gate-in-the-reasoner-configuration-2026-12-07">The gate in the reasoner configuration, 2026-12-07</h3>
+<p><code>bench/candidate_gate.py</code> with the shipped lineup loaded (the 8-bit, gemma, embed/rerank; <code>results/a18_gate_reasoner_beside.json</code>): loading Qwen4 evicted gemma and the embed/rerank pair (pool 63.4 to 74.2 GiB), so the gate rejects it: "cannot serve while the lineup is resident". The lineup was restored with no drift.</p>
+<p><strong>Final verdict:</strong> equivalent and ahead on the tie-breaks, and it fails the gate with the lineup it would join, so the 8-bit keeps <code>reasoner</code>. The trial closes.</p></main>
 </div>
 </body></html>

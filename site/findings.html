@@ -292,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Findings: what was measured on this stack, and what it settled <span class="stamp">[generated at: 2026-12-06 23:20:50 CET]</span></h1>
+<h1>Findings: what was measured on this stack, and what it settled <span class="stamp">[generated at: 2026-12-07 06:31:31 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html">Method</a>
 </div>
@@ -1698,6 +1698,7 @@ Chat completion: model=Qwen3.8-27B-oQ4e-mtp ... prompt: 117801, finish_reason=st
 <p><strong>Verdict:</strong> no role for Qwen4-35B-A3B. The one result the rule left open was <code>reasoner</code>: about 2,000 more paired mmlu_pro questions would decide it, and the incumbent keeps the role meanwhile.</p>
 <h3 id="addendum-2026-12-06-2318-reasoner-equivalent-blocked-by-memory">Addendum, 2026-12-06 23:18: <code>reasoner</code> equivalent, blocked by memory</h3>
 <p>The card's one further run (mmlu_pro at 1,500, thinking on, 32,768-token budget, Qwen4 first this time) pooled with the first by question id: 2,400 paired questions, Qwen4 − 8-bit = <strong>−0.08 [−1.31, +1.14], equivalent</strong> within ±2 (113 discordant one way, 111 the other). On this run alone the 8-bit scored 83.3 and Qwen4 84.0; capped answers 44 against 22 of 1,900.</p>
-<p>The tie-breaks favour Qwen4: no taskbench evidence, KL does not apply, and it is smaller (33.0 GB loaded against the 8-bit's 39.8 GB, whose Splash KV pool is sized for 262k) and 2.3–2.7x faster. But a <code>reasoner</code> beside the 8-bit (still <code>coder</code> and <code>long</code>), gemma and the embed/rerank pair is 95.6 GB loaded, above oMLX's 80.9 GB soft target and ~90 GB ceiling; the gate in that configuration was not run, and the plain 4-bit loaded beside the lineup the day before evicted gemma and embed/rerank. So the 8-bit keeps <code>reasoner</code> until a gate with the lineup Qwen4 would join passes. The card left that gate out: it is required for every role (<code>docs/METHOD.md</code>, role specs), and a card should list it explicitly.</p></main>
+<p>The tie-breaks favour Qwen4: no taskbench evidence, KL does not apply, and it is smaller (33.0 GB loaded against the 8-bit's 39.8 GB, whose Splash KV pool is sized for 262k) and 2.3–2.7x faster. But a <code>reasoner</code> beside the 8-bit (still <code>coder</code> and <code>long</code>), gemma and the embed/rerank pair is 95.6 GB loaded, above oMLX's 80.9 GB soft target and ~90 GB ceiling; the gate in that configuration was not run, and the plain 4-bit loaded beside the lineup the day before evicted gemma and embed/rerank. So the 8-bit keeps <code>reasoner</code> until a gate with the lineup Qwen4 would join passes. The card left that gate out: it is required for every role (<code>docs/METHOD.md</code>, role specs), and a card should list it explicitly.</p>
+<p>The gate in that configuration ran on 2026-12-07 (<code>results/a18_gate_reasoner_beside.json</code>): loading Qwen4 beside the shipped lineup evicted gemma and the embed/rerank pair, and the gate rejects it. The trial closes with no role: Qwen4-35B-A3B matches the 8-bit as a reasoner at less memory and more than twice the speed, and this machine cannot hold it beside the models that hold the other roles.</p></main>
 </div>
 </body></html>

@@ -5984,3 +5984,10 @@ the lineup the day before evicted gemma and embed/rerank. So the 8-bit
 keeps `reasoner` until a gate with the lineup Qwen4 would join passes. The
 card left that gate out: it is required for every role (`docs/METHOD.md`,
 role specs), and a card should list it explicitly.
+
+The gate in that configuration ran on 2026-12-07
+(`results/a18_gate_reasoner_beside.json`): loading Qwen4 beside the shipped
+lineup evicted gemma and the embed/rerank pair, and the gate rejects it. The
+trial closes with no role: Qwen4-35B-A3B matches the 8-bit as a reasoner at
+less memory and more than twice the speed, and this machine cannot hold it
+beside the models that hold the other roles.

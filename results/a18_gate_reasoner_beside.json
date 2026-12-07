@@ -1,0 +1,52 @@
+[
+  {
+    "model_id": "Qwen4-35B-A3B-oQ4e-mtp",
+    "at": "2026-12-07T06:30:36",
+    "disk_gib": 34.44,
+    "config_model_type": "qwen4_moe",
+    "context": 1048576,
+    "mtp_compatible": true,
+    "mtp_reason": "",
+    "arch_supported": true,
+    "lineup": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "load_s": 17.8,
+    "resident_gib": 10.84,
+    "pool_gib": 74.23,
+    "lineup_survived_load": false,
+    "evicted_on_load": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "calls": [
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16720,
+        "wall_s": 4.6,
+        "finish": "length",
+        "head": ""
+      },
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 16720,
+        "wall_s": 1.9,
+        "finish": "length",
+        "head": ""
+      }
+    ],
+    "engine": {
+      "engine": "mlx",
+      "omlx_version": "0.8.5"
+    },
+    "lineup_survived_serving": false,
+    "coexists": false,
+    "verdict": "reject: cannot serve while the lineup is resident"
+  }
+]
