@@ -1,0 +1,451 @@
+{
+  "at": "2026-12-08T00:27:54",
+  "base": "http://127.0.0.1:8000",
+  "version": "",
+  "models": {
+    "object": "list",
+    "data": [
+      {
+        "id": "Qwen2.5-Coder-3B-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 16384
+      },
+      {
+        "id": "Qwen3-Embedding-0.6B-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "embedding",
+        "max_model_len": 32768
+      },
+      {
+        "id": "Qwen3-Reranker-0.6B-mxfp8",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "reranker",
+        "max_model_len": 40960
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-DFlash2",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-4bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-DFlash2",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-MTP-4bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-MTP-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen4-35B-A3B-4bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-6bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-8bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-Dflash2",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "llm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-FP8",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ4e-mtp",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ6e-mtp",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "Qwen4-35B-A3B-oQ8e-mtp",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 1048576
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-code",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-agent",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-reason",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-8bit:qwen-long",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-code",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-agent",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.8-27B-oQ4e-mtp:oq-long",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 262144
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-code",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-agent",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-31B-it-qat-OptiQ-4bit:g4-reason",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 122880
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-code",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-agent",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-code",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-agent",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-reason",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      },
+      {
+        "id": "Qwen3.6-35B-A3B-MLX-8bit:q36-long",
+        "object": "model",
+        "created": 1796686074,
+        "owned_by": "omlx",
+        "model_type": "vlm",
+        "max_model_len": 131072
+      }
+    ]
+  },
+  "model": "Qwen3.8-27B-8bit:qwen-long",
+  "memory_before": {
+    "wired_gib": 65.77,
+    "compressed_gib": 13.8,
+    "free_gib": 0.12,
+    "swap_used_gib": 4.65,
+    "server_rss_gib": 23.8
+  },
+  "calls": [
+    {
+      "ok": true,
+      "prompt_tokens": 210721,
+      "completion_tokens": 16,
+      "content_chunks": 16,
+      "ttft_s": 465.6,
+      "wall_s": 466.0,
+      "prefill_tps": 452.6,
+      "decode_tps": 36.7,
+      "finish": "length",
+      "head": "Here is a module-by-module description of the code provided. The codebase constitutes",
+      "usage": {
+        "prompt_tokens": 210721,
+        "completion_tokens": 16,
+        "total_tokens": 210737,
+        "input_tokens": 210721,
+        "output_tokens": 16,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 465.41,
+        "time_to_first_visible_token": 465.41,
+        "total_time": 465.81,
+        "prompt_eval_duration": 465.41,
+        "generation_duration": 0.41,
+        "prompt_tokens_per_second": 452.77,
+        "generation_tokens_per_second": 39.47
+      },
+      "call": "cold",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 66.34,
+        "compressed_gib": 13.48,
+        "free_gib": 0.14,
+        "swap_used_gib": 4.65,
+        "server_rss_gib": 23.85
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 210719,
+      "completion_tokens": 16,
+      "content_chunks": 16,
+      "ttft_s": 486.35,
+      "wall_s": 486.77,
+      "prefill_tps": 433.3,
+      "decode_tps": 35.9,
+      "finish": "length",
+      "head": "Here is a module-by-module description of the code provided. The codebase constitutes",
+      "usage": {
+        "prompt_tokens": 210719,
+        "completion_tokens": 16,
+        "total_tokens": 210735,
+        "input_tokens": 210719,
+        "output_tokens": 16,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 486.16,
+        "time_to_first_visible_token": 486.16,
+        "total_time": 486.57,
+        "prompt_eval_duration": 486.16,
+        "generation_duration": 0.42,
+        "prompt_tokens_per_second": 433.44,
+        "generation_tokens_per_second": 38.46
+      },
+      "call": "rep0",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 65.91,
+        "compressed_gib": 13.43,
+        "free_gib": 0.31,
+        "swap_used_gib": 4.65,
+        "server_rss_gib": 23.85
+      }
+    },
+    {
+      "ok": true,
+      "prompt_tokens": 210722,
+      "completion_tokens": 16,
+      "content_chunks": 16,
+      "ttft_s": 485.93,
+      "wall_s": 486.34,
+      "prefill_tps": 433.7,
+      "decode_tps": 36.3,
+      "finish": "length",
+      "head": "Here is a module-by-module description of the code provided. The codebase constitutes",
+      "usage": {
+        "prompt_tokens": 210722,
+        "completion_tokens": 16,
+        "total_tokens": 210738,
+        "input_tokens": 210722,
+        "output_tokens": 16,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "time_to_first_token": 485.72,
+        "time_to_first_visible_token": 485.72,
+        "total_time": 486.13,
+        "prompt_eval_duration": 485.72,
+        "generation_duration": 0.41,
+        "prompt_tokens_per_second": 433.83,
+        "generation_tokens_per_second": 38.97
+      },
+      "call": "rep1",
+      "arm": "default",
+      "memory": {
+        "wired_gib": 65.99,
+        "compressed_gib": 13.36,
+        "free_gib": 21.2,
+        "swap_used_gib": 4.65,
+        "server_rss_gib": 23.85
+      }
+    }
+  ],
+  "memory_after": {
+    "wired_gib": 65.99,
+    "compressed_gib": 13.36,
+    "free_gib": 21.2,
+    "swap_used_gib": 4.65,
+    "server_rss_gib": 23.85
+  },
+  "bench": {
+    "id": "probe",
+    "version": 1,
+    "stamped": "2026-12-07T23:51:54+00:00"
+  }
+}

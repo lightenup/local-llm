@@ -5994,6 +5994,10 @@ beside the models that hold the other roles.
 
 ## 67. The hard long test measured adding and sampling: version 3
 
+> **Correction 2026-12-08 (§70):** the 8-bit's base model carries
+> `force_sampling` at temperature 0.6, so v3's "temperature 0 on the bare
+> model" never reached it: its v3 baseline was sampled at 0.6.
+
 *Added 2026-12-07. Two controls on `bench/longctx_hard.py` version 2 with the
 8-bit through `qwen-long` (temperature 0.3, thinking off), then a rework.
 `results/longhard_control_facts_only_8bit.json`,
@@ -6078,6 +6082,11 @@ and 131k rows predate the finish-reason field; 131k left 130k tokens spare.
 
 ## 68. Long test v4 validated: it separates two models, but temperature 0 does not repeat
 
+> **Correction 2026-12-08 (§70):** the 8-bit ran sampled at temperature 0.6
+> (`force_sampling` on its base model), Qwen4 at temperature 0. The repeat
+> failure below is that sampling, not the stack, and the Qwen4 lead mixes
+> model and sampling.
+
 *Added 2026-12-07. The draft v4 of `bench/longctx_hard.py` (bench/versions.py)
 run three times, 11:00–16:12: the 8-bit twice (runs a and b) and
 Qwen4-35B-A3B oQ4e once, bare, temperature 0, thinking off, 553 questions per
@@ -6153,6 +6162,10 @@ lineup (§66).
 
 ## 69. Long test v4.1 fails its pre-registered validation; Qwen4 reads long context far better
 
+> **Correction 2026-12-08 (§70):** as for §68: the 8-bit was sampled at 0.6
+> and Qwen4 was not. Tests 1 and 3, and the 24-point lead, are confounded by
+> sampling; re-run with the 8-bit greedy before reading them.
+
 *Added 2026-12-07. Long test "v4.1" (registry v5) against the criteria in
 `docs/validation/longctx_hard_v5.md`, written and committed before the runs.
 The 8-bit twice (16:31–20:21 and 21:06–23:46), Qwen4-35B-A3B oQ4e once
@@ -6213,3 +6226,78 @@ Nothing changes yet. v3 decides, and Qwen4 still fails the gate beside the
 lineup (§66). On v5, a test not yet adopted, the gap is far beyond any
 non-inferiority margin: on long-document reading Qwen4 is the better model.
 The memory gate, not the evidence on quality, keeps it out.
+
+## 70. The 8-bit's "temperature 0" was sampling at 0.6: `force_sampling` on its base model
+
+*Added 2026-12-08. Night of 2026-12-07 to 2026-12-08, the homelab gateway
+off. `results/t0_repeat_8bit.json`, `results/longhard_v5_8bit_c131.json`,
+`results/longhard_v5_oq4e_b131.json`, `results/night_probe_*.json`.*
+
+### Why the 8-bit does not repeat
+
+`bench/t0_repeat.py` asked haystack 0's 307 control questions twice in each
+of four setups. Every setup repeated equally badly:
+
+| setup | identical text | same outcome |
+|---|---|---|
+| Splash with the DFlash draft, as served | 209/307 | 267/307 |
+| Splash, no draft | 201/307 | 267/307 |
+| oMLX's engine, no draft | 200/307 | 259/307 |
+| as served, prefix cache defeated | 199/307 | 265/307 |
+
+So the engine, the speculative draft and the prefix cache are not the cause.
+On the first 80 of those questions:
+
+| request | identical text |
+|---|---|
+| temperature 0 | 50/80 |
+| temperature 0, top_k 1 | 53/80 |
+| temperature 1e-5 | 50/80 |
+| temperature 0, top_p 1 | 44/80 |
+| temperature 0, seed 1 | 80/80 |
+| temperature 0, seed 2 | 77/80 |
+| seed 1 against seed 2 | 36/80; 33 against 46 correct |
+
+The request's sampling fields are ignored and the seed decides the answer:
+the requests are sampled. The 8-bit's base-model settings in oMLX read
+`force_sampling: true`, temperature 0.6, top_p 0.95, top_k 20. §7 records
+that `force_sampling` is deliberately *not* set on the base model, so that
+`bench/accuracy.py --sampling deterministic` keeps working. No other base
+model has it: gemma, the 4-bit and Qwen3.6 read false. Qwen4's reads false,
+and Qwen4 repeated its v4.1 131k run on 869 of 925 identical texts (903 same
+outcome), against the 8-bit's 396 and 401 of 925. When and how the setting
+reached the 8-bit is not known; no result file records it.
+
+What it touches:
+- **The long test from v3 on.** Every bare-8-bit run was sampled at 0.6, and
+  Qwen4 ran at 0. §67's baseline, §68's and §69's repeat failures and the
+  24-point Qwen4 lead are all confounded by sampling (corrections added
+  there). The v4.1 control-as-floor result and Qwen4's own numbers stand.
+- **The accuracy suites on the 8-bit,** for as long as the setting has been
+  there: oMLX ignores the client's sampling under `force_sampling`, so a
+  "deterministic" run of the bare 8-bit was sampled. Which runs are affected
+  is open until the date is known.
+- **The doctor** checks that profiles force sampling, not that base models
+  do not, so it passed throughout.
+
+### Quiet-night speed bars
+
+Measured as served, the lineup loaded, each call cold (a unique first line):
+
+| what | calls | result | stored bar |
+|---|---|---|---|
+| 8-bit `qwen-long`, asked for 261,000 tokens | 3 | **210,720 prompt tokens**: time to first token 466–486 s | 697–740 s at 262k |
+| gemma `g4m-agent`, 16k to 512 | 4 | 12.1, 14.6, 12.1, 14.1 s end to end (decode 71–85 tok/s) | 12.1–12.4 s |
+| 8-bit `qwen-code`, 16k to 512 | 4 | 28.5–29.2 s (decode 60–65 tok/s) | |
+
+- The probe's size estimate undershot: the long call was 210,720 tokens, not
+  262k, so it does not replace the 262k bar. Free memory fell to 0.1 GB, with
+  4.7 GB swapped.
+- Gemma varied by 20% with nothing else running: two calls decoded at 85
+  tok/s and two at 71–73. Live-stack interference does not explain all of
+  the fast role's speed noise.
+
+**Open, the owner's call:**
+- clear `force_sampling` (and the sampling fields) on the 8-bit's base model;
+- re-run the 8-bit's v4.1 validation runs greedy;
+- find when the setting changed, to bound which accuracy runs it touched.

@@ -83,6 +83,7 @@ entry here, so a new heading needs a name the day it is written.
 | §67 | the long test's own faults |
 | §68 | long test v4 validation |
 | §69 | long test v4.1 validation |
+| §70 | the 8-bit's forced sampling |
 
 ## Backlog items
 
