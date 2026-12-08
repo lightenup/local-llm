@@ -7,6 +7,7 @@ difference between two models within one version.
 
     python3 bench/longctx_hard_validate.py        # v2, v3 and v4 side by side
     python3 bench/longctx_hard_validate.py v5     # v5's four tests
+    python3 bench/longctx_hard_validate.py v5g v5 # the 8-bit re-run, Qwen4 from v5
 """
 import json, math, sys
 from pathlib import Path
@@ -74,10 +75,14 @@ def above_control(d, z=2.0):
     return out
 
 
-def criteria(tag):
-    """The four tests of docs/validation/longctx_hard_<tag>.md."""
+def criteria(tag, qtag=None):
+    """The four tests of docs/validation/longctx_hard_<tag>.md.
+
+    `qtag` takes the other model's run from another tag, when only the 8-bit
+    was re-run.
+    """
     a, b, q = (load(f"longhard_{tag}_8bit_a"), load(f"longhard_{tag}_8bit_b"),
-               load(f"longhard_{tag}_oq4e"))
+               load(f"longhard_{qtag or tag}_oq4e"))
     runs = {"8-bit a": a, "8-bit b": b, "Qwen4": q}
     for name, d in runs.items():
         if d: print(f"{tag} {name:8} lengths {lengths(d)}  control {control(d)}")
@@ -119,7 +124,7 @@ def criteria(tag):
 
 
 if len(sys.argv) > 1:
-    criteria(sys.argv[1])
+    criteria(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None)
     raise SystemExit(0)
 
 v4a, v4b, v4q = load("longhard_v4_8bit_a"), load("longhard_v4_8bit_b"), load("longhard_v4_oq4e")

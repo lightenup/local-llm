@@ -33,6 +33,14 @@ Bare models, temperature 0, thinking off, 131k and 262k plus the control, in
 this order: the 8-bit (run a), Qwen4-35B-A3B oQ4e (`trust_remote_code` on for
 the run only), the 8-bit again (run b). The homelab gateway is off.
 
+**Re-run 2026-12-08, before its results.** The 8-bit's runs a and b were
+sampled at 0.6 through `force_sampling` on its base model (FINDINGS §70). The
+setting was cleared on 2026-12-08 and greedy decoding was measured: 40 of 40
+identical at temperature 0, the same under seeds 1 and 2. The 8-bit runs
+again as `longhard_v5g_8bit_a` and `longhard_v5g_8bit_b`. Qwen4's run
+`longhard_v5_oq4e` stands, since it ran at temperature 0. The criteria are
+unchanged and read with `bench/longctx_hard_validate.py v5g v5`.
+
 ## Criteria
 
 v5 passes only if every one holds.
