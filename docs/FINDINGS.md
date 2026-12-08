@@ -6257,26 +6257,36 @@ On the first 80 of those questions:
 | temperature 0, seed 1 | 80/80 |
 | temperature 0, seed 2 | 77/80 |
 | seed 1 against seed 2 | 36/80; 33 against 46 correct |
+| temperature 0 against temperature 1.5, both seed 7 (first 40) | 37/40 |
+| control: gemma bare, no override, temperature 0 twice (first 40) | 37/40 |
 
 The request's sampling fields are ignored and the seed decides the answer:
-the requests are sampled. The 8-bit's base-model settings in oMLX read
+the requests are sampled. A request at temperature 1.5 answers as one at 0
+does. A model without the override repeats at temperature 0 about as well
+as the 8-bit does with a fixed seed (37 of 40, so greedy decoding here
+repeats about 92%, not 100%). The 8-bit's base-model settings in oMLX read
 `force_sampling: true`, temperature 0.6, top_p 0.95, top_k 20. §7 records
 that `force_sampling` is deliberately *not* set on the base model, so that
 `bench/accuracy.py --sampling deterministic` keeps working. No other base
 model has it: gemma, the 4-bit and Qwen3.6 read false. Qwen4's reads false,
 and Qwen4 repeated its v4.1 131k run on 869 of 925 identical texts (903 same
-outcome), against the 8-bit's 396 and 401 of 925. When and how the setting
-reached the 8-bit is not known; no result file records it.
+outcome), against the 8-bit's 396 and 401 of 925. The setting has been there
+since at least 2026-10-03: oMLX's settings backup of that date
+(`model_settings.json.bak-pre-unpin`) has it, and the 2026-09-05 backup
+(`results/backup/`) does not. How it got there is not known.
 
 What it touches:
 - **The long test from v3 on.** Every bare-8-bit run was sampled at 0.6, and
   Qwen4 ran at 0. §67's baseline, §68's and §69's repeat failures and the
   24-point Qwen4 lead are all confounded by sampling (corrections added
   there). The v4.1 control-as-floor result and Qwen4's own numbers stand.
-- **The accuracy suites on the 8-bit,** for as long as the setting has been
-  there: oMLX ignores the client's sampling under `force_sampling`, so a
-  "deterministic" run of the bare 8-bit was sampled. Which runs are affected
-  is open until the date is known.
+- **The accuracy suites: probably not, but open.** `bench/accuracy.py` asks
+  oMLX's accuracy runner for its `deterministic` sampling profile, a
+  server-side choice separate from the model's settings. Repeat 8-bit runs
+  agree on 98.6–99.4% of thinking-off outcomes (mmlu_pro and gsm8k, 500
+  each), against 79% for the long test at 131k. Whether `force_sampling`
+  overrides that profile is untested; §7's statement that it would was never
+  measured either.
 - **The doctor** checks that profiles force sampling, not that base models
   do not, so it passed throughout.
 
@@ -6291,8 +6301,8 @@ Measured as served, the lineup loaded, each call cold (a unique first line):
 | 8-bit `qwen-code`, 16k to 512 | 4 | 28.5–29.2 s (decode 60–65 tok/s) | |
 
 - The probe's size estimate undershot: the long call was 210,720 tokens, not
-  262k, so it does not replace the 262k bar. Free memory fell to 0.1 GB, with
-  4.7 GB swapped.
+  262k, so it does not replace the 262k bar. Free memory read 0.1 GB at the
+  start of the probe, with 4.7 GB swapped.
 - Gemma varied by 20% with nothing else running: two calls decoded at 85
   tok/s and two at 71–73. Live-stack interference does not explain all of
   the fast role's speed noise.
@@ -6300,4 +6310,6 @@ Measured as served, the lineup loaded, each call cold (a unique first line):
 **Open, the owner's call:**
 - clear `force_sampling` (and the sampling fields) on the 8-bit's base model;
 - re-run the 8-bit's v4.1 validation runs greedy;
-- find when the setting changed, to bound which accuracy runs it touched.
+- test whether `force_sampling` reaches the accuracy runner's
+  `deterministic` profile: one suite twice on the 8-bit with the setting
+  cleared, compared with the stored runs.
