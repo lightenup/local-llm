@@ -104,6 +104,12 @@ class Result:
     kind: str          # "behaviour" | "config" — how strong the evidence is
     detail: str = ""
     layer: str = ""
+    skipped: bool = False
+
+
+class Skip(Exception):
+    """Raised by a check that cannot run in the current state. It counts as a
+    pass, so the scheduled run does not alert, and is printed as SKIP."""
 
 
 @dataclass
@@ -112,12 +118,15 @@ class Doctor:
     results: list[Result] = field(default_factory=list)
 
     def check(self, layer, name, kind, fn):
+        skipped = False
         try:
             ok, detail = fn()
+        except Skip as e:
+            ok, detail, skipped = True, str(e), True
         except Exception as e:                    # a check that crashes is a fail
             ok, detail = False, f"{type(e).__name__}: {str(e)[:150]}"
-        self.results.append(Result(name, ok, kind, detail, layer))
-        mark = "PASS" if ok else "FAIL"
+        self.results.append(Result(name, ok, kind, detail, layer, skipped))
+        mark = "SKIP" if skipped else "PASS" if ok else "FAIL"
         tag = "obs " if kind == "behaviour" else "cfg "
         print(f"  [{mark}] {tag} {name:46s} {detail[:70]}")
         return ok
@@ -293,8 +302,22 @@ def check_engine_omlx(d: Doctor) -> None:
         want = sv.VARIANTS[SHIPPED_VARIANT].get("external_engine")
         if not want:
             return True, "in-process (no external engine shipped)"
-        o.chat([{"role": "user", "content": "Say ok."}],
-               model="Qwen3.8-27B-8bit:qwen-code", max_tokens=1)
+        # Flash-Next (~69 GB) and the 8-bit do not fit together, and oMLX
+        # refuses the load with a 507 rather than evicting. While a Flash-Next
+        # session holds the memory, skip: probing would fail, or worse, evict it.
+        def flash_next_blocks():
+            loaded = [m["id"] for m in o.models() if m.get("loaded")]
+            fn = [m for m in loaded if "Flash-Next" in m]
+            if fn and "Qwen3.8-27B-8bit" not in loaded:
+                raise Skip(f"{fn[0]} resident; the 8-bit cannot load beside it")
+        flash_next_blocks()
+        try:
+            o.chat([{"role": "user", "content": "Say ok."}],
+                   model="Qwen3.8-27B-8bit:qwen-code", max_tokens=1)
+        except OmlxError as e:
+            if "-> 507" in str(e):              # Flash-Next loaded meanwhile
+                flash_next_blocks()
+            raise
         snap = engine_snapshot(o, "Qwen3.8-27B-8bit")
         sp = snap.get("splash") or {}
         need = sv.CONTEXT_VARIANTS.get(SHIPPED_VARIANT, sv.CONTEXT_RESET)
@@ -541,10 +564,12 @@ def main() -> int:
         LAYERS[name](d)
 
     fails = [r for r in d.results if not r.ok]
+    skips = sum(1 for r in d.results if r.skipped)
     obs = sum(1 for r in d.results if r.kind == "behaviour")
     print("\n" + "=" * 78)
     print(f"  {len(d.results) - len(fails)}/{len(d.results)} checks pass "
-          f"({obs} observed, {len(d.results) - obs} config-only) "
+          + (f"({skips} skipped) " if skips else "")
+          + f"({obs} observed, {len(d.results) - obs} config-only) "
           f"in {time.perf_counter() - t0:.0f}s")
     if fails:
         print("\n  FAILURES:")
