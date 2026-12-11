@@ -6434,3 +6434,26 @@ sampled at its thinking set.
   7 distinct, against 1 of 10 from the bare model at 0.3 and 5 at 1.0: the
   card's temperature arrives. `python3 profiles/cards.py`: all 12 live
   profiles match their card.
+
+### Benchmarks through LiteLLM (D11 step 3)
+
+Three benchmark-only LiteLLM entries (`bench-qwen-code`, `bench-qwen-reason`,
+`bench-g4m-code`) point straight at oMLX's profiles, skipping llm_queue so the
+suites keep their batch of 8. They sit in access group `bench`: a client key
+gets 403 on them, and the bench key gets 403 on `coder`.
+`bench/accuracy.py --litellm ENTRY` hands oMLX's accuracy runner the entry as
+an external endpoint; oMLX never uploads external runs. Results are stamped
+as draft versions (`accuracy` v2, `accuracy_thinking` v3), not comparable with
+the greedy runs.
+
+The spike, 2026-12-11 (`results/acc_d11_spike_*.json`):
+- **sampling arrives.** `mmlu_pro`, 40 questions through `bench-qwen-code`
+  twice: 31 and 28 correct, identical answers on 31 of 40. The runner sends
+  temperature 0; the profile's 0.7 won. A greedy run repeats about 99% (§70).
+- **thinking arrives,** though the record hides it. `gsm8k`, 20 questions
+  through `bench-qwen-reason`: 19 correct, 142–537 completion tokens, all
+  stopped. The runner keeps only the final `content`, and its `thinking_used`
+  reads its own setting, which it forces off for external endpoints. One
+  question asked directly through the same entry returned 272 reasoning
+  tokens, as `reasoner` does (183). That thinking ran in the spike itself is
+  inferred from this, not recorded.

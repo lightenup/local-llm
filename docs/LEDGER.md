@@ -33,21 +33,15 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | tool-schema suite | v1 | 2 | 2026-12-11 | profile g4m-agent; profile g4m-card |
 | tool-schema suite | v1 *inferred* | 1 | 2026-12-06 | profile g4m-agent |
 
-### Qwen3.8-Flash-Next-oQ4e-mtp
-
-| benchmark | version | runs | dates | detail |
-|---|---|---|---|---|
-| long-context retrieval | v1 | 1 | 2026-12-10 |  |
-| taskbench (this stack's jobs) | v1 *inferred* | 1 | 2026-09-16 | profile fn-agent |
-| throughput | v1 *inferred* | 15 |  |  |
-
 ### Qwen3.8-27B-8bit
 
 | benchmark | version | runs | dates | detail |
 |---|---|---|---|---|
 | oMLX accuracy suites, thinking off | v1 *inferred* | 22 | 2026-12-01 to 2026-12-05 | humaneval,mbpp,livecodebench; thinking off; humaneval,mbpp,livecodebench; thinking off; 16384 tokens; livecodebench; thinking off; mathqa; thinking off; mmlu,ar |
+| oMLX accuracy suites, thinking off | v2 | 2 | 2026-12-11 | mmlu_pro; thinking off; 2048 tokens |
 | oMLX accuracy suites, thinking on | v1 *inferred* | 2 | 2026-12-05 | mmlu_pro,gsm8k; thinking on; 8192 tokens |
 | oMLX accuracy suites, thinking on | v2 *inferred* | 2 | 2026-12-06 | mmlu_pro,gsm8k; thinking on; 32768 tokens; mmlu_pro; thinking on; 32768 tokens |
+| oMLX accuracy suites, thinking on | v3 | 1 | 2026-12-11 | gsm8k; thinking on; 32768 tokens |
 | long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v2 *inferred* | 2 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v3 | 2 | 2026-12-07 |  |
@@ -58,6 +52,14 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | streamed serving probe | v1 | 2 | 2026-12-08 | profile qwen-code; profile qwen-long |
 | taskbench (this stack's jobs) | v1 *inferred* | 5 | 2026-11-27 to 2026-12-01 | profile qwen-agent; profile qwen-code |
 | throughput | v1 *inferred* | 31 |  |  |
+
+### Qwen3.8-Flash-Next-oQ4e-mtp
+
+| benchmark | version | runs | dates | detail |
+|---|---|---|---|---|
+| long-context retrieval | v1 | 1 | 2026-12-10 |  |
+| taskbench (this stack's jobs) | v1 *inferred* | 1 | 2026-09-16 | profile fn-agent |
+| throughput | v1 *inferred* | 15 |  |  |
 
 ### Qwen4-35B-A3B-oQ4e-mtp
 

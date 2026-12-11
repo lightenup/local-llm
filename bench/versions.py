@@ -36,14 +36,21 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
     Bench("accuracy", "oMLX accuracy suites, thinking off", 1, "bench/accuracy.py", (
         (1, "2026-09-05", "oMLX's bundled suites through its accuracy API, thinking off, "
                           "deterministic; the suites' own answer budgets."),
-    )),
+        (2, "2026-12-11", "Draft (backlog D11): through a LiteLLM benchmark entry to the "
+                          "served profile, so each arm samples at its model card's "
+                          "values, not greedy (accuracy.py --litellm). Not comparable "
+                          "with v1."),
+    ), draft=2),
     Bench("accuracy_thinking", "oMLX accuracy suites, thinking on", 2, "bench/accuracy.py", (
         (1, "2026-09-05", "Thinking on, answers capped at 8,192 tokens; a capped answer "
                           "scores wrong."),
         (2, "2026-12-06", "--max-tokens raises the answer budget (reasoner: 32,768). v1 "
                           "understates long thinkers by about 4 points on mmlu_pro (§66): "
                           "do not pair v1 with v2."),
-    )),
+        (3, "2026-12-11", "Draft (backlog D11): as v2, but through a LiteLLM benchmark "
+                          "entry to the served thinking profile, at its card's sampling "
+                          "(1.0 for Qwen3.8), not greedy. Not comparable with v2."),
+    ), draft=3),
     Bench("taskbench", "taskbench (this stack's jobs)", 1, "bench/taskbench.py", (
         (1, "2026-09-12", "44 tasks with deterministic verifiers: diagrams, tool calls, "
                           "two-turn tool use, Python."),

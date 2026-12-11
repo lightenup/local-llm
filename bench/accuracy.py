@@ -13,6 +13,15 @@ Suite groups map to the profiles being validated:
 
 NOTE: oMLX uploads any suite result with >=100 questions to omlx.ai community
 benchmarks (no opt-out setting exists). Use --samples 99 to stay fully local.
+
+--litellm ENTRY runs the suites through a LiteLLM benchmark entry
+(proxy/litellm-config.yaml, access group "bench") to the served profile, so the
+arm samples at its model card's values (backlog D11). oMLX sends temperature 0
+and the profile's force_sampling overrides it; the profile, not --thinking,
+decides whether the model thinks, so pass --thinking to match a thinking
+profile (it picks the version and the record). These runs are never uploaded.
+
+    python3 bench/accuracy.py code --label code_card_8bit --litellm bench-qwen-code
 """
 
 from __future__ import annotations
@@ -37,6 +46,19 @@ GROUPS: dict[str, list[str]] = {
     "safety": ["safetybench", "bbq"],
 }
 UPLOAD_THRESHOLD = 100  # _MIN_UPLOAD_QUESTIONS in omlx/admin/accuracy_upload.py
+LITELLM_BENCH_BASE = "http://127.0.0.1:4000/v1"
+BENCH_KEY_FILE = Path.home() / ".omlx" / "litellm_bench_key"
+
+
+def litellm_external(entry: str, max_tokens: int | None) -> dict:
+    """oMLX's external-endpoint config for a LiteLLM benchmark entry."""
+    import os
+    key = os.environ.get("LITELLM_BENCH_KEY") or BENCH_KEY_FILE.read_text().strip()
+    ext = {"base_url": os.environ.get("LITELLM_BENCH_BASE", LITELLM_BENCH_BASE),
+           "api_key": key, "model": entry}
+    if max_tokens:
+        ext["max_tokens_override"] = max_tokens
+    return ext
 
 
 def wait_for_idle(
@@ -119,6 +141,12 @@ def main() -> int:
              "runs cap at 8,192 by default and score capped answers wrong; the "
              "reasoner's primary comparison uses 32768 (METHOD, role specs).",
     )
+    ap.add_argument(
+        "--litellm",
+        metavar="ENTRY",
+        help="run through this LiteLLM benchmark entry at the served profile's "
+             "sampling (D11); --model then only names the base model for the record",
+    )
     ap.add_argument("--no-wait", action="store_true")
     ap.add_argument(
         "--dry-run",
@@ -151,7 +179,7 @@ def main() -> int:
     benchmarks = {s: args.samples for s in suites}
 
     o = Omlx()
-    uploads = args.samples == 0 or args.samples >= UPLOAD_THRESHOLD
+    uploads = not args.litellm and (args.samples == 0 or args.samples >= UPLOAD_THRESHOLD)
     print(f"== accuracy '{args.label}' group={args.group} on {args.model}")
     print(f"   suites={suites}")
     print(
@@ -174,8 +202,9 @@ def main() -> int:
         batch_size=args.batch,
         enable_thinking=args.thinking,
         sampling_profile=args.sampling,
-        model_id=args.model,
+        model_id=args.litellm or args.model,
         max_tokens=args.max_tokens,
+        external=litellm_external(args.litellm, args.max_tokens) if args.litellm else None,
     )
     if args.no_wait:
         print("   queued; not waiting")
@@ -201,7 +230,8 @@ def main() -> int:
             "benchmarks": benchmarks,
             "batch_size": args.batch,
             "enable_thinking": args.thinking,
-            "sampling_profile": args.sampling,
+            "sampling_profile": "served profile (LiteLLM)" if args.litellm else args.sampling,
+            "litellm_entry": args.litellm,
         },
         "variant": {
             k: v
@@ -218,8 +248,10 @@ def main() -> int:
         "results": fresh or allres,
     }
     payload["request"]["max_tokens"] = args.max_tokens
+    bench_id = "accuracy_thinking" if args.thinking else "accuracy"
     Omlx.save(f"acc_{args.label}",
-              stamp(payload, "accuracy_thinking" if args.thinking else "accuracy"))
+              stamp(payload, bench_id,
+                    {"accuracy": 2, "accuracy_thinking": 3}[bench_id] if args.litellm else None))
     print(f"   engine={engine_tag(payload)}")
 
     print(f"\n  {'suite':<16} {'score':>8} {'correct':>9} {'total':>7} {'time s':>8}  upload")

@@ -210,6 +210,40 @@ model_list:
       notes: "trial (A12); not wired"
 
 
+  # ---- benchmark entries, backlog D11 step 3 ----------------------------
+  # Primary comparisons run each arm at its served profile, through LiteLLM,
+  # so a run also shows the profile's sampling arrives. These skip llm_queue:
+  # it runs one request at a time and would turn the batch-8 accuracy suites
+  # into batch 1. Benchmark windows keep the homelab gateway off, as before.
+  # Access group "bench" only: client keys ("local") cannot reach them. A
+  # candidate gets its entry here for the duration of its comparison.
+  - model_name: bench-qwen-code
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-code
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "coder's profile, for the accuracy suites"
+
+  - model_name: bench-qwen-reason
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-reason
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "reasoner's profile, thinking on"
+
+  - model_name: bench-g4m-code
+    litellm_params:
+      model: openai/gemma-4-26B-A4B-it-oQ6e-mtp:g4m-code
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "gemma MoE code profile, the coder candidate (A17)"
+
   # ---- C3: role aliases -------------------------------------------------
   # One alias per ROLE, not per model, so swapping the model behind a role is
   # a one-line change here instead of an edit to every client. The mapping is
