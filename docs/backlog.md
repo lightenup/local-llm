@@ -2212,7 +2212,7 @@ Open:
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
 
-### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–3 done
+### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–4 done
 
 **Status 2026-12-11 (FINDINGS §72).** Steps 1 and 2 done: `profiles/cards.py`
 holds the three upstream cards, the doctor checks that no base model forces
@@ -2222,7 +2222,9 @@ is ignored on oMLX's MTP path, so the oQ4e and Flash-Next profiles leave it
 out. Step 3 done the same day: benchmark entries in LiteLLM (group `bench`),
 `accuracy.py --litellm`, and a spike showing the profile's sampling and
 thinking arrive. A17 ran the same day (§73: blocked by one task). Step 4
-started 2026-12-11 17:20 (`bench/d11_step4.sh`).
+done the same evening (§74): a code repeat at card sampling flips 11.6%, the
+`reasoner` bar is unchanged (+0.00 [−1.27, +1.27] against greedy). Next: step 5,
+long test v6 (criteria drafted, awaiting the owner).
 
 
 **Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy

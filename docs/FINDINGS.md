@@ -6495,3 +6495,43 @@ accuracy v2. Whether `py-diff` measures a contract or an unstated preference
 (a generator of lists also "splits a list into lists") is a question about
 the task, not this run; changing it now would be fitting the test to the
 result, so it waits for the owner and, if changed, a new card.
+
+## 74. The incumbent at card settings: code repeats flip 11.6%, the reasoner holds
+
+Backlog D11 step 4, run 2026-12-11 17:08–20:02 (`bench/d11_step4.sh`), the
+8-bit through the LiteLLM benchmark entries at the Qwen3.8 card's sampling.
+Accuracy v2 and accuracy_thinking v3 drafts; the gateway kept running.
+
+**Code repeat noise.** The 8-bit's code suites a second time
+(`acc_d11_code_8bit_b`), paired against A17's run of the same model and
+profile (`results/paired_d11_repeat_code.json`):
+
+| suite | run a | run b | flips |
+|---|---|---|---|
+| humaneval | 92.7 | 93.3 | 7 of 164 |
+| mbpp | 78.4 | 81.6 | 44 of 500 |
+| livecodebench | 82.4 | 82.8 | 84 of 500 |
+| pooled, 1,164 | 82.1 | 83.8 | 135 (11.6%), +1.63 [−0.32, +3.59] |
+
+- A repeat at 0.7 / 0.80 / 20 flips 11.6% of answers, against about 5% greedy
+  (§59) and 12.6% between the 8-bit and the gemma MoE in A17 (§73). Most of
+  the flips in a two-model comparison at card sampling are repeat noise; the
+  paired interval already counts them, so a single run per arm reads to
+  about ±2.0 on 1,164 questions. A17's +7.13 is well outside that.
+- No drift: the interval contains 0. mbpp moved +3.2 on its own (p 0.023,
+  0.068 after Holm), the size of effect a single-suite reading at 500 cannot
+  separate from noise.
+- The `coder` bar at card settings: 82.1–83.8% pooled (two runs).
+
+**The reasoner's bar.** mmlu_pro and gsm8k at 500, thinking on, 32,768-token
+budget, through `bench-qwen-reason` (1.0 / 0.95 / 20): 85.4 and 97.0, no
+capped answers. Paired against the greedy run of 2026-12-06
+(`acc_card_reason_8bit`, 85.0 / 97.4): 21 flips each way over 1,000
+questions, +0.00 [−1.27, +1.27] (`results/paired_d11_reason_greedy_vs_card.json`;
+stored arm and different versions, so a description, not a decision).
+Thinking at temperature 1.0 changes 4.2% of answers against greedy and
+neither direction wins: the `reasoner` bar is unchanged by D11.
+
+Assumed, not measured: the reasoner's repeat noise at card sampling. One run
+only; 42 discordant of 1,000 against a greedy arm puts an upper bound near
+4%, well under the code suites'.

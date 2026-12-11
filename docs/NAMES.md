@@ -87,6 +87,7 @@ entry here, so a new heading needs a name the day it is written.
 | §71 | Flash-Next at 262k |
 | §72 | cards against profiles |
 | §73 | gemma `coder` at card settings |
+| §74 | incumbent bars at card settings |
 
 ## Backlog items
 

@@ -51,10 +51,10 @@ Runs per benchmark and version, with the date range and what the runs were. Newe
 | benchmark | version | runs | dates | detail |
 |---|---|---|---|---|
 | oMLX accuracy suites, thinking off | v1 *inferred* | 22 | 2026-12-01 to 2026-12-05 | humaneval,mbpp,livecodebench; thinking off; humaneval,mbpp,livecodebench; thinking off; 16384 tokens; livecodebench; thinking off; mathqa; thinking off; mmlu,ar |
-| oMLX accuracy suites, thinking off | v2 | 3 | 2026-12-11 | humaneval,mbpp,livecodebench; thinking off; 16384 tokens; mmlu_pro; thinking off; 2048 tokens |
+| oMLX accuracy suites, thinking off | v2 | 4 | 2026-12-11 | humaneval,mbpp,livecodebench; thinking off; 16384 tokens; mmlu_pro; thinking off; 2048 tokens |
 | oMLX accuracy suites, thinking on | v1 *inferred* | 2 | 2026-12-05 | mmlu_pro,gsm8k; thinking on; 8192 tokens |
 | oMLX accuracy suites, thinking on | v2 *inferred* | 2 | 2026-12-06 | mmlu_pro,gsm8k; thinking on; 32768 tokens; mmlu_pro; thinking on; 32768 tokens |
-| oMLX accuracy suites, thinking on | v3 | 1 | 2026-12-11 | gsm8k; thinking on; 32768 tokens |
+| oMLX accuracy suites, thinking on | v3 | 2 | 2026-12-11 | gsm8k; thinking on; 32768 tokens; mmlu_pro,gsm8k; thinking on; 32768 tokens |
 | long-context reasoning | v1 *inferred* | 1 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v2 *inferred* | 2 | 2026-12-06 | profile qwen-long |
 | long-context reasoning | v3 | 2 | 2026-12-07 |  |

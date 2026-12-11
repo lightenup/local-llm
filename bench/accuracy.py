@@ -184,10 +184,13 @@ def main() -> int:
     print(f"   suites={suites}")
     print(
         f"   samples={'full' if args.samples == 0 else args.samples} "
-        f"batch={args.batch} thinking={args.thinking} sampling={args.sampling}"
+        f"batch={args.batch} thinking={args.thinking} "
+        + (f"sampling=served profile ({args.litellm})" if args.litellm
+           else f"sampling={args.sampling}")
         + (f" max_tokens={args.max_tokens}" if args.max_tokens else "")
     )
-    print(f"   omlx.ai upload: {'YES' if uploads else 'no (under 100 samples)'}")
+    why = "external runs never upload" if args.litellm else "under 100 samples"
+    print(f"   omlx.ai upload: {'YES' if uploads else f'no ({why})'}")
 
     if args.dry_run:
         print("   dry run: nothing queued")
