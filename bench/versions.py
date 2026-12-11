@@ -98,7 +98,13 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "with v4. Superseded 2026-12-11 before its greedy re-run "
                           "finished: primary comparisons move to vendor settings "
                           "(backlog D11); no verdict."),
-    ), draft=5),
+        (6, "2026-12-11", "Draft, under validation against criteria written before its "
+                          "runs (docs/validation/longctx_hard_v6.md). v5's questions "
+                          "through a LiteLLM benchmark entry at the served profile's "
+                          "sampling, the vendor card's (backlog D11), not the bare model "
+                          "at temperature 0; an answer stopped at the 512-token cap scores "
+                          "wrong. Two runs per model. Not comparable with v5."),
+    ), draft=6),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "
                           "benchmark API."),

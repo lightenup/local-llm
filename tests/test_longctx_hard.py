@@ -150,9 +150,54 @@ class Score(unittest.TestCase):
         self.assertEqual(s["overall"], {"correct": 1, "asked": 2})
         self.assertEqual(s["drop"]["1000"]["chain"], 0.5)
 
+    def test_capped_answer_scores_wrong(self):
+        # v6: a reply stopped at the cap never gave its answer (§69).
+        q = {"expected": "S1", "kind": "largest"}
+        done = {"ok": True, "finish_reason": "stop"}
+        self.assertTrue(lh.scored(done, q, "Answer: S1"))
+        self.assertFalse(lh.scored({**done, "finish_reason": "length"}, q, "Answer: S1"))
+        self.assertFalse(lh.scored({**done, "ok": False}, q, "Answer: S1"))
+
     def test_exact_mcnemar(self):
         self.assertEqual(lh.exact_mcnemar(0, 0), 1.0)
         self.assertAlmostEqual(lh.exact_mcnemar(0, 6), 0.03125)
+
+
+class Request(unittest.TestCase):
+    """v6 asks through a LiteLLM entry and sends no sampling fields (D11)."""
+
+    def test_no_sampling_fields(self):
+        seen = {}
+
+        class Chat:
+            def timed_chat(self, messages, model, **kw):
+                seen.update(kw, model=model)
+                return {"text": "Answer: S1", "prompt_tokens": 9, "cached_tokens": 0,
+                        "wall_s": 0.1, "finish_reason": "stop"}
+
+        r = lh.ask(Chat(), "bench-qwen-long", [], "q")
+        self.assertTrue(r["ok"])
+        self.assertEqual(seen["model"], "bench-qwen-long")
+        self.assertEqual(seen["max_tokens"], lh.MAX_TOKENS)
+        for f in ("temperature", "top_p", "top_k", "chat_template_kwargs", "presence_penalty"):
+            self.assertNotIn(f, seen)
+
+    def test_client_points_at_litellm_with_the_bench_key(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"LITELLM_BENCH_KEY": "k",
+                                          "LITELLM_BENCH_BASE": "http://h:4000/v1"}):
+            c = lh.litellm_client()
+        self.assertEqual((c.base, c.api_key), ("http://h:4000", "k"))
+
+    def test_profile_snapshot(self):
+        class O:
+            def list_profiles(self, model):
+                return [{"name": "longctx", "api_name": "qwen-long",
+                         "settings": {"temperature": 0.7}}]
+        snap = lh.profile_snapshot(O(), "m", "qwen-long")
+        self.assertEqual(snap["settings"], {"temperature": 0.7})
+        self.assertEqual(lh.profile_snapshot(O(), "m", "nope"), {})
 
 
 if __name__ == "__main__":

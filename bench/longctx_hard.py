@@ -28,13 +28,20 @@ length where dilution beat the model. Facts are spread evenly from 2% to 98%
 depth. Two models run on the same seed pair question by question
 (`compare`).
 
+Version 6 (2026-12-11, a draft, docs/validation/longctx_hard_v6.md) asks
+v5's questions through a LiteLLM benchmark entry at the served profile's
+sampling, the vendor card's (backlog D11), instead of the bare model at
+temperature 0. The request carries no sampling fields; the profile's
+`force_sampling` decides. An answer that stops at the token cap scores wrong,
+as in the accuracy suites: v5 read the whole of a capped narration.
+
 Haystack sizing, the prefix cache and the request path are longctx_quality's:
 the first question per haystack pays the prefill, the rest are cache hits,
 every request records cached_tokens.
 
-    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit \\
-        --lengths 131072 262144 --label longhard_8bit_v3
-    python3 bench/longctx_hard.py compare longhard_8bit_v3 longhard_candidate_v3
+    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit:qwen-long \\
+        --litellm bench-qwen-long --lengths 131072 262144 --label longhard_v6_8bit_a
+    python3 bench/longctx_hard.py compare longhard_v6_8bit_a longhard_v6_q4_a
 """
 
 from __future__ import annotations
@@ -52,6 +59,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import longctx_quality as lq  # noqa: E402
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
+from accuracy import BENCH_KEY_FILE, LITELLM_BENCH_BASE  # noqa: E402
 from omlx_client import Omlx, OmlxError  # noqa: E402
 from versions import stamp  # noqa: E402
 
@@ -61,8 +69,10 @@ SEED = 20261207
 # arithmetic, temperature 0, a facts-only control (§67). 4: a draft under
 # validation (bench/versions.py), about 600; v3's code is at commit 6eaf866.
 # 5 ("v4.1"): a draft, v4's faults fixed and about 900 per length (§68); v4's
-# code is at commit 51cea1c.
-QUESTION_SET = 5
+# code is at commit 51cea1c. 6: a draft, v5's questions through a LiteLLM
+# benchmark entry at the vendor card's sampling (D11), capped answers wrong;
+# v5's code is at commit 9c1415c.
+QUESTION_SET = 6
 HAYSTACKS = 3
 CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges",
               "bearing assemblies", "gasket kits")
@@ -349,13 +359,21 @@ def overlap(expected: str, got: str) -> tuple[float, float]:
     return (round(hit / len(have), 3) if have else 0.0), round(hit / len(want), 3)
 
 
+def litellm_client() -> Omlx:
+    """A chat client for the LiteLLM benchmark entries (the bench key)."""
+    import os
+    key = os.environ.get("LITELLM_BENCH_KEY") or BENCH_KEY_FILE.read_text().strip()
+    base = os.environ.get("LITELLM_BENCH_BASE", LITELLM_BENCH_BASE)
+    return Omlx(base.removesuffix("/v1"), key)
+
+
 def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
-    """lq.ask at temperature 0 with thinking off, on the bare model."""
+    """One question through a benchmark entry: no sampling fields, the
+    served profile decides temperature and thinking (v6, D11)."""
     messages = prefix + [{"role": "user", "content": prompt}]
     try:
-        r = o.timed_chat(messages, model=model, max_tokens=MAX_TOKENS, temperature=0.0,
-                         timeout=lq.REQUEST_TIMEOUT,
-                         chat_template_kwargs={"enable_thinking": False})
+        r = o.timed_chat(messages, model=model, max_tokens=MAX_TOKENS,
+                         timeout=lq.REQUEST_TIMEOUT)
         return {"ok": True, "text": r["text"], "prompt_tokens": r["prompt_tokens"],
                 "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
                 "finish_reason": r["finish_reason"], "error": None}
@@ -391,6 +409,12 @@ class Checkpoint:
 CHECKPOINT: Checkpoint | None = None
 
 
+def scored(r: dict, q: dict, got: str) -> bool:
+    """Correct only if the reply finished: v6 scores a capped answer wrong."""
+    return (bool(r["ok"]) and r["finish_reason"] != "length"
+            and score(q["expected"], got, q["kind"]))
+
+
 def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
             target: int, h: int) -> list[dict]:
     rows = []
@@ -401,7 +425,7 @@ def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
             continue
         r = ask(o, model, prefix, q["prompt"])
         got = r["text"].strip()
-        ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
+        ok = scored(r, q, got)
         row = {"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
                "kind": q["kind"], "expected": q["expected"], "got": got,
                "correct": ok, "depth": q.get("depth"),
@@ -533,26 +557,27 @@ def cmd_run(args) -> int:
     global CHECKPOINT
     o = Omlx()
     CHECKPOINT = Checkpoint(args.label, args.resume)
-    # Version 3 runs on the bare model: temperature 0, thinking off, whatever
-    # the role's profile samples at (bench/versions.py).
-    model = args.model.split(":", 1)[0]
-    if model != args.model:
-        print(f"   note: profile dropped, v3 asks the bare model {model} at temperature 0")
-    print(f"== longctx hard v{QUESTION_SET} on {model}, lengths {args.lengths}")
-    rows = [] if args.no_control else run_control(o, model)
+    # --model names the base model (calibration, engine record) and the
+    # profile the entry serves (the record); questions go to the entry.
+    model, _, profile = args.model.partition(":")
+    chat, entry = litellm_client(), args.litellm
+    print(f"== longctx hard v{QUESTION_SET} on {model} through {entry} "
+          f"(profile {profile or '?'}), lengths {args.lengths}")
+    rows = [] if args.no_control else run_control(chat, entry)
     calib = lq.calibrate(o, model, [0.5, 0.95])
     for L in args.lengths:
         t0 = time.perf_counter()
         try:
-            rows += run_length(o, model, L, calib)
+            rows += run_length(chat, entry, L, calib)
         except (OmlxError, OSError) as e:
             print(f"!! length {L} aborted: {type(e).__name__}: {str(e)[:200]}")
         print(f"   length {L} took {time.perf_counter() - t0:.0f}s")
     payload = {"label": args.label, "model": model,
                "timestamp": datetime.now(timezone.utc).isoformat(),
                "seed": SEED, "question_set": QUESTION_SET, "haystacks": HAYSTACKS,
-               "request": {"temperature": 0.0, "enable_thinking": False,
-                           "max_tokens": MAX_TOKENS},
+               "request": {"sampling": "served profile (LiteLLM)", "litellm_entry": entry,
+                           "max_tokens": MAX_TOKENS, "capped_scores_wrong": True},
+               "profile": profile_snapshot(o, model, profile),
                "calibration": calib, "rows": rows,
                "summary": summarize(rows),
                "variant": lq.variant_snapshot(o, model),
@@ -572,6 +597,18 @@ def cmd_run(args) -> int:
     print(f"  saved -> {path.relative_to(ROOT)}")
     CHECKPOINT.done()
     return 0
+
+
+def profile_snapshot(o: Omlx, model: str, profile: str) -> dict:
+    """The served profile's settings at run time, for the record."""
+    try:
+        for p in o.list_profiles(model):
+            if profile in (p.get("api_name"), p.get("name")):
+                return {"name": p.get("name"), "api_name": p.get("api_name"),
+                        "settings": p.get("settings", {})}
+    except (OmlxError, OSError, Exception):  # noqa: BLE001
+        pass
+    return {}
 
 
 def cmd_compare(args) -> int:
@@ -606,7 +643,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--model", required=True)
+    r.add_argument("--model", required=True,
+                   help="base model and served profile, e.g. Qwen3.8-27B-8bit:qwen-long")
+    r.add_argument("--litellm", required=True, metavar="ENTRY",
+                   help="the LiteLLM benchmark entry serving that profile (D11)")
     r.add_argument("--lengths", type=int, nargs="+", default=[131072, 262144])
     r.add_argument("--label", required=True)
     r.add_argument("--resume", action="store_true",

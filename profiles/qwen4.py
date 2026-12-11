@@ -91,10 +91,13 @@ PROFILES: list[dict] = [
         "name": "longctx",
         "api_name": "q4-long",
         "display_name": "Qwen4 35B-A3B oQ4e — Long context",
-        "description": "Trial (backlog A18). Thinking off; capped at 131,072 until verified longer.",
+        "description": "Long test v6 arm (D11). Thinking off at the card's non-thinking "
+                       "sampling; capped at 131,072 until verified longer.",
         "settings": {
-            "temperature": 0.3,
-            "top_p": 0.9,
+            # The card's non-thinking set (profiles/cards.py) for long test v6;
+            # presence_penalty 1.5 left out: the MTP path ignores it (§72).
+            "temperature": 0.7,
+            "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,

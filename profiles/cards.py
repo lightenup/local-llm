@@ -50,6 +50,16 @@ CARDS: dict[str, dict] = {
         "thinks_by_default": True,
         "modes": _QWEN38,
     },
+    "Qwen/Qwen4-35B-A3B": {
+        # The card's text read from Qwen's own FP8 repo, downloaded for the
+        # Qwen4 trial: the same two sets as Qwen3.8, under "Quickstart" and
+        # "Best Practices". generation_config.json holds the thinking set.
+        # A v6 long-test arm (docs/validation/longctx_hard_v6.md), no role.
+        "source": "https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8",
+        "read": "2026-12-11",
+        "thinks_by_default": True,
+        "modes": _QWEN38,
+    },
     "google/gemma-4-26B-A4B-it": {
         # "Best Practices > Sampling Parameters": "Use the following
         # standardized sampling configuration across all use cases". No
@@ -69,6 +79,7 @@ UPSTREAM = {
     "Qwen3.8-27B-oQ4e-mtp": "Qwen/Qwen3.8-27B",
     "Qwen3.8-Flash-Next-oQ4e-mtp": "Qwen/Qwen3.8-Flash-Next",
     "gemma-4-26B-A4B-it-oQ6e-mtp": "google/gemma-4-26B-A4B-it",
+    "Qwen4-35B-A3B-oQ4e-mtp": "Qwen/Qwen4-35B-A3B",
 }
 
 # Card fields an engine cannot apply, so the profile carries the neutral value
@@ -77,6 +88,7 @@ UPSTREAM = {
 NOT_APPLICABLE = {
     "Qwen3.8-27B-oQ4e-mtp": {"presence_penalty": "oMLX's MTP path ignores it (§72)"},
     "Qwen3.8-Flash-Next-oQ4e-mtp": {"presence_penalty": "oMLX's MTP path ignores it (§72)"},
+    "Qwen4-35B-A3B-oQ4e-mtp": {"presence_penalty": "oMLX's MTP path ignores it (§72)"},
 }
 
 # Profile sets that serve something (profiles/apply.py names): the lineup's

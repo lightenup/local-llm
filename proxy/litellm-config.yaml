@@ -244,6 +244,28 @@ model_list:
       access_groups: ["bench"]
       notes: "gemma MoE code profile, the coder candidate (A17)"
 
+  # Long test v6 (D11 step 5, docs/validation/longctx_hard_v6.md). The long
+  # test asks one question at a time, so skipping the queue costs nothing; it
+  # skips it for the same path as the suites. A 262k cold prefill takes up to
+  # about 740 s, inside request_timeout.
+  - model_name: bench-qwen-long
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-long
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "long's profile, thinking off, for long test v6"
+
+  - model_name: bench-q4-long
+    litellm_params:
+      model: openai/Qwen4-35B-A3B-oQ4e-mtp:q4-long
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "Qwen4 at its card, long test v6's second model; no role"
+
   # ---- C3: role aliases -------------------------------------------------
   # One alias per ROLE, not per model, so swapping the model behind a role is
   # a one-line change here instead of an edit to every client. The mapping is

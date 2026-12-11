@@ -53,7 +53,7 @@ Harness: `bench/longctx_quality.py`.
 |---|---|---|
 | v1 | 2026-09-06 | Five needles and one two-needle sum per length, through the role's profile. |
 
-## long-context reasoning (`longctx_hard`), current v3, draft v5 under validation
+## long-context reasoning (`longctx_hard`), current v3, draft v6 under validation
 
 Harness: `bench/longctx_hard.py`.
 
@@ -64,6 +64,7 @@ Harness: `bench/longctx_hard.py`.
 | v3 | 2026-12-07 | Arithmetic questions (sum, difference, per-depot sum) replaced by exhaustive-recall questions scored as sets: they failed on 979 tokens of bare facts, so they measured arithmetic, not context. Answers at temperature 0 through the bare model with thinking off, not the profile's 0.3 sampling, which flipped 18% of answers between repeats. A facts-only control per run. 48 shipments and two haystacks per length for about 200 questions. Not comparable with v1 or v2. |
 | v4 | 2026-12-07 | Draft, under validation; v3 decides until it is adopted. The control keeps the haystack's numbered sections without filler; counts dropped; chains answer the forwarded depot and its manager; per-category-per-depot lists and two-hop managers added; list precision and recall and fact depth recorded. 96 shipments, three haystacks, about 600 questions per length. Not comparable with v3. |
 | v5 | 2026-12-07 | Draft "v4.1", under validation against criteria written before its runs (docs/validation/longctx_hard_v5.md). v4's faults fixed: every prompt asks for a final "Answer:" line and that line is scored, not the last item named; 512-token answers; no whole-category lists. 192 shipments and 12 depots per haystack, three haystacks, about 900 questions per length. Not comparable with v4. Superseded 2026-12-11 before its greedy re-run finished: primary comparisons move to vendor settings (backlog D11); no verdict. |
+| v6 | 2026-12-11 | Draft, under validation against criteria written before its runs (docs/validation/longctx_hard_v6.md). v5's questions through a LiteLLM benchmark entry at the served profile's sampling, the vendor card's (backlog D11), not the bare model at temperature 0; an answer stopped at the 512-token cap scores wrong. Two runs per model. Not comparable with v5. |
 
 ## throughput (`throughput`), current v1
 
