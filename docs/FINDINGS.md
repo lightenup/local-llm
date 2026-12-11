@@ -6313,3 +6313,35 @@ Measured as served, the lineup loaded, each call cold (a unique first line):
 - test whether `force_sampling` reaches the accuracy runner's
   `deterministic` profile: one suite twice on the 8-bit with the setting
   cleared, compared with the stored runs.
+
+## 71. Flash-Next alone reads its full 262k window
+
+*Added 2026-12-10. `results/longctx_fn_oq4e_solo.json`. The oQ4e checkpoint
+re-downloaded the same day; nothing else loaded.*
+
+Flash-Next has no role since 2026-12-10: it is picked by hand in opencode,
+with the lineup unloaded. Its profiles were capped at 131,072 tokens, half
+the checkpoint's native 262,144, because nothing above 131k had been
+measured (§26). `bench/longctx_quality.py` ran through `fn-code` (thinking
+off), with the cap lifted for the run:
+
+| | 131k | 262k |
+|---|---|---|
+| prompt tokens sent | 130,760 | 261,826 |
+| retrieval, depths 0.05–0.95 | 5/5 | 5/5 |
+| multi-hop | pass | pass |
+| cold prefill (first question) | 54 s | 120 s |
+| later questions, prefix cache | 1–8 s | 2–8 s |
+
+- About 2,180 tokens/s of cold prefill at 262k. The 8-bit's stored bar is
+  697–740 s at 262k (§70).
+- No request was refused for memory. Peak memory was not recorded, so the
+  headroom at 262k is unmeasured.
+- Thinking on (`fn-reason`) at this length was not run.
+
+**Applied:** all three `fn-*` profiles, their LiteLLM entries and the
+opencode entries now allow 262,144 tokens. `fn-code` and `fn-agent` also
+take the vendor's `presence_penalty` 1.5 (1% of decode with MTP,
+`results/fn_mtp_check.json`; its effect on quality is unmeasured). The
+window holds only with Flash-Next alone: beside the 8-bit it does not
+serve at all (§27).

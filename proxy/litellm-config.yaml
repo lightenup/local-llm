@@ -83,15 +83,13 @@ model_list:
       max_input_tokens: 262144
       notes: "262k WITHOUT evicting the 8-bit, unlike the retired cn-long"
 
-  # ---- Qwen3.8-Flash-Next-oQ4e-mtp, ON TRIAL (not a tier yet) -----------
-  # Present only so bench/taskbench.py can address the candidate through the
-  # proxy; taskbench has no direct-to-oMLX path. Deliberately NOT wired to any
-  # role alias below: nothing routes here until the residency gate and the
-  # paired code comparison say it earns a tier. Delete this block if it loses.
+  # ---- Qwen3.8-Flash-Next-oQ4e-mtp, available, no role ------------------
+  # Picked by hand (opencode's model picker), deliberately NOT wired to any
+  # role alias below. It cannot share the machine with the 8-bit (FINDINGS
+  # §27): unload the lineup before using it.
   #
-  # max_input_tokens is 131072, half the checkpoint's claimed 262144, because
-  # QSA's retrieval budget above 131k is unmeasured here (we dropped the
-  # long-context axis) and an unverified ceiling has burned us before.
+  # max_input_tokens 262144, the checkpoint's native window: retrieval 5/5
+  # and multi-hop at 261,826 tokens with the model alone (FINDINGS §71).
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-code
     litellm_params:
       model: openai/Qwen3.8-Flash-Next-oQ4e-mtp:fn-code
@@ -99,8 +97,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; thinking pinned off, template default is ON"
+      max_input_tokens: 262144
+      notes: "no role; thinking pinned off, template default is ON"
 
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-agent
     litellm_params:
@@ -109,8 +107,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; the vendor's agentic claims are what this measures"
+      max_input_tokens: 262144
+      notes: "no role; thinking off, temperature 0.3 for tool-call arguments"
 
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-reason
     litellm_params:
@@ -119,8 +117,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; thinking ON, expect long completions and cap hits"
+      max_input_tokens: 262144
+      notes: "no role; thinking ON, expect long completions and cap hits"
 
   # ---- candidate arm, 2026-09-17 (backlog A7) ---------------------------
   # Passed the D3 gate: it serves a 16k prompt with the pinned lineup still
