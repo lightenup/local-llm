@@ -88,7 +88,9 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "answers; no whole-category "
                           "lists. 192 shipments and 12 depots per haystack, three "
                           "haystacks, about 900 questions per length. Not comparable "
-                          "with v4."),
+                          "with v4. Superseded 2026-12-11 before its greedy re-run "
+                          "finished: primary comparisons move to vendor settings "
+                          "(backlog D11); no verdict."),
     ), draft=5),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "

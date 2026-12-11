@@ -2196,6 +2196,69 @@ Open:
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
 
+### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11, not built
+
+**Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy
+for both arms: the accuracy suites run oMLX's `deterministic` mode and the
+long test calls the bare model at temperature 0. The `reasoner` role is
+therefore judged thinking on at temperature 0, which Qwen's model card
+advises against and `profiles/definitions.py` rejects for a served profile.
+The serving chain already carries sampling end to end (LiteLLM routes to
+`model:profile`, oMLX's `force_sampling` makes the profile win); the
+benchmarks bypass it.
+
+The rule from here:
+- **vendor settings decide.** Each arm runs at its model card's sampling for
+  the role's mode (thinking or not). Greedy stays as a diagnostic only;
+- **card values for both arms, and served the same.** Where a served profile
+  deviates from its card (`qwen-agent` 0.3, `qwen-long` 0.3/0.9, neither
+  backed by an A/B on record), the comparison uses the card and the served
+  profile reverts to it. A house value returns only by winning an A/B;
+- **where the card comes from:** the original vendor's model card text, per
+  mode; else the original repo's `generation_config.json`; else the quant's.
+  Quant repos carry no card (the 8-bit's README is a 24-line stub, and its
+  `generation_config.json` reads 1.0/0.95/20, neither of Qwen's per-mode
+  values). The source URL and date go in the registry;
+- **penalties at the card's value, cost recorded.** If a card's
+  `presence_penalty` or `repetition_penalty` disables an arm's speculative
+  decoding (`profiles/definitions.py`, MTP exclusivity), the quality
+  comparison still uses it and the speed loss is measured and judged on the
+  speed axis;
+- **through LiteLLM, not the queue.** `llm_queue` runs one request at a time,
+  which would turn the batch-8 accuracy suites into batch 1. Benchmark-only
+  LiteLLM entries point straight at oMLX's profiles: the run shows LiteLLM
+  reaches the profile and keeps its batch. Benchmark windows keep the
+  gateway off, as now;
+- **long test v5 superseded** before its greedy re-run
+  (`docs/validation/longctx_hard_v5.md`). v6 is designed under this rule.
+
+To build, in order:
+1. a card registry: per model and mode, the vendor's sampling with its source
+   and date; the profile validator and the doctor check profiles against it,
+   and that no base model forces sampling (§70);
+2. served profiles reverted to card values (a live change for opencode),
+   and card profiles for each candidate; benchmark-only LiteLLM entries to
+   oMLX for both;
+3. the accuracy suites through LiteLLM. oMLX's runner takes an external
+   OpenAI-compatible endpoint by model name and sends temperature 0, which
+   the profile's `force_sampling` overrides (assumed from oMLX's source, not
+   tested). Spike it first: a thinking-on profile must think, and two runs
+   must differ;
+4. repeats and sizes: sampled answers flip between runs, so each primary test
+   needs its interval re-derived at vendor settings before it decides. The
+   sampled v5 runs give the long test's first estimate: retest
+   +0.92 [−1.32, +3.16] over 1,850 pairs, 0.66 outside ±2.5, so about twice
+   the questions or two runs per arm;
+5. long test v6 under this rule, with its own pre-registration; fix test 3
+   (half-width read at a near-tie, not at a 24-point gap) and the 8-bit's
+   capped answers;
+6. a FINDINGS section that argues the change, then `docs/METHOD.md` (the role
+   specs, the instruments table, the bars), since the bars move.
+
+Until v6 is adopted the `long` role has no clean instrument: v3's bar was
+sampled at 0.6 (§70), though `docs/METHOD.md` calls it temperature 0. No
+`long` decision rests on v3 meanwhile.
+
 ### D4. Make `bench/report.py` honour `gen_short`
 
 `bench/throughput.py` now records `gen_short` per row and prints a SHORT

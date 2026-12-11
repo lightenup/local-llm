@@ -41,6 +41,14 @@ again as `longhard_v5g_8bit_a` and `longhard_v5g_8bit_b`. Qwen4's run
 `longhard_v5_oq4e` stands, since it ran at temperature 0. The criteria are
 unchanged and read with `bench/longctx_hard_validate.py v5g v5`.
 
+**Superseded 2026-12-11, before the greedy re-run finished.** The owner
+decided that primary comparisons run at each model's vendor settings through
+the served chain (backlog D11), so a greedy validation no longer validates the
+instrument that would decide. The greedy run a stopped after 2,236 of 2,775
+answers on 2026-12-08 (cause unknown, no oMLX crash); it wrote no result file,
+and run b was not started. No verdict is recorded. v6 is designed under the
+new rule with its own criteria.
+
 ## Criteria
 
 v5 passes only if every one holds.

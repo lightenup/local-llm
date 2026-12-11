@@ -140,6 +140,7 @@ entry here, so a new heading needs a name the day it is written.
 | D7 | model scout |
 | D9 | KL first step |
 | D10 | decision rule |
+| D11 | vendor settings decide |
 | E1 | diagram corpus spike |
 | E2 | diagram SFT |
 | E3 | diagram GRPO |
