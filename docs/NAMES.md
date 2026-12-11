@@ -85,6 +85,7 @@ entry here, so a new heading needs a name the day it is written.
 | §69 | long test v4.1 validation |
 | §70 | the 8-bit's forced sampling |
 | §71 | Flash-Next at 262k |
+| §72 | cards against profiles |
 
 ## Backlog items
 

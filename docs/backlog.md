@@ -2196,7 +2196,15 @@ Open:
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
 
-### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11, not built
+### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–2 done
+
+**Status 2026-12-11 (FINDINGS §72).** Steps 1 and 2 done: `profiles/cards.py`
+holds the three upstream cards, the doctor checks that no base model forces
+sampling, and all 12 live profiles serve their card's values (gemma after a
+fast-role check that tied). The card's `presence_penalty` works on Splash and
+is ignored on oMLX's MTP path, so the oQ4e and Flash-Next profiles leave it
+out. Next: step 3, the LiteLLM benchmark entries and the spike.
+
 
 **Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy
 for both arms: the accuracy suites run oMLX's `deterministic` mode and the

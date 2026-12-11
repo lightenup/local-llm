@@ -276,6 +276,22 @@ def check_engine_omlx(d: Doctor) -> None:
             else "profile drift — run profiles/apply.py"
     d.check("engine", "profiles match their definitions", "config", profiles_match)
 
+    def no_base_forces_sampling():
+        # §70: force_sampling sat on the 8-bit's base model for two months, so
+        # every bare request, the long test's "temperature 0" included, was
+        # sampled at 0.6. Sampling belongs in profiles; a base model must take
+        # the request's values.
+        forced = []
+        for m in o.models():
+            try:
+                if o.settings(m["id"]).get("force_sampling"):
+                    forced.append(m["id"])
+            except OmlxError:
+                pass                       # never loaded: no stored settings
+        return not forced, ("none" if not forced else f"FORCED: {forced}")
+    d.check("engine", "no base model forces sampling", "config",
+            no_base_forces_sampling)
+
     def base_variant():
         # §38: the base model drifted to qwen35_ane_prefill_enabled=True while
         # every profile check passed or went unrun. Engine fields on the base

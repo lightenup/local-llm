@@ -100,9 +100,10 @@ MTP is genuinely engaged and worth 1.87x, and the penalty costs 1% — inside th
 noise. So §7's exclusivity is a property of DRAFTER-based speculation
 (`vlm_mtp_draft_model`), not of `qwen4_exp`'s in-checkpoint Lightning head. The
 validator below therefore allows a non-zero presence penalty **for this model
-only**. The profiles shipped 0.0 while this was a comparison arm; since
-2026-12-10, when the model became roleless, fn-code and fn-agent carry the
-vendor's 1.5. Its effect on quality here is unmeasured.
+only**. The profiles shipped 0.0 while this was a comparison arm, and carried
+the vendor's 1.5 from 2026-12-10. Back to 0.0 on 2026-12-11: on oMLX's MTP path
+the penalty changes nothing (FINDINGS §72, measured on the oQ4e, the same path),
+so 1.5 was configured and inert. The 1% "cost" above measured nothing.
 
 Thinking is ON by default in this checkpoint's chat template, with
 `reasoning_effort` at xhigh, which is a §22-shaped trap: an arm that forgets to
@@ -167,8 +168,8 @@ PROFILES: list[dict] = [
         "display_name": "Qwen3.8-Flash-Next oQ4e — Code",
         "description": (
             "Code writing and editing, thinking off. Vendor non-thinking "
-            "sampling, presence_penalty 1.5 included (1% of decode with MTP, "
-            "results/fn_mtp_check.json). Code accuracy UNMEASURED."
+            "sampling; presence_penalty 0, since oMLX's MTP path ignores it "
+            "(FINDINGS §72). Code accuracy UNMEASURED."
         ),
         "settings": {
             "temperature": 0.7,
@@ -176,7 +177,7 @@ PROFILES: list[dict] = [
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,
-            "presence_penalty": 1.5,
+            "presence_penalty": 0.0,
             "enable_thinking": False,
             # The template defaults thinking ON, so say so twice: the settings
             # field and the kwargs the template actually reads.
@@ -190,17 +191,17 @@ PROFILES: list[dict] = [
         "api_name": "fn-agent",
         "display_name": "Qwen3.8-Flash-Next oQ4e — Agent",
         "description": (
-            "Agentic tool use, thinking off, low temperature for reliable "
-            "tool-call arguments. This is the axis the vendor claims the "
+            "Agentic tool use, thinking off, the vendor's non-thinking "
+            "sampling. This is the axis the vendor claims the "
             "largest gap over the 27B on, so it is the arm that matters most."
         ),
         "settings": {
-            "temperature": 0.3,
+            "temperature": 0.7,
             "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,
-            "presence_penalty": 1.5,
+            "presence_penalty": 0.0,
             "enable_thinking": False,
             "chat_template_kwargs": {"enable_thinking": False},
             "max_context_window": CONTEXT_CEILING,

@@ -125,6 +125,8 @@ and 97.8, §65). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
 16k to 512 tokens in 12.1–12.4 s warm (§66). `long` retrieval 10/10 at 131k
 and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v3 134/190 and
 95/190 at 131k and 262k, facts-only control 103/190 (§67; v2 is not comparable).
+That v3 bar was sampled at 0.6, not greedy (§70), so it is no clean bar; no
+`long` decision rests on it until v6 (backlog D11).
 
 ## Screening
 

@@ -14,8 +14,12 @@ assumed.
 D3 gate PASSED 2026-10-19 (results/a10_gate_g4moe.json): +22.37 GiB resident,
 serves an 18k prompt with the 8-bit, oQ4e and gemma-31B all resident.
 
-Mirrors oq4e.py's two fast-slot profiles, code and agent, at gemma-4's vendor
-sampling (top_k 64, from the checkpoint's generation_config.json). No reason
+Mirrors oq4e.py's two fast-slot profiles, code and agent, at the gemma-4 card's
+sampling, 1.0/0.95/64 "across all use cases" (profiles/cards.py, backlog D11).
+Until 2026-12-11 only top_k was the vendor's; temperature 0.7 and 0.3 with top_p
+0.8 were copied from the Qwen sets. At card values the fast role tied the served
+0.3 in one session: fastbench -0.68 [-1.55, +0.20], tool-schema -0.33
+[-0.99, +0.32] (FINDINGS §72). No reason
 profile: the fast slot does not reason, and gemma-31B's g4-reason is the
 family's reasoner candidate.
 
@@ -52,8 +56,8 @@ PROFILES: list[dict] = [
             "`coder` stays on the 8-bit (backlog A10, FINDINGS §41)."
         ),
         "settings": {
-            "temperature": 0.7,
-            "top_p": 0.8,
+            "temperature": 1.0,
+            "top_p": 0.95,
             "top_k": VENDOR_TOP_K,
             "force_sampling": True,
             "min_p": 0.0,
@@ -69,11 +73,11 @@ PROFILES: list[dict] = [
         "display_name": "gemma-4-26B-A4B oQ6e — Agent (fast)",
         "description": (
             "Behind the `fast` alias since 2026-10-20: summary, compaction, "
-            "explore. Low temperature for tool-call arguments."
+            "explore. The card's sampling, tied with 0.3 on tool calls (§72)."
         ),
         "settings": {
-            "temperature": 0.3,
-            "top_p": 0.8,
+            "temperature": 1.0,
+            "top_p": 0.95,
             "top_k": VENDOR_TOP_K,
             "force_sampling": True,
             "min_p": 0.0,

@@ -35,14 +35,13 @@ template — this checkpoint is the same family as the 8-bit and thinking works
 fine. It is that reasoning is exactly what it is worst at relative to the 8-bit,
 and the 8-bit is resident anyway. A thinking profile here would be a trap.
 
-Sampling is the 27B family's own `generation_config`: top_k 20, top_p 0.95.
-Identical to `definitions.py` because this is the same base model, and
-deliberately NOT Coder-Next's top_k 40 — copying those numbers across would have
-been wrong in the other direction.
+Sampling is the Qwen3.8-27B model card's non-thinking set (profiles/cards.py,
+backlog D11): 0.7/0.80/20. Until 2026-12-11 agent and long ran at house
+temperatures (0.3). The card's presence_penalty 1.5 is left out: on oMLX's MTP
+path it changes nothing, set per request or in a profile (FINDINGS §72), so a
+profile carrying it would be configured and inert.
 
-The MTP constraint from `definitions.py` applies here too and for the same
-reason: oMLX disables MTP for any request needing a logits processor, so no
-profile may set `repetition_penalty` != 1.0, `presence_penalty` != 0.0, or
+No profile may set `repetition_penalty` != 1.0, `presence_penalty` != 0.0, or
 `guided_grammar_enabled`. Enforced in validate().
 """
 
@@ -87,12 +86,12 @@ PROFILES: list[dict] = [
         "display_name": "Qwen3.8-27B oQ4e — Agent",
         "description": (
             "Agentic tool use and the quality-insensitive roles: title, "
-            "summary, compaction, explore. Low temperature for reliable "
-            "tool-call arguments; tool results capped so one large output "
+            "summary, compaction, explore. The card's non-thinking sampling; "
+            "tool results capped so one large output "
             "cannot evict the working context."
         ),
         "settings": {
-            "temperature": 0.3,
+            "temperature": 0.7,
             "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
@@ -113,8 +112,8 @@ PROFILES: list[dict] = [
             "28.2 GB inside the guard ceiling."
         ),
         "settings": {
-            "temperature": 0.3,
-            "top_p": 0.9,
+            "temperature": 0.7,
+            "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,

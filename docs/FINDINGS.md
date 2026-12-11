@@ -6345,3 +6345,92 @@ take the vendor's `presence_penalty` 1.5 (1% of decode with MTP,
 `results/fn_mtp_check.json`; its effect on quality is unmeasured). The
 window holds only with Flash-Next alone: beside the 8-bit it does not
 serve at all (§27).
+
+## 72. The cards against the served profiles; the penalty works on Splash only
+
+*Added 2026-12-11. Backlog D11. `profiles/cards.py`, `bench/penalty_probe.py`,
+`results/penalty_probe.json`. Cards read 2026-12-11 from the upstream repos.*
+
+### What the cards say
+
+| upstream | thinking | non-thinking |
+|---|---|---|
+| Qwen3.8-27B, Qwen3.8-Flash-Next | 1.0 / 0.95 / 20, penalty 0 | 0.7 / 0.80 / 20, `presence_penalty` 1.5 |
+| gemma-4-26B-A4B-it | 1.0 / 0.95 / 64, "across all use cases" | the same |
+
+The quant repos carry no card. `profiles/definitions.py` cited "Qwen's
+published guidance" as 0.6 for thinking; the Qwen3.8 card says 1.0. The 0.6
+comes from earlier Qwen cards.
+
+### The served profiles against them
+
+`python3 profiles/cards.py`: 10 of the 12 live profiles deviate.
+
+| profile | deviates on |
+|---|---|
+| `qwen-code`, `oq-code` | penalty 0 (card 1.5) |
+| `qwen-agent`, `oq-agent` | temperature 0.3 (card 0.7), penalty 0 |
+| `qwen-reason` | temperature 0.6 (card 1.0) |
+| `qwen-long`, `oq-long` | temperature 0.3, top_p 0.9 (card 0.8), penalty 0 |
+| `g4m-code` | temperature 0.7, top_p 0.8 (card 1.0, 0.95) |
+| `g4m-agent` | temperature 0.3, top_p 0.8 (card 1.0, 0.95) |
+| `fn-agent` | temperature 0.3 (card 0.7) |
+
+`fn-code` and `fn-reason` match.
+
+### Does the penalty arrive?
+
+A greedy request asking for "banana" 120 times, penalty 0 against 1.5, and a
+code prompt to 300 tokens for the decode rate, penalty interleaved, bare
+models, straight to oMLX:
+
+| model, engine | penalty 1.5 changes the text | decode, penalty 0 → 1.5 |
+|---|---|---|
+| 8-bit, Splash with the DFlash draft | **yes**: 400 tokens → 94 | 118.7 → 118.6 tok/s (1.00x) |
+| oQ4e, oMLX's MTP path | **no**: 400 bananas both ways | 89.1 → 88.4 (0.99x) |
+| oQ4e, penalty set in a profile | **no**: 400 both ways | 92.1 → 87.2 (0.95x) |
+| gemma, oMLX's MTP path | no: 200 both ways | 138.3 → 135.4 (0.98x) |
+
+- On Splash the card's penalty works and costs nothing measurable.
+- On oMLX's MTP path it does nothing. MTP is not dropped either: the speed
+  barely moves. A profile carrying 1.5 there is configured and inert (§24).
+  `profiles/definitions.py` expected the opposite, MTP dropped and the
+  penalty applied.
+- Flash-Next runs on the same oMLX MTP path, so §71's "fn-code and fn-agent
+  take the vendor's presence_penalty 1.5" is probably inert. Not measured:
+  Flash-Next cannot load beside the 8-bit.
+- Gemma's card asks for no penalty; its row only shows the engine path.
+
+### Base models that force sampling
+
+The doctor's new check "no base model forces sampling" (the 8-bit's case,
+§70) found two more: `Qwen3.8-Flash-Next-oQ4e-mtp` (1.0 / 0.95 / 20, thinking
+on) and `Qwen2.5-Coder-3B-8bit` (0.1 / 0.95 / 20). Neither is routed bare
+through LiteLLM. Any bare-model benchmark on Flash-Next would have been
+sampled at its thinking set.
+
+### Applied 2026-12-11
+
+- `qwen-*`, `oq-*` and `fn-agent` moved to their card's values
+  (`profiles/apply.py`, all stored and served). The 8-bit's profiles carry
+  `presence_penalty` 1.5; the oQ4e and Flash-Next profiles carry 0, the card's
+  1.5 marked not applicable on that engine in `profiles/cards.py`.
+- Checked through the full chain, not just stored: the banana prompt through
+  LiteLLM's `coder` and `long` aliases stopped at 76 tokens, against 400
+  with no penalty. The client sent temperature 0; the profile won.
+- `force_sampling` and the sampling fields cleared on the Flash-Next and
+  Coder-3B base models. The scheduled doctor then passed 25 of 25.
+- `g4m-*` (the `fast` role) moved after a check in one session, gemma at
+  the served 0.3 / 0.8 / 64 against a temporary profile at the card's
+  1.0 / 0.95 / 64, 5 repeats each (`results/task_d11_*_g4m_*.json`):
+
+  | suite | served 0.3 | card 1.0 | card − served, 95% interval |
+  |---|---|---|---|
+  | fastbench, 740 paired attempts | 684/740 | 679/740 | −0.68 [−1.55, +0.20], equivalent within ±2 |
+  | tool-schema, 300 paired attempts | 300/300 | 299/300 (one `query-lt`) | −0.33 [−0.99, +0.32], equivalent within ±2 |
+
+  The served arm reproduced the stored bar (682/740, 300/300). Through
+  LiteLLM's `fast` alias afterwards, a river name asked 10 times came back
+  7 distinct, against 1 of 10 from the bare model at 0.3 and 5 at 1.0: the
+  card's temperature arrives. `python3 profiles/cards.py`: all 12 live
+  profiles match their card.

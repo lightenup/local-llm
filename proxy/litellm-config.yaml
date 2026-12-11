@@ -108,7 +108,7 @@ model_list:
     model_info:
       access_groups: ["local"]
       max_input_tokens: 262144
-      notes: "no role; thinking off, temperature 0.3 for tool-call arguments"
+      notes: "no role; thinking off, the vendor's non-thinking sampling"
 
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-reason
     litellm_params:
