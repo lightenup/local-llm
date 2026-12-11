@@ -1853,7 +1853,14 @@ the 8-bit on the code suites, but from stored arms six weeks old, before the
 - Read by `docs/METHOD.md` "Deciding", with D10 settled first.
 
 **Cost:** about 3–4 h; the 8-bit stays up if the candidates fit beside it.
-**Depends on:** D10.
+**Depends on:** D10 (contract rule settled 2026-12-11) and D11 step 3: since
+2026-12-11 both arms run at their card's sampling (gemma 1.0/0.95/64, the
+8-bit 0.7/0.80/20 with penalty 1.5), and the code suites go through
+LiteLLM's benchmark entries. The only candidate the vendor-settings change
+reopens: the others closed on memory, speed, KL or diagram knowledge, which
+sampling does not touch, and their stored comparisons were greedy on both
+sides (oMLX's accuracy runner bypasses `force_sampling`, `omlx/eval/base.py`).
+It also gives `coder` its bar at card settings.
 
 ### A18. Qwen4-35B-A3B for `fast` and `long` — CLOSED 2026-12-07, no role, see §66
 
@@ -2187,7 +2194,9 @@ fixed tie-breaks; Holm-adjusted secondary suites; both arms in one session.
 DaisyRose (FINDINGS §59), where it removed a stored-arm "win".
 
 Open:
-- **Do repeated contract failures block a `coder` candidate?** As written, a
+- ~~**Do repeated contract failures block a `coder` candidate?**~~ *Settled
+  2026-12-11: yes, when the incumbent passes a taskbench task on every attempt
+  and the candidate fails it on every attempt (METHOD Open 9).* As written, a
   candidate better by more than δ passes unless its taskbench loss is
   significant. §41's decision against the MoE rested on contract failures that
   were not (p = 0.077). Owner's call; needed before A17.

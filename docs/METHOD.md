@@ -101,7 +101,7 @@ threshold, without evicting anything. See [Deciding](#deciding).
 
 | role | contract, short | served as | primary comparison | verdict type | speed and memory | secondary checks |
 |---|---|---|---|---|---|---|
-| `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled | quality | tie-break only | taskbench code; tool-schema suite, where a task the incumbent passes every time and the candidate never passes blocks; contract failures (Open 9, owner's call) |
+| `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled | quality | tie-break only | taskbench code and the tool-schema suite: a task the incumbent passes on every attempt and the candidate fails on every attempt blocks, whatever the p-value (decided 2026-12-11, Open 9) |
 | `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
 | `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
 | `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v3 at 131k and 262k, paired, 190 questions per length, the bare model at temperature 0 | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
@@ -334,10 +334,14 @@ Known weaknesses of the method, to be settled before they decide a role:
 8. **The deterministic-flip tie-break is brittle.** One lucky pass removes a
    task from it (§59's `hschema-nested`, 1/10 against 10/10 over two
    sessions). A per-task exact test pooled over sessions would be sturdier.
-9. **Contract failures do not block a `coder` candidate.** Taskbench blocks
-   only on a significant loss, and deterministic flips act only after
-   equivalence, so a candidate better on the suites but repeatedly breaking
-   return-type contracts would pass (§61, backlog D10).
+9. **Contract failures do not block a `coder` candidate.** *Settled
+   2026-12-11 by the owner:* a taskbench task the incumbent passes on every
+   attempt and the candidate fails on every attempt blocks a `coder`
+   candidate, whatever the p-value, as the tool-schema suite already did.
+   `bench/taskbench.py compare` lists these as deterministic flips. The case
+   behind it: the gemma MoE returned a generator where `py-diff` asked for a
+   list, 0 of 5, against the 8-bit's 5 of 5 (§41). Occasional failures do not
+   block.
 10. **The interval is a normal approximation.** With very few discordant
    questions it is too narrow; an exact or Bayesian interval would be safer
    for small sets.
