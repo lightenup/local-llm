@@ -1839,7 +1839,14 @@ Same-session against the 8-bit: code inconclusive (+0.95, interval −0.6 to
 22–28% slower prefill. The rule keeps the 8-bit in every role. Left for the
 owner: deleting the two builds and the bf16 copy from disk.
 
-### A17. `coder`: the 8-bit against gemma-31B and the gemma MoE, same session — OPEN
+### A17. `coder`: the 8-bit against gemma-31B and the gemma MoE, same session — CLOSED 2026-12-11, blocked, see §73
+
+**Closed 2026-12-11 (FINDINGS §73).** gemma-31B failed the gate. The MoE
+is better on the code suites at card sampling, +7.13 [+5.13, +9.13] over
+1,164 paired questions, and is blocked by the contract rule: taskbench
+`py-diff` 5/5 for the 8-bit, 0/5 for the MoE (it returns a generator). The
+8-bit keeps `coder`; provisional until D11 step 6. Open for the owner:
+whether `py-diff`'s list-equality is part of the contract.
 
 Raised 2026-12-04 by FINDINGS §61. Both gemmas screen about +5 points above
 the 8-bit on the code suites, but from stored arms six weeks old, before the
@@ -2214,7 +2221,8 @@ fast-role check that tied). The card's `presence_penalty` works on Splash and
 is ignored on oMLX's MTP path, so the oQ4e and Flash-Next profiles leave it
 out. Step 3 done the same day: benchmark entries in LiteLLM (group `bench`),
 `accuracy.py --litellm`, and a spike showing the profile's sampling and
-thinking arrive. Next: A17 (gemma for `coder`) at card settings, then step 4.
+thinking arrive. A17 ran the same day (§73: blocked by one task). Step 4
+started 2026-12-11 17:20 (`bench/d11_step4.sh`).
 
 
 **Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy

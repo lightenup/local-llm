@@ -365,10 +365,40 @@ def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
                 "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
+class Checkpoint:
+    """Rows saved after every answer, so a stopped run resumes (D11 step 5).
+
+    The greedy v5 run a stopped partway and left nothing: the JSON was written
+    only at the end. `--resume` reads results/<label>.partial.json and skips
+    the questions already answered; the file is removed once the run saves.
+    """
+
+    def __init__(self, label: str, resume: bool):
+        self.path = ROOT / f"results/{label}.partial.json"
+        self.rows: dict[str, dict] = {}
+        if resume and self.path.exists():
+            self.rows = {r["qid"]: r for r in json.loads(self.path.read_text())["rows"]}
+            print(f"   resuming: {len(self.rows)} answers from {self.path.name}")
+
+    def add(self, row: dict) -> None:
+        self.rows[row["qid"]] = row
+        self.path.write_text(json.dumps({"rows": list(self.rows.values())}))
+
+    def done(self) -> None:
+        self.path.unlink(missing_ok=True)
+
+
+CHECKPOINT: Checkpoint | None = None
+
+
 def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
             target: int, h: int) -> list[dict]:
     rows = []
     for i, q in enumerate(questions):
+        qid = f"{target}:{h}:{i}"
+        if CHECKPOINT and qid in CHECKPOINT.rows:
+            rows.append(CHECKPOINT.rows[qid])
+            continue
         r = ask(o, model, prefix, q["prompt"])
         got = r["text"].strip()
         ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
@@ -381,10 +411,16 @@ def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
         if q["kind"] in SET_KINDS:
             row["precision"], row["recall"] = overlap(q["expected"], got)
         rows.append(row)
+        if CHECKPOINT:
+            CHECKPOINT.add(row)
         print(f"   {q['kind']:<13} {'PASS' if ok else 'FAIL'} want={q['expected'][:24]:<24} "
               f"prompt={r['prompt_tokens']} cached={r['cached_tokens']} {r['wall_s']}s "
               f"-> {got[:30]!r}" + (f" | {r['error']}" if r["error"] else ""))
     return rows
+
+
+def _answered(target: int, h: int, n: int) -> bool:
+    return bool(CHECKPOINT) and all(f"{target}:{h}:{i}" in CHECKPOINT.rows for i in range(n))
 
 
 def run_control(o: Omlx, model: str) -> list[dict]:
@@ -392,6 +428,9 @@ def run_control(o: Omlx, model: str) -> list[dict]:
     rows = []
     for h in range(HAYSTACKS):
         _, questions, sentences = haystack_set(h)
+        if _answered(0, h, len(questions)):
+            rows += [CHECKPOINT.rows[f"0:{h}:{i}"] for i in range(len(questions))]
+            continue
         print(f"\n== control, haystack {h}: the haystack's sections without filler, "
               f"{len(questions)} questions")
         rows += ask_all(o, model, lq.make_prefix(build_haystack(0, sentences, filler=False)),
@@ -407,6 +446,9 @@ def run_length(o: Omlx, model: str, target: int, calib: dict) -> list[dict]:
     rows = []
     for h in range(HAYSTACKS):
         _, questions, sentences = haystack_set(h)
+        if _answered(target, h, len(questions)):
+            rows += [CHECKPOINT.rows[f"{target}:{h}:{i}"] for i in range(len(questions))]
+            continue
         haystack = build_haystack(lq.chars_for(calib, prompt_target), sentences)
         print(f"\n== target {target} tok, haystack {h} ({len(haystack)} chars, "
               f"{len(sentences)} facts, {len(questions)} questions), aiming at "
@@ -488,7 +530,9 @@ def exact_mcnemar(b: int, c: int) -> float:
 
 
 def cmd_run(args) -> int:
+    global CHECKPOINT
     o = Omlx()
+    CHECKPOINT = Checkpoint(args.label, args.resume)
     # Version 3 runs on the bare model: temperature 0, thinking off, whatever
     # the role's profile samples at (bench/versions.py).
     model = args.model.split(":", 1)[0]
@@ -526,6 +570,7 @@ def cmd_run(args) -> int:
     path = ROOT / f"results/{args.label}.json"
     path.write_text(json.dumps(stamp(payload, "longctx_hard", QUESTION_SET), indent=2))
     print(f"  saved -> {path.relative_to(ROOT)}")
+    CHECKPOINT.done()
     return 0
 
 
@@ -564,6 +609,8 @@ def main() -> int:
     r.add_argument("--model", required=True)
     r.add_argument("--lengths", type=int, nargs="+", default=[131072, 262144])
     r.add_argument("--label", required=True)
+    r.add_argument("--resume", action="store_true",
+                   help="skip questions saved in results/<label>.partial.json")
     r.add_argument("--no-control", action="store_true",
                    help="skip the facts-only control (it costs about two minutes)")
     c = sub.add_parser("compare")

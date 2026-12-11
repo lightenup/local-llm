@@ -50,12 +50,30 @@ within ±2 is borderline.
 
 ## Result
 
-*Filled in after the run.*
+*Filled in 2026-12-11 after the run (13:39–17:07, `results/a17_coder.log`).*
 
 | measure | incumbent | candidate | difference, 95% interval | reading |
 |---|---|---|---|---|
-| primary | | | | |
-| speed | | | | |
-| secondary | | | | |
+| primary | 956 / 1,164 (82.1%) | 1,039 / 1,164 (89.3%) | +7.13 [+5.13, +9.13], 32 flips to the 8-bit, 115 to the MoE, p < 0.00001 | better: the interval is above +2 |
+| speed | code suites 76 min | code suites 112 min | | tie-break only, not read |
+| secondary | taskbench 42/42 capable, 209/220 attempts; tool-schema 295/300 | taskbench 39/42, 195/220; tool-schema 300/300 | taskbench per attempt −3.33 [−6.67, 0.00]; tool-schema +1.67 [+0.22, +3.12] | **contract failure:** `py-diff` 5/5 against 0/5 |
 
-**Verdict:** running (`bench/a17_coder.sh`, started 2026-12-11).
+Per suite (`results/paired_a17_code.json`): humaneval 92.7 → 93.9 (p 0.79),
+mbpp 78.4 → 85.0, livecodebench 82.4 → 92.0 (both p < 0.0001, Holm). The MoE
+capped 29 answers against the 8-bit's 7; capped answers score wrong, so the
+cap works against the candidate.
+
+The contract failure: `py-diff` asks for `chunk(xs, n)` "splitting a list
+into lists of at most n items" and asserts `chunk([1,2,3,4,5],2) ==
+[[1,2],[3,4],[5]]`. The MoE wrote a generator (`yield xs[i:i + n]`) on all
+five attempts, which fails the equality; the 8-bit returned a list each time.
+Reproduced after the run through llm_queue with `g4m-code`. The other way,
+the 8-bit failed `math-timeout` in the tool-schema suite 0/5 against 5/5;
+the rule blocks candidates only, so that one is recorded, not acted on.
+Doctor after the restore: one transient `proxy reachable` 404 during the
+restore, 25/25 on a rerun.
+
+**Verdict:** blocked. The MoE is better on the primary comparison (+7.13
+[+5.13, +9.13]) and fails a task the 8-bit passes every time, which blocks a
+`coder` candidate whatever the p-value (METHOD Open 9). The 8-bit keeps
+`coder`. Provisional until D11 step 6 adopts accuracy v2.

@@ -6457,3 +6457,41 @@ The spike, 2026-12-11 (`results/acc_d11_spike_*.json`):
   question asked directly through the same entry returned 272 reasoning
   tokens, as `reasoner` does (183). That thinking ran in the spike itself is
   inferred from this, not recorded.
+
+## 73. gemma for `coder` at card settings: better on the suites, blocked by one task
+
+Backlog A17, run 2026-12-11 13:39–17:07 (`bench/a17_coder.sh`), card
+`docs/challenges/2026-12-11-gemma-moe-coder.md`. Both arms at their vendor's
+sampling (D11): the 8-bit through `bench-qwen-code` (0.7 / 0.80 / 20,
+penalty 1.5), the gemma MoE through `bench-g4m-code` (1.0 / 0.95 / 64).
+Accuracy v2 draft; the homelab gateway kept running.
+
+| measure | the 8-bit | the MoE | difference, 95% interval |
+|---|---|---|---|
+| code suites, 1,164 paired | 82.1% | 89.3% | +7.13 [+5.13, +9.13] |
+| humaneval / mbpp / livecodebench | 92.7 / 78.4 / 82.4 | 93.9 / 85.0 / 92.0 | p 0.79 / <0.0001 / <0.0001 |
+| taskbench, 5 repeats | 209/220, 42/42 capable | 195/220, 39/42 | −3.33 [−6.67, 0.00] per attempt |
+| tool-schema, 5 repeats | 295/300 | 300/300 | +1.67 [+0.22, +3.12] |
+| capped code answers | 7 | 29 | |
+
+- **The suites lead holds at card sampling and grows:** +7.1 against the
+  greedy screen's +6.0 (§61). Discordance 12.6% (147 of 1,164), inside the
+  card's 13–16% forecast; the interval's half-width, ±2.0, matches it.
+- **The contract rule blocks it.** taskbench `py-diff` asks for `chunk(xs,
+  n)` "splitting a list into lists" and asserts equality with a list of
+  lists. The MoE returns a generator on all five attempts; the 8-bit returns
+  a list on all five. Reproduced after the run. Under METHOD Open 9 (settled
+  2026-12-11) a 5/5 against 0/5 blocks whatever the p-value. Two other
+  taskbench tasks (`puml`, `pycode`) went the 8-bit's way on some attempts,
+  not all.
+- The 8-bit's one all-or-nothing loss is `math-timeout` in the tool-schema
+  suite; the rule blocks candidates only.
+- The MoE's code arm took 112 minutes against 76, with four times the capped
+  answers: at temperature 1.0 it writes longer. Speed is a tie-break for
+  `coder` and was not read.
+
+The 8-bit keeps `coder`. The verdict is provisional until D11 step 6 adopts
+accuracy v2. Whether `py-diff` measures a contract or an unstated preference
+(a generator of lists also "splits a list into lists") is a question about
+the task, not this run; changing it now would be fitting the test to the
+result, so it waits for the owner and, if changed, a new card.

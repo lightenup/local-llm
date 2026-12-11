@@ -292,7 +292,7 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <a class="skip" href="#main">Skip to content</a>
 <header>
 <div class="head-row">
-<h1>Challenge card: gemma-4-26B-A4B-it-oQ6e for coder <span class="stamp">[generated at: 2026-12-11 13:38:18 CET]</span></h1>
+<h1>Challenge card: gemma-4-26B-A4B-it-oQ6e for coder <span class="stamp">[generated at: 2026-12-11 17:09:31 CET]</span></h1>
 <a class="running-link" href="index.html">Dashboard</a>
 <a class="running-link" href="method.html#challenge-cards">Method</a>
 </div>
@@ -313,8 +313,10 @@ main.doc { max-width: none; padding: 0; margin: 0; }
 <h2 id="order-and-conditions">Order and conditions</h2>
 <ul><li>Order: code suites the 8-bit, then the MoE (the runner cannot interleave per question); taskbench and tool-schema the MoE, then the 8-bit (A B B A across the session). One session.</li><li>Lineup during the run: the 8-bit, the MoE and the embed/rerank pair stay loaded; nothing is unloaded between arms.</li><li>Outside traffic: the homelab gateway is <strong>not</strong> stopped. Its probes reach the lineup's models through llm_queue every ~5 minutes; METHOD notes they do not affect accuracy, and this card has no timing measure. The code suites skip the queue (benchmark entries); taskbench and tool-schema go through it (<code>PROXY_BASE=:8001</code>).</li><li>Substitutes: none.</li></ul>
 <h2 id="result">Result</h2>
-<p><em>Filled in after the run.</em></p>
-<div class="table-wrap"><table><thead><tr><th>measure</th><th>incumbent</th><th>candidate</th><th>difference, 95% interval</th><th>reading</th></tr></thead><tbody><tr><td>primary</td><td></td><td></td><td></td><td></td></tr><tr><td>speed</td><td></td><td></td><td></td><td></td></tr><tr><td>secondary</td><td></td><td></td><td></td><td></td></tr></tbody></table></div>
-<p><strong>Verdict:</strong> running (<code>bench/a17_coder.sh</code>, started 2026-12-11).</p></main>
+<p><em>Filled in 2026-12-11 after the run (13:39–17:07, <code>results/a17_coder.log</code>).</em></p>
+<div class="table-wrap"><table><thead><tr><th>measure</th><th>incumbent</th><th>candidate</th><th>difference, 95% interval</th><th>reading</th></tr></thead><tbody><tr><td>primary</td><td>956 / 1,164 (82.1%)</td><td>1,039 / 1,164 (89.3%)</td><td>+7.13 [+5.13, +9.13], 32 flips to the 8-bit, 115 to the MoE, p &lt; 0.00001</td><td>better: the interval is above +2</td></tr><tr><td>speed</td><td>code suites 76 min</td><td>code suites 112 min</td><td></td><td>tie-break only, not read</td></tr><tr><td>secondary</td><td>taskbench 42/42 capable, 209/220 attempts; tool-schema 295/300</td><td>taskbench 39/42, 195/220; tool-schema 300/300</td><td>taskbench per attempt −3.33 [−6.67, 0.00]; tool-schema +1.67 [+0.22, +3.12]</td><td><strong>contract failure:</strong> <code>py-diff</code> 5/5 against 0/5</td></tr></tbody></table></div>
+<p>Per suite (<code>results/paired_a17_code.json</code>): humaneval 92.7 → 93.9 (p 0.79), mbpp 78.4 → 85.0, livecodebench 82.4 → 92.0 (both p &lt; 0.0001, Holm). The MoE capped 29 answers against the 8-bit's 7; capped answers score wrong, so the cap works against the candidate.</p>
+<p>The contract failure: <code>py-diff</code> asks for <code>chunk(xs, n)</code> "splitting a list into lists of at most n items" and asserts <code>chunk([1,2,3,4,5],2) == [[1,2],[3,4],[5]]</code>. The MoE wrote a generator (<code>yield xs[i:i + n]</code>) on all five attempts, which fails the equality; the 8-bit returned a list each time. Reproduced after the run through llm_queue with <code>g4m-code</code>. The other way, the 8-bit failed <code>math-timeout</code> in the tool-schema suite 0/5 against 5/5; the rule blocks candidates only, so that one is recorded, not acted on. Doctor after the restore: one transient <code>proxy reachable</code> 404 during the restore, 25/25 on a rerun.</p>
+<p><strong>Verdict:</strong> blocked. The MoE is better on the primary comparison (+7.13 [+5.13, +9.13]) and fails a task the 8-bit passes every time, which blocks a <code>coder</code> candidate whatever the p-value (METHOD Open 9). The 8-bit keeps <code>coder</code>. Provisional until D11 step 6 adopts accuracy v2.</p></main>
 </div>
 </body></html>
