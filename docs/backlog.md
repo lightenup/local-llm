@@ -2212,7 +2212,7 @@ Open:
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
 
-### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–4 done
+### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–5 done
 
 **Status 2026-12-11 (FINDINGS §72).** Steps 1 and 2 done: `profiles/cards.py`
 holds the three upstream cards, the doctor checks that no base model forces
@@ -2223,8 +2223,10 @@ out. Step 3 done the same day: benchmark entries in LiteLLM (group `bench`),
 `accuracy.py --litellm`, and a spike showing the profile's sampling and
 thinking arrive. A17 ran the same day (§73: blocked by one task). Step 4
 done the same evening (§74): a code repeat at card sampling flips 11.6%, the
-`reasoner` bar is unchanged (+0.00 [−1.27, +1.27] against greedy). Next: step 5,
-long test v6 (criteria drafted, awaiting the owner).
+`reasoner` bar is unchanged (+0.00 [−1.27, +1.27] against greedy). Step 5 done
+2026-12-12 (§75): long test v6 passes all five pre-registered tests, after a
+LiteLLM refusal at 262k forced a rerun of the 8-bit's 262k half. Next: step 6,
+adoption (owner).
 
 
 **Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy

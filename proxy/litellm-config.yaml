@@ -255,6 +255,11 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["bench"]
+      # Its own limit, above the window, so oMLX enforces the real one.
+      # Without it the entry inherits `long`'s 262144, and LiteLLM's
+      # pre-call check counts with the OpenAI tokenizer: v6's 262k prompt
+      # (260,066 Qwen tokens) counts 262,489 and is refused (FINDINGS §75).
+      max_input_tokens: 524288
       notes: "long's profile, thinking off, for long test v6"
 
   - model_name: bench-q4-long

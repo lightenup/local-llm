@@ -88,6 +88,7 @@ entry here, so a new heading needs a name the day it is written.
 | §72 | cards against profiles |
 | §73 | gemma `coder` at card settings |
 | §74 | incumbent bars at card settings |
+| §75 | long test v6 validation |
 
 ## Backlog items
 

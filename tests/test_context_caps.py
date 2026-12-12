@@ -18,10 +18,17 @@ import apply  # noqa: E402
 
 
 def litellm_limits() -> list[tuple[str, str, int]]:
-    """(model id, api_name, max_input_tokens) per LiteLLM entry on a profile."""
+    """(model id, api_name, max_input_tokens) per LiteLLM entry on a profile.
+
+    Benchmark entries (access group `bench`) are left out: no client uses
+    them, and they set a limit above the window on purpose so that oMLX, not
+    LiteLLM's OpenAI-tokenizer count, decides what fits (FINDINGS §75).
+    """
     text = (ROOT / "proxy" / "litellm-config.yaml").read_text()
     out = []
     for entry in re.split(r"\n\s*- model_name:", text)[1:]:
+        if re.search(r'access_groups:\s*\["bench"\]', entry):
+            continue
         m = re.search(r"model:\s*openai/([^\s:]+):([\w-]+)", entry)
         n = re.search(r"max_input_tokens:\s*(\d+)", entry)
         if m and n:

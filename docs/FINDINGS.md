@@ -6535,3 +6535,59 @@ neither direction wins: the `reasoner` bar is unchanged by D11.
 Assumed, not measured: the reasoner's repeat noise at card sampling. One run
 only; 42 discordant of 1,000 against a greedy arm puts an upper bound near
 4%, well under the code suites'.
+
+## 75. Long test v6 passes its validation, after a LiteLLM refusal at 262k
+
+Backlog D11 step 5. Criteria pre-registered in
+`docs/validation/longctx_hard_v6.md` (owner-approved and committed
+2026-12-11 before any run). Runs 2026-12-11 21:00 to 2026-12-12 03:10,
+`bench/longctx_v6.sh`, then a rerun of one half (below). Each model at its
+card's non-thinking sampling through a LiteLLM benchmark entry.
+
+**The fault.** In the scripted night every one of the 8-bit's 262k
+questions, 925 per run, came back 400 from LiteLLM's pre-call check: "Context
+Window exceeded". `bench-qwen-long` had no `max_input_tokens` of its own and
+took the 262,144 that `long` sets on the same underlying model, and LiteLLM
+counts with the OpenAI tokenizer: the 262k prompt, 260,066 Qwen tokens,
+counts 262,489 there (`/utils/token_counter`). `bench-q4-long` has no limit at
+all, so Qwen4 was unaffected. Fix: the bench entry carries its own
+`max_input_tokens` 524,288, so oMLX enforces the real window; `long` keeps
+262,144 (`/model/info`). Assumed, not tested: `long` itself refuses real
+prompts within about 0.5% of its window for the same reason.
+
+**The rerun and the merge.** Only the missing half was rerun: the 8-bit at
+262k, runs a and b back to back (00:30–03:10), the first prompt accepted at
+261,696 tokens. The control, the 131k half and both Qwen4 runs are kept from
+the night. `results/longhard_v6m_*.json` merge them; each file names its
+sources. Deviations from the pre-registration, both recorded here: the
+8-bit's 262k half ran a, b rather than in the A B B A order, and an entry's
+limit changed after registration (not a criterion). Whether the homelab
+gateway was stopped is not recorded.
+
+| test | reading | result |
+|---|---|---|
+| 1 retest, 8-bit | b − a +1.57 [−0.53, +3.66] on 1,850 | pass |
+| 1 retest, Qwen4 | +0.49 [−0.82, +1.79] | pass |
+| 2 control | every run's control above both lengths; no kind >2 SE above control | pass |
+| 3 near-tie | 8-bit 2.10 / √2 = 1.48; Qwen4 0.92 (limit 2.0) | pass |
+| 4 capped | 270 questions capped by either model in any run; dropping them: +20.98 [+18.46, +23.50], same reading | pass |
+| 5 separation | Qwen4 − 8-bit, two runs each: +25.57 [+23.21, +27.93] | pass |
+
+Scores (share correct): the 8-bit 54.8 / 57.8 at 131k, 51.1 / 51.2 at 262k,
+control 70.3 / 70.1; Qwen4 80.5 / 82.3 at 131k, 77.6 / 76.9 at 262k, control
+88.0 both. `results/longhard_v6m_criteria.txt` holds the validator's output.
+
+- **The 8-bit's retest passes pooled and not per length.** At 131k alone,
+  b − a is +3.03 [+0.22, +5.83] (176 of 925 answers flip); at 262k it is
+  +0.11. The pre-registered test pools both lengths. 17% of the 8-bit's
+  answers change between runs against 7% of Qwen4's.
+- **The cap costs the 8-bit about 4.6 points of the gap.** It stops 6.4% of
+  its answers at 512 tokens (177 and 168 of 2,775), Qwen4 0.1%. With those
+  questions out the gap is +21.0 rather than +25.6; either way far above 0.
+- **v5's +24 was not the greedy Qwen4 arm.** Both sampled, Qwen4 leads by
+  25.6.
+
+v6 meets its criteria. Adoption as the `long` role's version is the owner's
+call (D11 step 6). A `long` decision under v6 would favour Qwen4 by about 25
+points; Qwen4 failed the gate beside the shipped lineup (§66), so that is a
+memory decision, not a measurement one.
