@@ -33,24 +33,24 @@ class Bench:
 
 
 BENCHES: dict[str, Bench] = {b.id: b for b in (
-    Bench("accuracy", "oMLX accuracy suites, thinking off", 1, "bench/accuracy.py", (
+    Bench("accuracy", "oMLX accuracy suites, thinking off", 2, "bench/accuracy.py", (
         (1, "2026-09-05", "oMLX's bundled suites through its accuracy API, thinking off, "
                           "deterministic; the suites' own answer budgets."),
-        (2, "2026-12-11", "Draft (backlog D11): through a LiteLLM benchmark entry to the "
+        (2, "2026-12-11", "Adopted 2026-12-12 (backlog D11, §76): through a LiteLLM benchmark entry to the "
                           "served profile, so each arm samples at its model card's "
                           "values, not greedy (accuracy.py --litellm). Not comparable "
                           "with v1."),
-    ), draft=2),
-    Bench("accuracy_thinking", "oMLX accuracy suites, thinking on", 2, "bench/accuracy.py", (
+    )),
+    Bench("accuracy_thinking", "oMLX accuracy suites, thinking on", 3, "bench/accuracy.py", (
         (1, "2026-09-05", "Thinking on, answers capped at 8,192 tokens; a capped answer "
                           "scores wrong."),
         (2, "2026-12-06", "--max-tokens raises the answer budget (reasoner: 32,768). v1 "
                           "understates long thinkers by about 4 points on mmlu_pro (§66): "
                           "do not pair v1 with v2."),
-        (3, "2026-12-11", "Draft (backlog D11): as v2, but through a LiteLLM benchmark "
+        (3, "2026-12-11", "Adopted 2026-12-12 (backlog D11, §76): as v2, but through a LiteLLM benchmark "
                           "entry to the served thinking profile, at its card's sampling "
                           "(1.0 for Qwen3.8), not greedy. Not comparable with v2."),
-    ), draft=3),
+    )),
     Bench("taskbench", "taskbench (this stack's jobs)", 1, "bench/taskbench.py", (
         (1, "2026-09-12", "44 tasks with deterministic verifiers: diagrams, tool calls, "
                           "two-turn tool use, Python."),
@@ -68,7 +68,7 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
         (1, "2026-09-06", "Five needles and one two-needle sum per length, through the "
                           "role's profile."),
     )),
-    Bench("longctx_hard", "long-context reasoning", 3, "bench/longctx_hard.py", (
+    Bench("longctx_hard", "long-context reasoning", 6, "bench/longctx_hard.py", (
         (1, "2026-12-05", "24 shipments; ten questions per length (count, sum, max, chain, "
                           "correction); through the role's profile (§65)."),
         (2, "2026-12-06", "49 questions per length over ten kinds; category sizes vary; "
@@ -98,13 +98,14 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "with v4. Superseded 2026-12-11 before its greedy re-run "
                           "finished: primary comparisons move to vendor settings "
                           "(backlog D11); no verdict."),
-        (6, "2026-12-11", "Draft, under validation against criteria written before its "
-                          "runs (docs/validation/longctx_hard_v6.md). v5's questions "
+        (6, "2026-12-11", "Validated against criteria written before its runs "
+                          "(docs/validation/longctx_hard_v6.md, §75) and adopted "
+                          "2026-12-12 (§76). v5's questions "
                           "through a LiteLLM benchmark entry at the served profile's "
                           "sampling, the vendor card's (backlog D11), not the bare model "
                           "at temperature 0; an answer stopped at the 512-token cap scores "
                           "wrong. Two runs per model. Not comparable with v5."),
-    ), draft=6),
+    )),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "
                           "benchmark API."),
@@ -129,12 +130,13 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
 def stamp(payload: dict, bench_id: str, version: int | None = None) -> dict:
     """Record the benchmark and its version in a result payload, in place.
 
-    `version` is for a harness running a draft; it must be the current
-    version or the draft.
+    `version` is for a harness running a draft or an older version (the
+    accuracy suites greedy, without --litellm); it must be one the changelog
+    lists, or the draft.
     """
     b = BENCHES[bench_id]
     version = b.version if version is None else version
-    if version not in (b.version, b.draft):
+    if version not in {v for v, *_ in b.changelog} | {b.draft}:
         raise ValueError(f"{bench_id} has no version {version}")
     payload["bench"] = {"id": b.id, "version": version,
                         "stamped": datetime.now(timezone.utc).isoformat(timespec="seconds")}

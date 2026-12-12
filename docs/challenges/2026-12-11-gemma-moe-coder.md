@@ -76,4 +76,5 @@ restore, 25/25 on a rerun.
 **Verdict:** blocked. The MoE is better on the primary comparison (+7.13
 [+5.13, +9.13]) and fails a task the 8-bit passes every time, which blocks a
 `coder` candidate whatever the p-value (METHOD Open 9). The 8-bit keeps
-`coder`. Provisional until D11 step 6 adopts accuracy v2.
+`coder`. Final 2026-12-12: D11 step 6 adopted accuracy v2, and the owner kept
+`py-diff` as written (§76).

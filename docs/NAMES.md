@@ -89,6 +89,7 @@ entry here, so a new heading needs a name the day it is written.
 | §73 | gemma `coder` at card settings |
 | §74 | incumbent bars at card settings |
 | §75 | long test v6 validation |
+| §76 | vendor settings adopted |
 
 ## Backlog items
 
@@ -119,6 +120,7 @@ entry here, so a new heading needs a name the day it is written.
 | A16 | DaisyRose trial |
 | A17 | `coder` rematch |
 | A18 | Qwen4 trial |
+| A19 | Qwen4 for `long` |
 | B1 | prefix cache in real sessions |
 | B2 | long context above 136k |
 | B3 | sampling variance floor |
@@ -135,6 +137,7 @@ entry here, so a new heading needs a name the day it is written.
 | C7 | Mac setup gotchas |
 | C8 | Hermes over the tailnet |
 | C9 | best-of-N in the proxy |
+| C10 | `long` window refusal |
 | D1 | task-shaped profile benchmarks |
 | D2 | best-of-N re-costing |
 | D3 | candidate gate |

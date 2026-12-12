@@ -991,6 +991,27 @@ with no speculative decoding at all. Re-open only if mlx-community publishes
 
 ---
 
+### A19. Qwen4-35B-A3B for `long`, at the cost of residency — OPEN
+
+Raised 2026-12-12 by FINDINGS §75 and §76; opened by the owner. Under long
+test v6 Qwen4 leads the 8-bit by +25.57 [+23.21, +27.93] over 1,850 paired
+questions, both at their cards. It failed the gate beside the shipped lineup
+(§66): loading it evicts gemma (`fast`) and the embed/rerank pair.
+
+- Write a challenge card for `long` before any run, stating the eviction
+  cost and how `long` requests would load Qwen4 (on demand, swapping out
+  `fast` and embed/rerank, or a changed lineup).
+- `long`'s spec is a speed verdict with a window alternative; a 25-point
+  quality lead is outside it. The card says whether the spec changes or the
+  lead is read as a secondary result; that is a METHOD change and needs a
+  FINDINGS section.
+- Measure the swap: cold load, first 262k prefill, and the time `fast`
+  takes to come back.
+
+**Cost:** v6 already holds both models' two runs; the card adds the swap
+measurements (about 1 h) and the owner's residency call.
+**Depends on:** C10 (whether `long` admits a full-window prompt).
+
 ## B. Serving and speed (oMLX)
 
 ### B1. Prefix-cache hit rate under a real opencode session
@@ -1992,6 +2013,20 @@ about 4 h same session; `long` 2–4 h, most of it 1M-token prefill.
 **Depends on:** disk space and the engine upgrades; D10 only if it reaches
 `coder`.
 
+### C10. `long` may refuse prompts near its window — OPEN
+
+Raised 2026-12-12 by FINDINGS §75. LiteLLM's pre-call check counts with the
+OpenAI tokenizer: long test v6's 262k prompt, 260,066 Qwen tokens, counts
+262,489 there, over `long`'s `max_input_tokens` 262,144, and the benchmark
+entry that inherited the limit refused every such prompt. Assumed, not
+measured, for `long` itself.
+
+- Measure: `bench/long_limit_probe.py` sends that prompt through `long` once
+  (one cold prefill, about 11 minutes; needs a key with `long`).
+- If refused: raise `long`'s limit by the measured tokenizer margin, keeping
+  `tests/test_context_caps.py` meaningful (the profile cap must then cover
+  it), or accept the margin and document it.
+
 ## D. Evaluation
 
 ### D3. A candidate-evaluation gate, derived from three retirements
@@ -2212,7 +2247,7 @@ Open:
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
 
-### D11. Primary comparisons at the vendor's settings, served — DECIDED 2026-12-11; steps 1–5 done
+### D11. Primary comparisons at the vendor's settings, served — DONE 2026-12-12, adopted (§76)
 
 **Status 2026-12-11 (FINDINGS §72).** Steps 1 and 2 done: `profiles/cards.py`
 holds the three upstream cards, the doctor checks that no base model forces
@@ -2225,8 +2260,9 @@ thinking arrive. A17 ran the same day (§73: blocked by one task). Step 4
 done the same evening (§74): a code repeat at card sampling flips 11.6%, the
 `reasoner` bar is unchanged (+0.00 [−1.27, +1.27] against greedy). Step 5 done
 2026-12-12 (§75): long test v6 passes all five pre-registered tests, after a
-LiteLLM refusal at 262k forced a rerun of the 8-bit's 262k half. Next: step 6,
-adoption (owner).
+LiteLLM refusal at 262k forced a rerun of the 8-bit's 262k half. Step 6 done
+2026-12-12 (§76): the owner adopted all three versions; METHOD carries the
+new instruments and bars.
 
 
 **Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy

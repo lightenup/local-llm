@@ -252,9 +252,15 @@ def main() -> int:
     }
     payload["request"]["max_tokens"] = args.max_tokens
     bench_id = "accuracy_thinking" if args.thinking else "accuracy"
-    Omlx.save(f"acc_{args.label}",
-              stamp(payload, bench_id,
-                    {"accuracy": 2, "accuracy_thinking": 3}[bench_id] if args.litellm else None))
+    # Through LiteLLM at the served profile: the current versions (D11, §76).
+    # Greedy, oMLX's own sampling: the versions before, so the two never pair.
+    if args.litellm:
+        version = {"accuracy": 2, "accuracy_thinking": 3}[bench_id]
+    elif args.thinking:
+        version = 2 if (args.max_tokens or 0) > 8192 else 1
+    else:
+        version = 1
+    Omlx.save(f"acc_{args.label}", stamp(payload, bench_id, version))
     print(f"   engine={engine_tag(payload)}")
 
     print(f"\n  {'suite':<16} {'score':>8} {'correct':>9} {'total':>7} {'time s':>8}  upload")

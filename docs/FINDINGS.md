@@ -6591,3 +6591,42 @@ v6 meets its criteria. Adoption as the `long` role's version is the owner's
 call (D11 step 6). A `long` decision under v6 would favour Qwen4 by about 25
 points; Qwen4 failed the gate beside the shipped lineup (§66), so that is a
 memory decision, not a measurement one.
+
+## 76. Vendor settings adopted: the case, and what it costs
+
+Backlog D11 step 6, decided by the owner 2026-12-12. accuracy v2,
+accuracy_thinking v3 and `longctx_hard` v6 are the current versions
+(`bench/versions.py`); greedy accuracy runs stamp the old versions and do not
+pair with them. `docs/METHOD.md` carries the instruments, role specs and
+bars.
+
+| | before (greedy rule) | after (card rule) |
+|---|---|---|
+| what a benchmark sampled | "temperature 0", but three base models forced sampling, so the 8-bit's greedy arms ran at 0.6 (§70, §72) | each model at its vendor card's values, through LiteLLM, as served |
+| served profiles matching their card | several did not (`qwen-reason` 0.6 against 1.0, the penalty missing; §72) | 12 of 12 |
+| code repeat flips | about 5% (§59) | 11.6% (§74) |
+| gemma − 8-bit, code suites | +6.0, stored arms (§61) | +7.13 [+5.13, +9.13], same session (§73) |
+| `reasoner` mmlu_pro / gsm8k | 85.0 / 97.4 | 85.4 / 97.0; +0.00 [−1.27, +1.27] (§74) |
+| long test | v4 0 of 3 tests, v5 1 of 4 (§68, §69) | v6 5 of 5 (§75) |
+
+**For.** A benchmark now measures what clients get. The accuracy bars hardly
+move, so nothing decided greedy is reversed by the change itself; only the
+gemma `coder` card was reopened (A17), and it reads the same way. The long
+test separates two models with both retests containing 0, which no earlier
+version managed.
+
+**Against, recorded with the adoption.** v6 passes partly because its tests
+1 and 4 were rewritten after v5 failed them. On v5's rules the v6 data fail 2
+of 4: the 8-bit's retest +1.57 [−0.53, +3.66] is not within ±2.5, and 6.4% of
+its answers are capped against a 1% limit. The 8-bit also drifts at 131k on
+its own (+3.03 [+0.22, +5.83], §75). A large gap, like Qwen4's 25 points,
+reads the same under either rule; a call near a tie is where v6 is weakest.
+Card sampling doubles code repeat noise, which the paired interval counts.
+`presence_penalty` cannot be applied on oMLX's MTP path (§72), so MTP models
+run their card less the penalty.
+
+**Decided with it.** `py-diff` stays as written, so the gemma `coder` verdict
+(§73) is final: blocked, the 8-bit keeps `coder`. Qwen4 for `long` is opened
+as a trial (backlog A19) with its eviction cost stated. Whether `long` itself
+refuses prompts near its window, as the benchmark entry did (§75), is to be
+measured (`bench/long_limit_probe.py`, backlog C10).
