@@ -90,6 +90,7 @@ entry here, so a new heading needs a name the day it is written.
 | §74 | incumbent bars at card settings |
 | §75 | long test v6 validation |
 | §76 | vendor settings adopted |
+| §77 | `long` a quality role |
 
 ## Backlog items
 

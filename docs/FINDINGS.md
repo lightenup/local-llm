@@ -6630,3 +6630,25 @@ run their card less the penalty.
 as a trial (backlog A19) with its eviction cost stated. Whether `long` itself
 refuses prompts near its window, as the benchmark entry did (§75), is to be
 measured (`bench/long_limit_probe.py`, backlog C10).
+
+## 77. `long` becomes a quality role
+
+Decided by the owner 2026-12-13, with the Qwen4 trial for `long` (backlog
+A19). `long` was a speed role: non-inferior on the long test, then 1.15×
+faster at 262k or a longer verified window. That form stood in for a quality
+reading the long test could not give: up to v5 it could show a large loss
+and not non-inferiority within 2 points (METHOD Open 2). v6 can: a tie
+between two-run arms reads about ±1.5, and it separates two models by 25
+points (§75). So `long` now decides as `coder` and `reasoner` do: v6's pooled
+paired difference against δ = 2, tie-breaks inside it, speed a tie-break.
+
+What changes with it:
+- **The gate.** A candidate that fails the gate beside the lineup may still
+  be served on demand: a `long` request loads it and evicts what it must,
+  and the evicted models reload on their next request. The card measures
+  the swap (cold load and first 262k answer, the evicted models' first
+  answers after) and the owner accepts the cost or not. The other roles keep
+  the gate as written.
+- **The bar** is the 8-bit's two v6 runs (§75).
+
+Unchanged: retrieval at every length served stays a secondary check.

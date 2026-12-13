@@ -1008,8 +1008,12 @@ questions, both at their cards. It failed the gate beside the shipped lineup
 - Measure the swap: cold load, first 262k prefill, and the time `fast`
   takes to come back.
 
-**Cost:** v6 already holds both models' two runs; the card adds the swap
-measurements (about 1 h) and the owner's residency call.
+**Status 2026-12-13.** The owner chose swap on demand and a quality verdict
+for `long` (§77). Card `docs/challenges/2026-12-13-qwen4-long-v6.md`; the
+v6 validation runs are the screen, a fresh A B B A night decides
+(`bench/a19_long.sh`, gateway stopped), with retrieval and the swap measured.
+
+**Cost:** one night (about 5–10 h) and the owner's residency call.
 **Depends on:** C10 (whether `long` admits a full-window prompt).
 
 ## B. Serving and speed (oMLX)

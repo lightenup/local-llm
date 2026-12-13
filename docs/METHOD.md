@@ -104,7 +104,7 @@ threshold, without evicting anything. See [Deciding](#deciding).
 | `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled, each arm at its card's sampling (`--litellm`) | quality | tie-break only | taskbench code and the tool-schema suite: a task the incumbent passes on every attempt and the candidate fails on every attempt blocks, whatever the p-value (decided 2026-12-11, Open 9) |
 | `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, at the card's thinking sampling (`--litellm`), answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
 | `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
-| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v6 at 131k and 262k, two runs per model at the card's sampling, 1,850 paired questions | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
+| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v6 at 131k and 262k, two runs per model at the card's sampling, 1,850 paired questions | quality (since 2026-12-13, §77) | tie-break only. A candidate that fails the gate beside the lineup may be served on demand, evicting what it must; the card measures the swap (cold load, first 262k answer, the evicted models' return) and the owner accepts the cost or not | retrieval passes at every length served (`bench/longctx_quality.py`) |
 | `embed`, `rerank` | retrieval support; small, stays loaded | Qwen3 0.6B pair | none yet (Open 6) | | | |
 
 For every role, whatever else it runs:
@@ -174,9 +174,9 @@ the right:
 ```mermaid
 flowchart TD
     accTitle: How a challenge card's result becomes a verdict
-    accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. Speed roles need the interval's lower end above minus two, the speed threshold, and the secondary checks.
-    T{Role type} -- "quality: coder, reasoner" --> Q{"Interval against ±2 points"}
-    T -- "speed: fast, long" --> N{"Lower end above −2?"}
+    accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. The speed role needs the interval's lower end above minus two, the speed threshold, and the secondary checks.
+    T{Role type} -- "quality: coder, reasoner, long" --> Q{"Interval against ±2 points"}
+    T -- "speed: fast" --> N{"Lower end above −2?"}
     Q -- "above +2" --> QS{"Secondary<br/>checks pass?"}
     Q -- "inside ±2" --> TB{Ahead on the tie-breaks?}
     Q -- "below −2" --> QK1(Incumbent keeps it)
@@ -188,7 +188,7 @@ flowchart TD
     QS -- yes --> QA(Candidate takes the role)
     QS -- no --> QK4(Incumbent keeps it)
     N -- no --> SK1(Incumbent keeps it)
-    N -- yes --> F{"At least 1.15× faster<br/>(long: or a longer window)?"}
+    N -- yes --> F{"At least 1.15× faster?"}
     F -- no --> SK2(Incumbent keeps it)
     F -- yes --> SS{"Secondary<br/>checks pass?"}
     SS -- yes --> SA(Candidate takes the role)
@@ -203,7 +203,7 @@ runs by question id, each question counted once from the first run that has
 it, because oMLX's fixed-seed samples of different sizes overlap only in
 part. Still inconclusive after that, the incumbent keeps the role.
 
-**Speed roles** (`fast`, `long`) read the same interval differently. The
+**Speed roles** (`fast`; `long` until 2026-12-13, §77) read the same interval differently. The
 candidate is **non-inferior** when the interval's lower end is above −δ. It
 is adopted when it is non-inferior, meets the role's speed threshold, passes
 the gate beside the lineup, and has no secondary loss beyond the role's
