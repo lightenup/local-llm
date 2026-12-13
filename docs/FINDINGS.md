@@ -5994,6 +5994,10 @@ beside the models that hold the other roles.
 
 ## 67. The hard long test measured adding and sampling: version 3
 
+> **Correction 2026-12-08 (§70):** the 8-bit's base model carries
+> `force_sampling` at temperature 0.6, so v3's "temperature 0 on the bare
+> model" never reached it: its v3 baseline was sampled at 0.6.
+
 *Added 2026-12-07. Two controls on `bench/longctx_hard.py` version 2 with the
 8-bit through `qwen-long` (temperature 0.3, thinking off), then a rework.
 `results/longhard_control_facts_only_8bit.json`,
@@ -6078,6 +6082,11 @@ and 131k rows predate the finish-reason field; 131k left 130k tokens spare.
 
 ## 68. Long test v4 validated: it separates two models, but temperature 0 does not repeat
 
+> **Correction 2026-12-08 (§70):** the 8-bit ran sampled at temperature 0.6
+> (`force_sampling` on its base model), Qwen4 at temperature 0. The repeat
+> failure below is that sampling, not the stack, and the Qwen4 lead mixes
+> model and sampling.
+
 *Added 2026-12-07. The draft v4 of `bench/longctx_hard.py` (bench/versions.py)
 run three times, 11:00–16:12: the 8-bit twice (runs a and b) and
 Qwen4-35B-A3B oQ4e once, bare, temperature 0, thinking off, 553 questions per
@@ -6110,8 +6119,10 @@ What the failures mean:
 
 - **Temperature 0 does not make a run repeat on this stack.** v3's design
   assumed it would (§67) and never measured it. Run b − run a is
-  **+0.66 [−1.19, +2.52]** over 1,659 paired questions, so the flips cancel:
-  the noise costs interval width, not bias. Flips concentrate in the
+  +0.66 [−1.19, +2.52] over all 1,659 paired questions, the control
+  included, and **+1.9 [−0.4, +4.2]** over the 1,106 at 131k and 262k.
+  The interval contains 0, so no bias is shown, but a repeat can move the
+  score by up to 4 points: the noise costs interval width. Flips concentrate in the
   per-category-per-depot lists (81) and chains (77). Batched decode and
   prefix-cache reuse are plausible causes; neither is confirmed.
 - **Chains score higher in the haystack than in the control** even with the
@@ -6148,3 +6159,496 @@ Under these checks the lead reads between +9.6 and +16.9.
 **Not decided here:** whether v4 replaces v3. v3 stays the long role's
 version until then. No role changes: Qwen4 still fails the gate beside the
 lineup (§66).
+
+## 69. Long test v4.1 fails its pre-registered validation; Qwen4 reads long context far better
+
+> **Correction 2026-12-08 (§70):** as for §68: the 8-bit was sampled at 0.6
+> and Qwen4 was not. Tests 1 and 3, and the 24-point lead, are confounded by
+> sampling; re-run with the 8-bit greedy before reading them.
+
+*Added 2026-12-07. Long test "v4.1" (registry v5) against the criteria in
+`docs/validation/longctx_hard_v5.md`, written and committed before the runs.
+The 8-bit twice (16:31–20:21 and 21:06–23:46), Qwen4-35B-A3B oQ4e once
+(20:21–21:06), bare, temperature 0, thinking off, 925 questions per length
+plus a 925-question control. `results/longhard_v5_8bit_a.json`,
+`results/longhard_v5_8bit_b.json`, `results/longhard_v5_oq4e.json`;
+`python3 bench/longctx_hard_validate.py v5`.*
+
+### Scores
+
+| | control | 131k | 262k |
+|---|---|---|---|
+| 8-bit, run a | 665/925 | 563/925 = 60.9% [57.7, 64.0] | 483/925 = 52.2% [49.0, 55.4] |
+| 8-bit, run b | 660/925 | 556/925 = 60.1% [56.9, 63.2] | 507/925 = 54.8% [51.6, 58.0] |
+| Qwen4 oQ4e | 827/925 | 775/925 = 83.8% [81.3, 86.0] | 729/925 = 78.8% [76.1, 81.3] |
+
+### The four tests
+
+| # | test | result | passes |
+|---|---|---|---|
+| 1 | retest within ±2.5, containing 0 | run b − run a **+0.92 [−1.32, +3.16]** on 1,850 paired | no |
+| 2 | control at or above each length | every run; no kind more than 2 standard errors above its control | yes |
+| 3 | half-width at most 2.5 | Qwen4 − 8-bit **+24.8 [+22.2, +27.4]** and **+23.8 [+21.2, +26.5]**: half-widths 2.61 and 2.63 | no, narrowly |
+| 4 | at most 1% capped | 8-bit 194 and 180 of 2,775 (7.0% and 6.5%); Qwen4 0 | no |
+
+**Verdict under the pre-registered rule:** v5 stays a draft and v3 remains the
+`long` role's version.
+
+### What the runs show
+
+- **The repeat is worse than v4's and gets worse with length.** Outcomes
+  agreed on 1,403 of 1,850 measured questions (75.8%). Identical answer text
+  by length:
+  - control: 613/925 identical text, 816/925 same outcome;
+  - 131k: 401 and 724;
+  - 262k: 293 and 679.
+
+  The cause is under test tonight (`bench/t0_repeat.py`).
+- **The control now works as a floor.** No kind beat its control in any run.
+  In v4 and v3 chains did. Answering through an `Answer:` line, with depot
+  and manager asked separately, removed the presentation effect.
+- **The 8-bit does not keep to one line.** 7% of its answers ran to the
+  512-token cap. They narrate a scan of the archive section by section; 2 of
+  run a's 194 are repetition loops. 93% of its replies gave the `Answer:`
+  line, against Qwen4's 2,773 of 2,775. Test 4 failed on the model's
+  behaviour, not on the budget's size, but it failed.
+- **Qwen4 reads long context far better than the 8-bit on this test.** It
+  leads by 24 points at both lengths. Dropping every pair with a capped
+  answer still leaves +21.1 [+18.3, +23.8]. The lead is widest on lists
+  (every shipment to a depot: 26/36 against 5/36 on the control) and chains
+  (308 against 214 of 384 at 131k).
+- **Cost:** 3 h 50 m and 2 h 40 m per 8-bit run (262k alone 2 h 55 m and
+  1 h 46 m), 45 minutes for Qwen4.
+
+### What it means for the `long` role
+
+Nothing changes yet. v3 decides, and Qwen4 still fails the gate beside the
+lineup (§66). On v5, a test not yet adopted, the gap is far beyond any
+non-inferiority margin: on long-document reading Qwen4 is the better model.
+The memory gate, not the evidence on quality, keeps it out.
+
+## 70. The 8-bit's "temperature 0" was sampling at 0.6: `force_sampling` on its base model
+
+*Added 2026-12-08. Night of 2026-12-07 to 2026-12-08, the homelab gateway
+off. `results/t0_repeat_8bit.json`, `results/longhard_v5_8bit_c131.json`,
+`results/longhard_v5_oq4e_b131.json`, `results/night_probe_*.json`.*
+
+### Why the 8-bit does not repeat
+
+`bench/t0_repeat.py` asked haystack 0's 307 control questions twice in each
+of four setups. Every setup repeated equally badly:
+
+| setup | identical text | same outcome |
+|---|---|---|
+| Splash with the DFlash draft, as served | 209/307 | 267/307 |
+| Splash, no draft | 201/307 | 267/307 |
+| oMLX's engine, no draft | 200/307 | 259/307 |
+| as served, prefix cache defeated | 199/307 | 265/307 |
+
+So the engine, the speculative draft and the prefix cache are not the cause.
+On the first 80 of those questions:
+
+| request | identical text |
+|---|---|
+| temperature 0 | 50/80 |
+| temperature 0, top_k 1 | 53/80 |
+| temperature 1e-5 | 50/80 |
+| temperature 0, top_p 1 | 44/80 |
+| temperature 0, seed 1 | 80/80 |
+| temperature 0, seed 2 | 77/80 |
+| seed 1 against seed 2 | 36/80; 33 against 46 correct |
+| temperature 0 against temperature 1.5, both seed 7 (first 40) | 37/40 |
+| control: gemma bare, no override, temperature 0 twice (first 40) | 37/40 |
+
+The request's sampling fields are ignored and the seed decides the answer:
+the requests are sampled. A request at temperature 1.5 answers as one at 0
+does. A model without the override repeats at temperature 0 about as well
+as the 8-bit does with a fixed seed (37 of 40, so greedy decoding here
+repeats about 92%, not 100%). The 8-bit's base-model settings in oMLX read
+`force_sampling: true`, temperature 0.6, top_p 0.95, top_k 20. §7 records
+that `force_sampling` is deliberately *not* set on the base model, so that
+`bench/accuracy.py --sampling deterministic` keeps working. No other base
+model has it: gemma, the 4-bit and Qwen3.6 read false. Qwen4's reads false,
+and Qwen4 repeated its v4.1 131k run on 869 of 925 identical texts (903 same
+outcome), against the 8-bit's 396 and 401 of 925. The setting has been there
+since at least 2026-10-03: oMLX's settings backup of that date
+(`model_settings.json.bak-pre-unpin`) has it, and the 2026-09-05 backup
+(`results/backup/`) does not. How it got there is not known.
+
+What it touches:
+- **The long test from v3 on.** Every bare-8-bit run was sampled at 0.6, and
+  Qwen4 ran at 0. §67's baseline, §68's and §69's repeat failures and the
+  24-point Qwen4 lead are all confounded by sampling (corrections added
+  there). The v4.1 control-as-floor result and Qwen4's own numbers stand.
+- **The accuracy suites: probably not, but open.** `bench/accuracy.py` asks
+  oMLX's accuracy runner for its `deterministic` sampling profile, a
+  server-side choice separate from the model's settings. Repeat 8-bit runs
+  agree on 98.6–99.4% of thinking-off outcomes (mmlu_pro and gsm8k, 500
+  each), against 79% for the long test at 131k. Whether `force_sampling`
+  overrides that profile is untested; §7's statement that it would was never
+  measured either.
+- **The doctor** checks that profiles force sampling, not that base models
+  do not, so it passed throughout.
+
+### Quiet-night speed bars
+
+Measured as served, the lineup loaded, each call cold (a unique first line):
+
+| what | calls | result | stored bar |
+|---|---|---|---|
+| 8-bit `qwen-long`, asked for 261,000 tokens | 3 | **210,720 prompt tokens**: time to first token 466–486 s | 697–740 s at 262k |
+| gemma `g4m-agent`, 16k to 512 | 4 | 12.1, 14.6, 12.1, 14.1 s end to end (decode 71–85 tok/s) | 12.1–12.4 s |
+| 8-bit `qwen-code`, 16k to 512 | 4 | 28.5–29.2 s (decode 60–65 tok/s) | |
+
+- The probe's size estimate undershot: the long call was 210,720 tokens, not
+  262k, so it does not replace the 262k bar. Free memory read 0.1 GB at the
+  start of the probe, with 4.7 GB swapped.
+- Gemma varied by 20% with nothing else running: two calls decoded at 85
+  tok/s and two at 71–73. Live-stack interference does not explain all of
+  the fast role's speed noise.
+
+**Open, the owner's call:**
+- clear `force_sampling` (and the sampling fields) on the 8-bit's base model;
+- re-run the 8-bit's v4.1 validation runs greedy;
+- test whether `force_sampling` reaches the accuracy runner's
+  `deterministic` profile: one suite twice on the 8-bit with the setting
+  cleared, compared with the stored runs.
+
+## 71. Flash-Next alone reads its full 262k window
+
+*Added 2026-12-10. `results/longctx_fn_oq4e_solo.json`. The oQ4e checkpoint
+re-downloaded the same day; nothing else loaded.*
+
+Flash-Next has no role since 2026-12-10: it is picked by hand in opencode,
+with the lineup unloaded. Its profiles were capped at 131,072 tokens, half
+the checkpoint's native 262,144, because nothing above 131k had been
+measured (§26). `bench/longctx_quality.py` ran through `fn-code` (thinking
+off), with the cap lifted for the run:
+
+| | 131k | 262k |
+|---|---|---|
+| prompt tokens sent | 130,760 | 261,826 |
+| retrieval, depths 0.05–0.95 | 5/5 | 5/5 |
+| multi-hop | pass | pass |
+| cold prefill (first question) | 54 s | 120 s |
+| later questions, prefix cache | 1–8 s | 2–8 s |
+
+- About 2,180 tokens/s of cold prefill at 262k. The 8-bit's stored bar is
+  697–740 s at 262k (§70).
+- No request was refused for memory. Peak memory was not recorded, so the
+  headroom at 262k is unmeasured.
+- Thinking on (`fn-reason`) at this length was not run.
+
+**Applied:** all three `fn-*` profiles, their LiteLLM entries and the
+opencode entries now allow 262,144 tokens. `fn-code` and `fn-agent` also
+take the vendor's `presence_penalty` 1.5 (1% of decode with MTP,
+`results/fn_mtp_check.json`; its effect on quality is unmeasured). The
+window holds only with Flash-Next alone: beside the 8-bit it does not
+serve at all (§27).
+
+## 72. The cards against the served profiles; the penalty works on Splash only
+
+*Added 2026-12-11. Backlog D11. `profiles/cards.py`, `bench/penalty_probe.py`,
+`results/penalty_probe.json`. Cards read 2026-12-11 from the upstream repos.*
+
+### What the cards say
+
+| upstream | thinking | non-thinking |
+|---|---|---|
+| Qwen3.8-27B, Qwen3.8-Flash-Next | 1.0 / 0.95 / 20, penalty 0 | 0.7 / 0.80 / 20, `presence_penalty` 1.5 |
+| gemma-4-26B-A4B-it | 1.0 / 0.95 / 64, "across all use cases" | the same |
+
+The quant repos carry no card. `profiles/definitions.py` cited "Qwen's
+published guidance" as 0.6 for thinking; the Qwen3.8 card says 1.0. The 0.6
+comes from earlier Qwen cards.
+
+### The served profiles against them
+
+`python3 profiles/cards.py`: 10 of the 12 live profiles deviate.
+
+| profile | deviates on |
+|---|---|
+| `qwen-code`, `oq-code` | penalty 0 (card 1.5) |
+| `qwen-agent`, `oq-agent` | temperature 0.3 (card 0.7), penalty 0 |
+| `qwen-reason` | temperature 0.6 (card 1.0) |
+| `qwen-long`, `oq-long` | temperature 0.3, top_p 0.9 (card 0.8), penalty 0 |
+| `g4m-code` | temperature 0.7, top_p 0.8 (card 1.0, 0.95) |
+| `g4m-agent` | temperature 0.3, top_p 0.8 (card 1.0, 0.95) |
+| `fn-agent` | temperature 0.3 (card 0.7) |
+
+`fn-code` and `fn-reason` match.
+
+### Does the penalty arrive?
+
+A greedy request asking for "banana" 120 times, penalty 0 against 1.5, and a
+code prompt to 300 tokens for the decode rate, penalty interleaved, bare
+models, straight to oMLX:
+
+| model, engine | penalty 1.5 changes the text | decode, penalty 0 → 1.5 |
+|---|---|---|
+| 8-bit, Splash with the DFlash draft | **yes**: 400 tokens → 94 | 118.7 → 118.6 tok/s (1.00x) |
+| oQ4e, oMLX's MTP path | **no**: 400 bananas both ways | 89.1 → 88.4 (0.99x) |
+| oQ4e, penalty set in a profile | **no**: 400 both ways | 92.1 → 87.2 (0.95x) |
+| gemma, oMLX's MTP path | no: 200 both ways | 138.3 → 135.4 (0.98x) |
+
+- On Splash the card's penalty works and costs nothing measurable.
+- On oMLX's MTP path it does nothing. MTP is not dropped either: the speed
+  barely moves. A profile carrying 1.5 there is configured and inert (§24).
+  `profiles/definitions.py` expected the opposite, MTP dropped and the
+  penalty applied.
+- Flash-Next runs on the same oMLX MTP path, so §71's "fn-code and fn-agent
+  take the vendor's presence_penalty 1.5" is probably inert. Not measured:
+  Flash-Next cannot load beside the 8-bit.
+- Gemma's card asks for no penalty; its row only shows the engine path.
+
+### Base models that force sampling
+
+The doctor's new check "no base model forces sampling" (the 8-bit's case,
+§70) found two more: `Qwen3.8-Flash-Next-oQ4e-mtp` (1.0 / 0.95 / 20, thinking
+on) and `Qwen2.5-Coder-3B-8bit` (0.1 / 0.95 / 20). Neither is routed bare
+through LiteLLM. Any bare-model benchmark on Flash-Next would have been
+sampled at its thinking set.
+
+### Applied 2026-12-11
+
+- `qwen-*`, `oq-*` and `fn-agent` moved to their card's values
+  (`profiles/apply.py`, all stored and served). The 8-bit's profiles carry
+  `presence_penalty` 1.5; the oQ4e and Flash-Next profiles carry 0, the card's
+  1.5 marked not applicable on that engine in `profiles/cards.py`.
+- Checked through the full chain, not just stored: the banana prompt through
+  LiteLLM's `coder` and `long` aliases stopped at 76 tokens, against 400
+  with no penalty. The client sent temperature 0; the profile won.
+- `force_sampling` and the sampling fields cleared on the Flash-Next and
+  Coder-3B base models. The scheduled doctor then passed 25 of 25.
+- `g4m-*` (the `fast` role) moved after a check in one session, gemma at
+  the served 0.3 / 0.8 / 64 against a temporary profile at the card's
+  1.0 / 0.95 / 64, 5 repeats each (`results/task_d11_*_g4m_*.json`):
+
+  | suite | served 0.3 | card 1.0 | card − served, 95% interval |
+  |---|---|---|---|
+  | fastbench, 740 paired attempts | 684/740 | 679/740 | −0.68 [−1.55, +0.20], equivalent within ±2 |
+  | tool-schema, 300 paired attempts | 300/300 | 299/300 (one `query-lt`) | −0.33 [−0.99, +0.32], equivalent within ±2 |
+
+  The served arm reproduced the stored bar (682/740, 300/300). Through
+  LiteLLM's `fast` alias afterwards, a river name asked 10 times came back
+  7 distinct, against 1 of 10 from the bare model at 0.3 and 5 at 1.0: the
+  card's temperature arrives. `python3 profiles/cards.py`: all 12 live
+  profiles match their card.
+
+### Benchmarks through LiteLLM (D11 step 3)
+
+Three benchmark-only LiteLLM entries (`bench-qwen-code`, `bench-qwen-reason`,
+`bench-g4m-code`) point straight at oMLX's profiles, skipping llm_queue so the
+suites keep their batch of 8. They sit in access group `bench`: a client key
+gets 403 on them, and the bench key gets 403 on `coder`.
+`bench/accuracy.py --litellm ENTRY` hands oMLX's accuracy runner the entry as
+an external endpoint; oMLX never uploads external runs. Results are stamped
+as draft versions (`accuracy` v2, `accuracy_thinking` v3), not comparable with
+the greedy runs.
+
+The spike, 2026-12-11 (`results/acc_d11_spike_*.json`):
+- **sampling arrives.** `mmlu_pro`, 40 questions through `bench-qwen-code`
+  twice: 31 and 28 correct, identical answers on 31 of 40. The runner sends
+  temperature 0; the profile's 0.7 won. A greedy run repeats about 99% (§70).
+- **thinking arrives,** though the record hides it. `gsm8k`, 20 questions
+  through `bench-qwen-reason`: 19 correct, 142–537 completion tokens, all
+  stopped. The runner keeps only the final `content`, and its `thinking_used`
+  reads its own setting, which it forces off for external endpoints. One
+  question asked directly through the same entry returned 272 reasoning
+  tokens, as `reasoner` does (183). That thinking ran in the spike itself is
+  inferred from this, not recorded.
+
+## 73. gemma for `coder` at card settings: better on the suites, blocked by one task
+
+Backlog A17, run 2026-12-11 13:39–17:07 (`bench/a17_coder.sh`), card
+`docs/challenges/2026-12-11-gemma-moe-coder.md`. Both arms at their vendor's
+sampling (D11): the 8-bit through `bench-qwen-code` (0.7 / 0.80 / 20,
+penalty 1.5), the gemma MoE through `bench-g4m-code` (1.0 / 0.95 / 64).
+Accuracy v2 draft; the homelab gateway kept running.
+
+| measure | the 8-bit | the MoE | difference, 95% interval |
+|---|---|---|---|
+| code suites, 1,164 paired | 82.1% | 89.3% | +7.13 [+5.13, +9.13] |
+| humaneval / mbpp / livecodebench | 92.7 / 78.4 / 82.4 | 93.9 / 85.0 / 92.0 | p 0.79 / <0.0001 / <0.0001 |
+| taskbench, 5 repeats | 209/220, 42/42 capable | 195/220, 39/42 | −3.33 [−6.67, 0.00] per attempt |
+| tool-schema, 5 repeats | 295/300 | 300/300 | +1.67 [+0.22, +3.12] |
+| capped code answers | 7 | 29 | |
+
+- **The suites lead holds at card sampling and grows:** +7.1 against the
+  greedy screen's +6.0 (§61). Discordance 12.6% (147 of 1,164), inside the
+  card's 13–16% forecast; the interval's half-width, ±2.0, matches it.
+- **The contract rule blocks it.** taskbench `py-diff` asks for `chunk(xs,
+  n)` "splitting a list into lists" and asserts equality with a list of
+  lists. The MoE returns a generator on all five attempts; the 8-bit returns
+  a list on all five. Reproduced after the run. Under METHOD Open 9 (settled
+  2026-12-11) a 5/5 against 0/5 blocks whatever the p-value. Two other
+  taskbench tasks (`puml`, `pycode`) went the 8-bit's way on some attempts,
+  not all.
+- The 8-bit's one all-or-nothing loss is `math-timeout` in the tool-schema
+  suite; the rule blocks candidates only.
+- The MoE's code arm took 112 minutes against 76, with four times the capped
+  answers: at temperature 1.0 it writes longer. Speed is a tie-break for
+  `coder` and was not read.
+
+The 8-bit keeps `coder`. The verdict is provisional until D11 step 6 adopts
+accuracy v2. Whether `py-diff` measures a contract or an unstated preference
+(a generator of lists also "splits a list into lists") is a question about
+the task, not this run; changing it now would be fitting the test to the
+result, so it waits for the owner and, if changed, a new card.
+
+## 74. The incumbent at card settings: code repeats flip 11.6%, the reasoner holds
+
+Backlog D11 step 4, run 2026-12-11 17:08–20:02 (`bench/d11_step4.sh`), the
+8-bit through the LiteLLM benchmark entries at the Qwen3.8 card's sampling.
+Accuracy v2 and accuracy_thinking v3 drafts; the gateway kept running.
+
+**Code repeat noise.** The 8-bit's code suites a second time
+(`acc_d11_code_8bit_b`), paired against A17's run of the same model and
+profile (`results/paired_d11_repeat_code.json`):
+
+| suite | run a | run b | flips |
+|---|---|---|---|
+| humaneval | 92.7 | 93.3 | 7 of 164 |
+| mbpp | 78.4 | 81.6 | 44 of 500 |
+| livecodebench | 82.4 | 82.8 | 84 of 500 |
+| pooled, 1,164 | 82.1 | 83.8 | 135 (11.6%), +1.63 [−0.32, +3.59] |
+
+- A repeat at 0.7 / 0.80 / 20 flips 11.6% of answers, against about 5% greedy
+  (§59) and 12.6% between the 8-bit and the gemma MoE in A17 (§73). Most of
+  the flips in a two-model comparison at card sampling are repeat noise; the
+  paired interval already counts them, so a single run per arm reads to
+  about ±2.0 on 1,164 questions. A17's +7.13 is well outside that.
+- No drift: the interval contains 0. mbpp moved +3.2 on its own (p 0.023,
+  0.068 after Holm), the size of effect a single-suite reading at 500 cannot
+  separate from noise.
+- The `coder` bar at card settings: 82.1–83.8% pooled (two runs).
+
+**The reasoner's bar.** mmlu_pro and gsm8k at 500, thinking on, 32,768-token
+budget, through `bench-qwen-reason` (1.0 / 0.95 / 20): 85.4 and 97.0, no
+capped answers. Paired against the greedy run of 2026-12-06
+(`acc_card_reason_8bit`, 85.0 / 97.4): 21 flips each way over 1,000
+questions, +0.00 [−1.27, +1.27] (`results/paired_d11_reason_greedy_vs_card.json`;
+stored arm and different versions, so a description, not a decision).
+Thinking at temperature 1.0 changes 4.2% of answers against greedy and
+neither direction wins: the `reasoner` bar is unchanged by D11.
+
+Assumed, not measured: the reasoner's repeat noise at card sampling. One run
+only; 42 discordant of 1,000 against a greedy arm puts an upper bound near
+4%, well under the code suites'.
+
+## 75. Long test v6 passes its validation, after a LiteLLM refusal at 262k
+
+Backlog D11 step 5. Criteria pre-registered in
+`docs/validation/longctx_hard_v6.md` (owner-approved and committed
+2026-12-11 before any run). Runs 2026-12-11 21:00 to 2026-12-12 03:10,
+`bench/longctx_v6.sh`, then a rerun of one half (below). Each model at its
+card's non-thinking sampling through a LiteLLM benchmark entry.
+
+**The fault.** In the scripted night every one of the 8-bit's 262k
+questions, 925 per run, came back 400 from LiteLLM's pre-call check: "Context
+Window exceeded". `bench-qwen-long` had no `max_input_tokens` of its own and
+took the 262,144 that `long` sets on the same underlying model, and LiteLLM
+counts with the OpenAI tokenizer: the 262k prompt, 260,066 Qwen tokens,
+counts 262,489 there (`/utils/token_counter`). `bench-q4-long` has no limit at
+all, so Qwen4 was unaffected. Fix: the bench entry carries its own
+`max_input_tokens` 524,288, so oMLX enforces the real window; `long` keeps
+262,144 (`/model/info`). Assumed, not tested: `long` itself refuses real
+prompts within about 0.5% of its window for the same reason.
+
+**The rerun and the merge.** Only the missing half was rerun: the 8-bit at
+262k, runs a and b back to back (00:30–03:10), the first prompt accepted at
+261,696 tokens. The control, the 131k half and both Qwen4 runs are kept from
+the night. `results/longhard_v6m_*.json` merge them; each file names its
+sources. Deviations from the pre-registration, both recorded here: the
+8-bit's 262k half ran a, b rather than in the A B B A order, and an entry's
+limit changed after registration (not a criterion). Whether the homelab
+gateway was stopped is not recorded.
+
+| test | reading | result |
+|---|---|---|
+| 1 retest, 8-bit | b − a +1.57 [−0.53, +3.66] on 1,850 | pass |
+| 1 retest, Qwen4 | +0.49 [−0.82, +1.79] | pass |
+| 2 control | every run's control above both lengths; no kind >2 SE above control | pass |
+| 3 near-tie | 8-bit 2.10 / √2 = 1.48; Qwen4 0.92 (limit 2.0) | pass |
+| 4 capped | 270 questions capped by either model in any run; dropping them: +20.98 [+18.46, +23.50], same reading | pass |
+| 5 separation | Qwen4 − 8-bit, two runs each: +25.57 [+23.21, +27.93] | pass |
+
+Scores (share correct): the 8-bit 54.8 / 57.8 at 131k, 51.1 / 51.2 at 262k,
+control 70.3 / 70.1; Qwen4 80.5 / 82.3 at 131k, 77.6 / 76.9 at 262k, control
+88.0 both. `results/longhard_v6m_criteria.txt` holds the validator's output.
+
+- **The 8-bit's retest passes pooled and not per length.** At 131k alone,
+  b − a is +3.03 [+0.22, +5.83] (176 of 925 answers flip); at 262k it is
+  +0.11. The pre-registered test pools both lengths. 17% of the 8-bit's
+  answers change between runs against 7% of Qwen4's.
+- **The cap costs the 8-bit about 4.6 points of the gap.** It stops 6.4% of
+  its answers at 512 tokens (177 and 168 of 2,775), Qwen4 0.1%. With those
+  questions out the gap is +21.0 rather than +25.6; either way far above 0.
+- **v5's +24 was not the greedy Qwen4 arm.** Both sampled, Qwen4 leads by
+  25.6.
+
+v6 meets its criteria. Adoption as the `long` role's version is the owner's
+call (D11 step 6). A `long` decision under v6 would favour Qwen4 by about 25
+points; Qwen4 failed the gate beside the shipped lineup (§66), so that is a
+memory decision, not a measurement one.
+
+## 76. Vendor settings adopted: the case, and what it costs
+
+Backlog D11 step 6, decided by the owner 2026-12-12. accuracy v2,
+accuracy_thinking v3 and `longctx_hard` v6 are the current versions
+(`bench/versions.py`); greedy accuracy runs stamp the old versions and do not
+pair with them. `docs/METHOD.md` carries the instruments, role specs and
+bars.
+
+| | before (greedy rule) | after (card rule) |
+|---|---|---|
+| what a benchmark sampled | "temperature 0", but three base models forced sampling, so the 8-bit's greedy arms ran at 0.6 (§70, §72) | each model at its vendor card's values, through LiteLLM, as served |
+| served profiles matching their card | several did not (`qwen-reason` 0.6 against 1.0, the penalty missing; §72) | 12 of 12 |
+| code repeat flips | about 5% (§59) | 11.6% (§74) |
+| gemma − 8-bit, code suites | +6.0, stored arms (§61) | +7.13 [+5.13, +9.13], same session (§73) |
+| `reasoner` mmlu_pro / gsm8k | 85.0 / 97.4 | 85.4 / 97.0; +0.00 [−1.27, +1.27] (§74) |
+| long test | v4 0 of 3 tests, v5 1 of 4 (§68, §69) | v6 5 of 5 (§75) |
+
+**For.** A benchmark now measures what clients get. The accuracy bars hardly
+move, so nothing decided greedy is reversed by the change itself; only the
+gemma `coder` card was reopened (A17), and it reads the same way. The long
+test separates two models with both retests containing 0, which no earlier
+version managed.
+
+**Against, recorded with the adoption.** v6 passes partly because its tests
+1 and 4 were rewritten after v5 failed them. On v5's rules the v6 data fail 2
+of 4: the 8-bit's retest +1.57 [−0.53, +3.66] is not within ±2.5, and 6.4% of
+its answers are capped against a 1% limit. The 8-bit also drifts at 131k on
+its own (+3.03 [+0.22, +5.83], §75). A large gap, like Qwen4's 25 points,
+reads the same under either rule; a call near a tie is where v6 is weakest.
+Card sampling doubles code repeat noise, which the paired interval counts.
+`presence_penalty` cannot be applied on oMLX's MTP path (§72), so MTP models
+run their card less the penalty.
+
+**Decided with it.** `py-diff` stays as written, so the gemma `coder` verdict
+(§73) is final: blocked, the 8-bit keeps `coder`. Qwen4 for `long` is opened
+as a trial (backlog A19) with its eviction cost stated. Whether `long` itself
+refuses prompts near its window, as the benchmark entry did (§75), is to be
+measured (`bench/long_limit_probe.py`, backlog C10).
+
+## 77. `long` becomes a quality role
+
+Decided by the owner 2026-12-13, with the Qwen4 trial for `long` (backlog
+A19). `long` was a speed role: non-inferior on the long test, then 1.15×
+faster at 262k or a longer verified window. That form stood in for a quality
+reading the long test could not give: up to v5 it could show a large loss
+and not non-inferiority within 2 points (METHOD Open 2). v6 can: a tie
+between two-run arms reads about ±1.5, and it separates two models by 25
+points (§75). So `long` now decides as `coder` and `reasoner` do: v6's pooled
+paired difference against δ = 2, tie-breaks inside it, speed a tie-break.
+
+What changes with it:
+- **The gate.** A candidate that fails the gate beside the lineup may still
+  be served on demand: a `long` request loads it and evicts what it must,
+  and the evicted models reload on their next request. The card measures
+  the swap (cold load and first 262k answer, the evicted models' first
+  answers after) and the owner accepts the cost or not. The other roles keep
+  the gate as written.
+- **The bar** is the 8-bit's two v6 runs (§75).
+
+Unchanged: retrieval at every length served stays a secondary check.

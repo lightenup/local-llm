@@ -83,15 +83,13 @@ model_list:
       max_input_tokens: 262144
       notes: "262k WITHOUT evicting the 8-bit, unlike the retired cn-long"
 
-  # ---- Qwen3.8-Flash-Next-oQ4e-mtp, ON TRIAL (not a tier yet) -----------
-  # Present only so bench/taskbench.py can address the candidate through the
-  # proxy; taskbench has no direct-to-oMLX path. Deliberately NOT wired to any
-  # role alias below: nothing routes here until the residency gate and the
-  # paired code comparison say it earns a tier. Delete this block if it loses.
+  # ---- Qwen3.8-Flash-Next-oQ4e-mtp, available, no role ------------------
+  # Picked by hand (opencode's model picker), deliberately NOT wired to any
+  # role alias below. It cannot share the machine with the 8-bit (FINDINGS
+  # §27): unload the lineup before using it.
   #
-  # max_input_tokens is 131072, half the checkpoint's claimed 262144, because
-  # QSA's retrieval budget above 131k is unmeasured here (we dropped the
-  # long-context axis) and an unverified ceiling has burned us before.
+  # max_input_tokens 262144, the checkpoint's native window: retrieval 5/5
+  # and multi-hop at 261,826 tokens with the model alone (FINDINGS §71).
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-code
     litellm_params:
       model: openai/Qwen3.8-Flash-Next-oQ4e-mtp:fn-code
@@ -99,8 +97,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; thinking pinned off, template default is ON"
+      max_input_tokens: 262144
+      notes: "no role; thinking pinned off, template default is ON"
 
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-agent
     litellm_params:
@@ -109,8 +107,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; the vendor's agentic claims are what this measures"
+      max_input_tokens: 262144
+      notes: "no role; thinking off, the vendor's non-thinking sampling"
 
   - model_name: Qwen3.8-Flash-Next-oQ4e-mtp:fn-reason
     litellm_params:
@@ -119,8 +117,8 @@ model_list:
       api_key: os.environ/OMLX_API_KEY
     model_info:
       access_groups: ["local"]
-      max_input_tokens: 131072
-      notes: "trial arm; thinking ON, expect long completions and cap hits"
+      max_input_tokens: 262144
+      notes: "no role; thinking ON, expect long completions and cap hits"
 
   # ---- candidate arm, 2026-09-17 (backlog A7) ---------------------------
   # Passed the D3 gate: it serves a 16k prompt with the pinned lineup still
@@ -211,6 +209,67 @@ model_list:
       max_input_tokens: 131072
       notes: "trial (A12); not wired"
 
+
+  # ---- benchmark entries, backlog D11 step 3 ----------------------------
+  # Primary comparisons run each arm at its served profile, through LiteLLM,
+  # so a run also shows the profile's sampling arrives. These skip llm_queue:
+  # it runs one request at a time and would turn the batch-8 accuracy suites
+  # into batch 1. Benchmark windows keep the homelab gateway off, as before.
+  # Access group "bench" only: client keys ("local") cannot reach them. A
+  # candidate gets its entry here for the duration of its comparison.
+  - model_name: bench-qwen-code
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-code
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "coder's profile, for the accuracy suites"
+
+  - model_name: bench-qwen-reason
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-reason
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "reasoner's profile, thinking on"
+
+  - model_name: bench-g4m-code
+    litellm_params:
+      model: openai/gemma-4-26B-A4B-it-oQ6e-mtp:g4m-code
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "gemma MoE code profile, the coder candidate (A17)"
+
+  # Long test v6 (D11 step 5, docs/validation/longctx_hard_v6.md). The long
+  # test asks one question at a time, so skipping the queue costs nothing; it
+  # skips it for the same path as the suites. A 262k cold prefill takes up to
+  # about 740 s, inside request_timeout.
+  - model_name: bench-qwen-long
+    litellm_params:
+      model: openai/Qwen3.8-27B-8bit:qwen-long
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      # Its own limit, above the window, so oMLX enforces the real one.
+      # Without it the entry inherits `long`'s 262144, and LiteLLM's
+      # pre-call check counts with the OpenAI tokenizer: v6's 262k prompt
+      # (260,066 Qwen tokens) counts 262,489 and is refused (FINDINGS §75).
+      max_input_tokens: 524288
+      notes: "long's profile, thinking off, for long test v6"
+
+  - model_name: bench-q4-long
+    litellm_params:
+      model: openai/Qwen4-35B-A3B-oQ4e-mtp:q4-long
+      api_base: os.environ/OMLX_DIRECT_BASE_URL  # not queued, see above
+      api_key: os.environ/OMLX_API_KEY
+    model_info:
+      access_groups: ["bench"]
+      notes: "Qwen4 at its card, long test v6's second model; no role"
 
   # ---- C3: role aliases -------------------------------------------------
   # One alias per ROLE, not per model, so swapping the model behind a role is

@@ -1,0 +1,79 @@
+{
+  "arm_a": "acc_card_reason_8bit",
+  "arm_b": "acc_d11_reason_8bit",
+  "suites": {
+    "mmlu_pro": {
+      "n_shared": 500,
+      "both_correct": 409,
+      "neither_correct": 57,
+      "only_a_correct": 16,
+      "only_b_correct": 18,
+      "discordant": 34,
+      "net_to_b": 2,
+      "score_a": 85.0,
+      "score_b": 85.4,
+      "p_value": 0.86417,
+      "flips_to_a_sample": [
+        "10822",
+        "1129",
+        "11608",
+        "1164",
+        "1613",
+        "1774",
+        "2484",
+        "3291"
+      ],
+      "flips_to_b_sample": [
+        "10915",
+        "10944",
+        "11194",
+        "11219",
+        "11309",
+        "11889",
+        "1610",
+        "1783"
+      ],
+      "p_holm": 1.0
+    },
+    "gsm8k": {
+      "n_shared": 500,
+      "both_correct": 482,
+      "neither_correct": 10,
+      "only_a_correct": 5,
+      "only_b_correct": 3,
+      "discordant": 8,
+      "net_to_b": -2,
+      "score_a": 97.4,
+      "score_b": 97.0,
+      "p_value": 0.72656,
+      "flips_to_a_sample": [
+        "1059",
+        "255",
+        "409",
+        "549",
+        "752"
+      ],
+      "flips_to_b_sample": [
+        "340",
+        "45",
+        "652"
+      ],
+      "p_holm": 1.0
+    }
+  },
+  "pooled": {
+    "questions": 1000,
+    "flips_to_a": 21,
+    "flips_to_b": 21,
+    "p_value": 1.0,
+    "diff": 0.0,
+    "ci95": [
+      -1.27,
+      1.27
+    ]
+  },
+  "delta": 2.0,
+  "decision": "equivalent",
+  "hours_apart": 128.3,
+  "verdict": "equivalent within +/-2 points (stored arm, 128 h apart: screening only; rerun both arms the same night before deciding)"
+}

@@ -304,6 +304,7 @@ class Omlx:
         sampling_profile: str = "deterministic",
         model_id: str = MODEL,
         max_tokens: int | None = None,
+        external: dict | None = None,
     ) -> dict:
         body = {
             "model_id": model_id,
@@ -315,6 +316,10 @@ class Omlx:
         if max_tokens:
             # oMLX's floor for each question's answer budget (max_tokens_override).
             body["max_tokens_override"] = max_tokens
+        if external:
+            # An OpenAI-compatible endpoint instead of a local engine; model_id
+            # is then the endpoint's model name. oMLX never uploads these.
+            body["external"] = external
         return self.post("/admin/api/bench/accuracy/queue/add", body, timeout=120)
 
     def accuracy_status(self) -> dict:

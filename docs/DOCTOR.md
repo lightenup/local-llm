@@ -55,6 +55,10 @@ python3 bench/doctor.py --quick --out /tmp/doctor.json   # write the JSON elsewh
   history. Fault-injection runs overwrite it too, so re-run after one.
 - `--quick` skips anything that generates on the GPU: decode floors and
   sampling checks.
+- A check that cannot run in the current state prints `SKIP` and counts as a
+  pass. Today only one does: "8-bit served by the shipped engine" skips while
+  Flash-Next is resident and the 8-bit is not, because the two do not fit
+  together and oMLX refuses the load with a 507 rather than evicting.
 
 ## Layers and checks
 

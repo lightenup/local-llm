@@ -1,0 +1,55 @@
+[
+  {
+    "model_id": "gemma-4-31B-it-qat-OptiQ-4bit",
+    "at": "2026-12-11T13:33:24",
+    "disk_gib": 21.88,
+    "config_model_type": "gemma4",
+    "context": 262144,
+    "mtp_compatible": false,
+    "mtp_reason": "model has no MTP heads in config",
+    "arch_supported": true,
+    "lineup": [
+      "Qwen3-Embedding-0.6B-8bit",
+      "Qwen3-Reranker-0.6B-mxfp8",
+      "Qwen3.8-27B-8bit",
+      "gemma-4-26B-A4B-it-oQ6e-mtp"
+    ],
+    "load_s": 16.8,
+    "resident_gib": 21.88,
+    "pool_gib": 85.27,
+    "lineup_survived_load": false,
+    "evicted_on_load": [
+      "Qwen3-Reranker-0.6B-mxfp8"
+    ],
+    "calls": [
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 18245,
+        "wall_s": 44.8,
+        "finish": "length",
+        "head": "This codebase is a comprehensive benchmarking and validation suite for **oMLX**, an LLM in"
+      },
+      {
+        "ok": true,
+        "completion_tokens": 256,
+        "prompt_tokens": 18245,
+        "wall_s": 21.4,
+        "finish": "length",
+        "head": "This codebase is a comprehensive benchmarking and evaluation suite for **oMLX**, a machine"
+      }
+    ],
+    "engine": {
+      "engine": "mlx",
+      "omlx_version": "0.8.6rc1"
+    },
+    "lineup_survived_serving": false,
+    "coexists": false,
+    "verdict": "reject: cannot serve while the lineup is resident",
+    "bench": {
+      "id": "candidate_gate",
+      "version": 1,
+      "stamped": "2026-12-11T12:34:57+00:00"
+    }
+  }
+]

@@ -1,0 +1,19 @@
+8-bit a  lengths {'131072': (507, 925, 54.8, (51.6, 58.0)), '262144': (473, 925, 51.1, (47.9, 54.3))}  control (650, 925)
+8-bit b  lengths {'131072': (535, 925, 57.8, (54.6, 61.0)), '262144': (474, 925, 51.2, (48.0, 54.5))}  control (648, 925)
+Qwen4 a  lengths {'131072': (745, 925, 80.5, (77.9, 83.0)), '262144': (718, 925, 77.6, (74.8, 80.2))}  control (814, 925)
+Qwen4 b  lengths {'131072': (761, 925, 82.3, (79.7, 84.6)), '262144': (711, 925, 76.9, (74.0, 79.5))}  control (814, 925)
+1 retest 8-bit b - a: 1.57 [-0.53, 3.66] on 1850; same outcome 2292/2775
+3 near-tie 8-bit: half-width 2.10 one run per arm, 1.48 two runs per arm (limit 2.0)
+1 retest Qwen4 b - a: 0.49 [-0.82, 1.79] on 1850; same outcome 2570/2775
+3 near-tie Qwen4: half-width 1.30 one run per arm, 0.92 two runs per arm (limit 2.0)
+2 control 8-bit: 650/925, lengths above it: none; kinds >2 SE above control: none
+2 control 8-bit: 648/925, lengths above it: none; kinds >2 SE above control: none
+2 control Qwen4: 814/925, lengths above it: none; kinds >2 SE above control: none
+2 control Qwen4: 814/925, lengths above it: none; kinds >2 SE above control: none
+5 separation Qwen4 - 8-bit, 2 and 2 runs: 25.57 [23.21, 27.93] on 1850: above 0
+4 capped pairs dropped (270 questions): 20.98 [18.46, 23.5] on 1580: above 0
+  reported: 8-bit a capped 177/2775, answer lines 2600/2775
+  reported: 8-bit b capped 168/2775, answer lines 2613/2775
+  reported: Qwen4 a capped 0/2775, answer lines 2770/2775
+  reported: Qwen4 b capped 3/2775, answer lines 2772/2775
+criteria: {1: True, 3: True, 2: True, 5: True, 4: True}

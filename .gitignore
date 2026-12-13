@@ -18,6 +18,7 @@ CLAUDE.local.md
 # tracebacks. The JSON in results/ is the record.
 results/*.log
 results/*.out
+results/*.partial.json
 
 # The "Running now" page and its rate state: a live snapshot written every
 # minute by dashboard/live.py, never published.

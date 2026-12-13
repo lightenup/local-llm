@@ -76,7 +76,7 @@ suites run expecting equivalence, and the tie-breaks decide.
 
 | instrument | measures | run settings | resolves |
 |---|---|---|---|
-| accuracy suites (`bench/accuracy.py`) | right or wrong per question, from oMLX's bundled harness | 500 questions per suite, batch 8, temperature 0, thinking off unless the run says otherwise | paired, at 500: mmlu_pro ~2.9 points (§29), livecodebench ~3.6–4.1 (§30). Unpaired, against a board score: 8.7 at 500, 6.0 on all 1,054 (§28) |
+| accuracy suites (`bench/accuracy.py`, v2; thinking on v3) | right or wrong per question, from oMLX's bundled harness | 500 questions per suite, batch 8, each arm through its LiteLLM benchmark entry (`--litellm bench-…`) at the served profile's sampling, the vendor card's (§72, §76); thinking off unless the role thinks. Greedy runs (v1, thinking v2) are for screening against stored arms only | paired, at 1,164 code questions about ±2.0 between two models; a repeat of one model at card sampling flips 11.6% of code answers and 4% or fewer of reason answers (§74). Unpaired, against a board score: 8.7 at 500, 6.0 on all 1,054 (§28) |
 | `bench/paired_compare.py` | the paired difference with its 95% interval and the [Deciding](#deciding) verdict; McNemar and Holm-adjusted per-suite p beside it | no GPU, stored runs | the interval's half-width: ±0.3–1.7 points between near-identical builds, ±2–2.6 between distinct models, at 1,000–2,500 questions |
 | taskbench (`bench/taskbench.py`) | this stack's jobs, each with a deterministic verifier: diagrams, tool calls, two-turn tool use, Python | 44 tasks × 5 repeats, through LiteLLM roles or profiles | a large regression only; saturated, and only `toolcall` discriminates (§31). Deterministic flips (one arm passes every attempt, the other none) are reported per task |
 | long context (`bench/longctx_quality.py`) | needle retrieval over length and depth, and a multi-hop question per length | through the role's profile, usually at 131k and 262k | pass or fail; the 8-bit is at the ceiling |
@@ -84,7 +84,7 @@ suites run expecting equivalence, and the tie-breaks decide.
 | throughput (`bench/throughput.py`) | prefill and decode by prompt length and concurrency | single stream and batch; the engine is recorded with the result | noisy beside the live stack (backlog B7) |
 | tool-schema suite (`bench/toolschema.py`) | tool calls with nested arguments: schema-valid and saying what the prompt asked, 40 plain and 20 harder tasks over eight agent-shaped tools | 5 repeats, through the role's profile; results in taskbench's format, so `taskbench.py compare` pairs them | a regression guard: gemma-26B 60/60 and the 8-bit 59/60 on a first pass (2026-12-06), so it catches a build that breaks tool shapes, not a better one |
 | `fast` jobs (`bench/fastbench.py`) | the `fast` contract's jobs on generated material: where things are defined and who calls whom in a 12-file repository, diff summaries, session compaction, titles; each checkable fact is one item | through the role's profile, 5 repeats; taskbench's result format, so `taskbench.py compare` pairs it and prints the interval and the non-inferiority reading | gemma-26B 135/148 and the 8-bit 137/148 on one pass (2026-12-06): near the ceiling, which suits non-inferiority; diff summaries saturate, exploration and compaction carry the signal |
-| long-context reasoning (`bench/longctx_hard.py`, v3) | 190 questions per length that count, list and chain facts spread through the window; no arithmetic (§67) | the bare model at temperature 0, thinking off; two haystacks per length, prefix cache reused; a facts-only control per run, each kind read as the drop from it | 8-bit 134/190 at 131k, 95/190 at 262k (§67); at 190 paired questions per length about ±5 points between two models |
+| long-context reasoning (`bench/longctx_hard.py`, v6) | 925 questions per length that count, list and chain facts spread through the window, each answered on a final `Answer:` line; no arithmetic (§67, §69) | through the role's LiteLLM benchmark entry at the vendor card's non-thinking sampling; 512-token answers, a capped answer scores wrong; three haystacks per length, prefix cache reused; a facts-only control per run; **two runs per model**, read as each model's mean | validated 2026-12-12 against pre-registered criteria (§75): a tie between two-run arms reads about ±1.5 on 1,850 paired questions; on v5's stricter rules it would fail 2 of 4 (§76) |
 | coexistence (`bench/coexist.py`) | alternating calls across models that must stay resident | 3 rounds of 16k | evictions count; zero is the bar |
 
 ## Role specs
@@ -101,10 +101,10 @@ threshold, without evicting anything. See [Deciding](#deciding).
 
 | role | contract, short | served as | primary comparison | verdict type | speed and memory | secondary checks |
 |---|---|---|---|---|---|---|
-| `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled | quality | tie-break only | taskbench code; tool-schema suite, where a task the incumbent passes every time and the candidate never passes blocks; contract failures (Open 9, owner's call) |
-| `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
+| `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled, each arm at its card's sampling (`--litellm`) | quality | tie-break only | taskbench code and the tool-schema suite: a task the incumbent passes on every attempt and the candidate fails on every attempt blocks, whatever the p-value (decided 2026-12-11, Open 9) |
+| `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, at the card's thinking sampling (`--litellm`), answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
 | `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
-| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v3 at 131k and 262k, paired, 190 questions per length, the bare model at temperature 0 | speed (non-inferiority) | cold prefill at least **1.15×** faster at 262k, **or** a verified window beyond the incumbent's | retrieval passes at every length served (`bench/longctx_quality.py`) |
+| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v6 at 131k and 262k, two runs per model at the card's sampling, 1,850 paired questions | quality (since 2026-12-13, §77) | tie-break only. A candidate that fails the gate beside the lineup may be served on demand, evicting what it must; the card measures the swap (cold load, first 262k answer, the evicted models' return) and the owner accepts the cost or not | retrieval passes at every length served (`bench/longctx_quality.py`) |
 | `embed`, `rerank` | retrieval support; small, stays loaded | Qwen3 0.6B pair | none yet (Open 6) | | | |
 
 For every role, whatever else it runs:
@@ -118,13 +118,14 @@ The 1.15× speed threshold and the 5-point secondary margin are first values,
 set 2026-12-06; they change only by a FINDINGS section that argues the new
 number.
 
-**Bars, latest:** `coder` livecodebench 83.4, humaneval 92.7, mbpp 79.4,
-taskbench code 214/220 (§52). `reasoner` thinking on with a 32,768-token
-budget: mmlu_pro 85.0, gsm8k 97.4 (§66; under the old 8,192 cap it read 80.8
-and 97.8, §65). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
+**Bars, latest** (at card sampling since 2026-12-12, §76): `coder` humaneval
+92.7 / 93.3, mbpp 78.4 / 81.6, livecodebench 82.4 / 82.8, pooled 82.1 / 83.8
+over two runs; taskbench code 209/220, tool-schema 295/300 (§73, §74).
+`reasoner` thinking on with a 32,768-token budget: mmlu_pro 85.4, gsm8k 97.0
+(§74; greedy it read 85.0 and 97.4, §66). `fast` fastbench 682/740 at 5 repeats, tool-schema 300/300,
 16k to 512 tokens in 12.1–12.4 s warm (§66). `long` retrieval 10/10 at 131k
-and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v3 134/190 and
-95/190 at 131k and 262k, facts-only control 103/190 (§67; v2 is not comparable).
+and 262k, cold 262k prefill 697–740 s (§63, §66); `longctx_hard` v6, two runs: 54.8
+/ 57.8% at 131k, 51.1 / 51.2% at 262k, control 70.3 / 70.1% (§75).
 
 ## Screening
 
@@ -173,9 +174,9 @@ the right:
 ```mermaid
 flowchart TD
     accTitle: How a challenge card's result becomes a verdict
-    accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. Speed roles need the interval's lower end above minus two, the speed threshold, and the secondary checks.
-    T{Role type} -- "quality: coder, reasoner" --> Q{"Interval against ±2 points"}
-    T -- "speed: fast, long" --> N{"Lower end above −2?"}
+    accDescr: Quality roles compare the interval with plus or minus two points, with tie-breaks inside and one more-questions run when the interval crosses a bound. The speed role needs the interval's lower end above minus two, the speed threshold, and the secondary checks.
+    T{Role type} -- "quality: coder, reasoner, long" --> Q{"Interval against ±2 points"}
+    T -- "speed: fast" --> N{"Lower end above −2?"}
     Q -- "above +2" --> QS{"Secondary<br/>checks pass?"}
     Q -- "inside ±2" --> TB{Ahead on the tie-breaks?}
     Q -- "below −2" --> QK1(Incumbent keeps it)
@@ -187,7 +188,7 @@ flowchart TD
     QS -- yes --> QA(Candidate takes the role)
     QS -- no --> QK4(Incumbent keeps it)
     N -- no --> SK1(Incumbent keeps it)
-    N -- yes --> F{"At least 1.15× faster<br/>(long: or a longer window)?"}
+    N -- yes --> F{"At least 1.15× faster?"}
     F -- no --> SK2(Incumbent keeps it)
     F -- yes --> SS{"Secondary<br/>checks pass?"}
     SS -- yes --> SA(Candidate takes the role)
@@ -202,7 +203,7 @@ runs by question id, each question counted once from the first run that has
 it, because oMLX's fixed-seed samples of different sizes overlap only in
 part. Still inconclusive after that, the incumbent keeps the role.
 
-**Speed roles** (`fast`, `long`) read the same interval differently. The
+**Speed roles** (`fast`; `long` until 2026-12-13, §77) read the same interval differently. The
 candidate is **non-inferior** when the interval's lower end is above −δ. It
 is adopted when it is non-inferior, meets the role's speed threshold, passes
 the gate beside the lineup, and has no secondary loss beyond the role's
@@ -256,6 +257,8 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
   only (§41).
 - **Splash has a noise floor.** A repeat on Splash flips 0.7% of reason
   answers (§45) and 5% of code answers (§59). MLX at temperature 0 flips none (§14).
+  At card sampling a repeat flips 11.6% of code answers (§74): the paired
+  interval counts these, so read it, not the raw score difference.
 - **Capped answers are wrong.** An answer that hits the token cap is scored
   wrong, and the count is reported with the score (§42). `paired_compare.py`
   prints both arms' capped counts and warns when they differ by more than 1%
@@ -309,7 +312,10 @@ Known weaknesses of the method, to be settled before they decide a role:
    `qwen-reason` profile would close the gap. §65 showed the cost of the old
    setting: a thinking-on "lead" that was the incumbent's 50 capped answers
    against the candidate's 17.
-2. **The long-context test cannot prefer a model.** The 8-bit is at the
+2. **The long-context test cannot prefer a model.** *Settled 2026-12-12 by
+   v6 (§75, §76): two runs per model at card sampling separate the 8-bit and
+   Qwen4 by +25.6 [+23.2, +27.9], and a tie reads about ±1.5. The text below
+   is the history.* The 8-bit is at the
    ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
    counts, lists and chains many facts. Version 3 (§67) dropped arithmetic,
    which failed on bare facts, asks at temperature 0, and reads each kind
@@ -332,10 +338,14 @@ Known weaknesses of the method, to be settled before they decide a role:
 8. **The deterministic-flip tie-break is brittle.** One lucky pass removes a
    task from it (§59's `hschema-nested`, 1/10 against 10/10 over two
    sessions). A per-task exact test pooled over sessions would be sturdier.
-9. **Contract failures do not block a `coder` candidate.** Taskbench blocks
-   only on a significant loss, and deterministic flips act only after
-   equivalence, so a candidate better on the suites but repeatedly breaking
-   return-type contracts would pass (§61, backlog D10).
+9. **Contract failures do not block a `coder` candidate.** *Settled
+   2026-12-11 by the owner:* a taskbench task the incumbent passes on every
+   attempt and the candidate fails on every attempt blocks a `coder`
+   candidate, whatever the p-value, as the tool-schema suite already did.
+   `bench/taskbench.py compare` lists these as deterministic flips. The case
+   behind it: the gemma MoE returned a generator where `py-diff` asked for a
+   list, 0 of 5, against the 8-bit's 5 of 5 (§41). Occasional failures do not
+   block.
 10. **The interval is a normal approximation.** With very few discordant
    questions it is too narrow; an exact or Bayesian interval would be safer
    for small sets.

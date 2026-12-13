@@ -28,13 +28,20 @@ length where dilution beat the model. Facts are spread evenly from 2% to 98%
 depth. Two models run on the same seed pair question by question
 (`compare`).
 
+Version 6 (2026-12-11, a draft, docs/validation/longctx_hard_v6.md) asks
+v5's questions through a LiteLLM benchmark entry at the served profile's
+sampling, the vendor card's (backlog D11), instead of the bare model at
+temperature 0. The request carries no sampling fields; the profile's
+`force_sampling` decides. An answer that stops at the token cap scores wrong,
+as in the accuracy suites: v5 read the whole of a capped narration.
+
 Haystack sizing, the prefix cache and the request path are longctx_quality's:
 the first question per haystack pays the prefill, the rest are cache hits,
 every request records cached_tokens.
 
-    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit \\
-        --lengths 131072 262144 --label longhard_8bit_v3
-    python3 bench/longctx_hard.py compare longhard_8bit_v3 longhard_candidate_v3
+    python3 bench/longctx_hard.py run --model Qwen3.8-27B-8bit:qwen-long \\
+        --litellm bench-qwen-long --lengths 131072 262144 --label longhard_v6_8bit_a
+    python3 bench/longctx_hard.py compare longhard_v6_8bit_a longhard_v6_q4_a
 """
 
 from __future__ import annotations
@@ -52,6 +59,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import longctx_quality as lq  # noqa: E402
 from engine_info import engine_snapshot, engine_tag  # noqa: E402
+from accuracy import BENCH_KEY_FILE, LITELLM_BENCH_BASE  # noqa: E402
 from omlx_client import Omlx, OmlxError  # noqa: E402
 from versions import stamp  # noqa: E402
 
@@ -60,36 +68,40 @@ SEED = 20261207
 # 1: ten questions per length (§65). 2: about fifty (§66). 3: about 200, no
 # arithmetic, temperature 0, a facts-only control (§67). 4: a draft under
 # validation (bench/versions.py), about 600; v3's code is at commit 6eaf866.
-QUESTION_SET = 4
+# 5 ("v4.1"): a draft, v4's faults fixed and about 900 per length (§68); v4's
+# code is at commit 51cea1c. 6: a draft, v5's questions through a LiteLLM
+# benchmark entry at the vendor card's sampling (D11), capped answers wrong;
+# v5's code is at commit 9c1415c.
+QUESTION_SET = 6
 HAYSTACKS = 3
 CATEGORIES = ("valve housings", "pump seals", "torque sensors", "filter cartridges",
               "bearing assemblies", "gasket kits")
-SHIPMENTS = 96
+SHIPMENTS = 192
 DEPOTS = ("Aldwick", "Brenmoor", "Calloway", "Dunmere", "Eastfold", "Fernhill",
-          "Glenholt", "Harrowby")
+          "Glenholt", "Harrowby", "Ivybridge", "Kelsall", "Langmere", "Morwick")
 MANAGERS = ("Okafor", "Lindqvist", "Marchetti", "Haddad", "Nakamura", "Vasquez",
-            "Brennan", "Sato")
-CHAINS = 64
-TWO_HOPS = 32
-# Room for a model that explains before it answers, and for a list of eleven
-# identifiers; thinking stays off.
-MAX_TOKENS = 256
+            "Brennan", "Sato", "Adeyemi", "Kowalski", "Fontaine", "Ishikawa")
+CHAINS = 128
+TWO_HOPS = 64
+# Room for a model that explains before it answers, and for a list of twenty
+# identifiers; thinking stays off. 256 capped 2% of v4's answers (§68).
+MAX_TOKENS = 512
 # Answers scored as a set of identifiers or names, not a single token.
-SET_KINDS = ("list-category", "list-depot", "depots-of", "categories-at", "list-cat-depot")
+SET_KINDS = ("list-depot", "depots-of", "categories-at", "list-cat-depot")
 
 
 def make_facts(rng: random.Random) -> dict:
     """Shipments, depot forwards and managers, and one correction."""
-    # Category sizes vary (10 to 22, summing to 96).
+    # Category sizes vary (24 to 40, summing to 192).
     while True:
-        sizes = [rng.randint(10, 22) for _ in CATEGORIES]
+        sizes = [rng.randint(24, 40) for _ in CATEGORIES]
         if sum(sizes) == SHIPMENTS and len(set(sizes)) > 2:
             break
     ids = iter(rng.sample(range(100, 1000), SHIPMENTS))
     shipments = []
     for cat, size in zip(CATEGORIES, sizes):
         # Distinct quantities within a category, so max and min have one answer.
-        for qty in rng.sample(range(3, 60), size):
+        for qty in rng.sample(range(3, 100), size):
             shipments.append({
                 "id": f"S{next(ids)}",
                 "category": cat,
@@ -107,8 +119,10 @@ def make_facts(rng: random.Random) -> dict:
     corrected = rng.choice([s for s in shipments if s["category"] == corrected_cat])
     taken = {s["qty"] for s in shipments if s["category"] == corrected_cat}
     # The corrected quantity stays distinct within its category.
-    new_qty = next(corrected["qty"] + d for d in rng.sample([-2, 5, 9, 11, 13], 5)
-                   if corrected["qty"] + d not in taken and corrected["qty"] + d > 0)
+    # Forty shipments can take every offset, so any free quantity is the fallback.
+    new_qty = next((corrected["qty"] + d for d in rng.sample([-2, 5, 9, 11, 13], 5)
+                    if corrected["qty"] + d not in taken and corrected["qty"] + d > 0),
+                   next(q for q in range(3, 200) if q not in taken))
     return {
         "shipments": shipments,
         "forward": dict(zip(DEPOTS, forwards)),
@@ -144,10 +158,11 @@ def fact_sentences(facts: dict) -> list[str]:
 
 
 def build_questions(facts: dict, rng: random.Random) -> list[dict]:
-    """About 200 questions per haystack, every one needing more than one fact.
+    """About 300 questions per haystack, every one needing more than one fact.
 
     No question needs arithmetic, and none asks for a count: v3's counts
     failed on bare facts (§67), and a list answered right holds its count.
+    None asks for a whole category, which failed on the control (§68).
     Largest and smallest use the corrected ledger, and those prompts say so.
     Questions whose answer would tie are left out. A question about one
     shipment records it, so its fact's depth can be reported.
@@ -164,7 +179,7 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
     def add(kind: str, expected, prompt: str, shipment: str | None = None) -> None:
         if not isinstance(expected, (str, int)):
             expected = ", ".join(sorted(expected))
-        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt,
+        qs.append({"kind": kind, "expected": str(expected), "prompt": prompt + ASK_FORMAT,
                    "shipment": shipment})
 
     for cat in CATEGORIES:
@@ -180,8 +195,8 @@ def build_questions(facts: dict, rng: random.Random) -> list[dict]:
             add("depot-most", max(per_depot, key=per_depot.get),
                 f"Which depot received the most separate shipments of {cat}? "
                 f"Answer with the depot name only.")
-        add("list-category", [s["id"] for s in by_cat[cat]],
-            f"List every shipment of {cat} the archive records.{ids}")
+        # No whole-category list: about 30 identifiers, and v4's 16 already
+        # failed on the control (§68).
         add("depots-of", {s["depot"] for s in by_cat[cat]},
             f"Which depots received at least one shipment of {cat}? List the "
             f"depot names only, separated by commas.")
@@ -281,13 +296,33 @@ def _names_in(got: str, names) -> list[tuple[int, str]]:
     return out
 
 
+ANSWER_LINE = re.compile(r"^[\W_]*answer\s*[:：][*_\s]*(.*)$", re.I | re.M)
+ASK_FORMAT = " Reply with one line only, of the form \"Answer: ...\"."
+
+
+def answer_line(got: str) -> str | None:
+    """The content of the last "Answer:" line, or None if the reply has none."""
+    found = ANSWER_LINE.findall(got)
+    return found[-1].strip() if found else None
+
+
 def score(expected: str, got: str, kind: str = "") -> bool:
-    """Exact match on the answer.
+    """Exact match on the answer: the reply's "Answer:" line when it has one.
+
+    Every v5 prompt asks for that line. v4 scored the last item a reply named,
+    which credited a reply that stated a wrong answer and corrected itself
+    (Qwen4 did so on 112 chains) and penalised one that stated the answer and
+    then explained (43 of Qwen4's 72 largest and smallest, §68). The line is
+    the reply's own statement of its answer; without it, the rules below read
+    the whole reply.
 
     A single answer is the number, shipment id or name given last: a model that
     shows its working ends on the answer. A list kind is scored as a set: every
     expected item named and nothing else of that type.
     """
+    line = answer_line(got)
+    if line is not None:
+        got = line
     if kind in SET_KINDS:
         want, have = answer_set(expected, got)
         return have == want
@@ -296,15 +331,14 @@ def score(expected: str, got: str, kind: str = "") -> bool:
         return score(depot, got) and score(manager, got)
     got = got.replace(",", "").strip()
     if expected.isdigit():
-        nums = re.findall(r"\d+", got)
-        return bool(nums) and nums[-1] == expected
-    if re.fullmatch(r"S\d+", expected):
-        found = re.findall(r"S\d+", got)
-        return bool(found) and found[-1] == expected
-    # A name: the last manager the answer mentions, since a model that reasons
-    # aloud names the intermediate depots' managers on the way.
-    named = _names_in(got, MANAGERS if expected in MANAGERS else DEPOTS)
-    return bool(named) and max(named)[1] == expected
+        found = lambda t: re.findall(r"\d+", t)  # noqa: E731
+    elif re.fullmatch(r"S\d+", expected):
+        found = lambda t: re.findall(r"S\d+", t)  # noqa: E731
+    else:
+        names = MANAGERS if expected in MANAGERS else DEPOTS
+        found = lambda t: [n for _, n in sorted(_names_in(t, names))]  # noqa: E731
+    every = found(got)
+    return bool(every) and every[-1] == expected
 
 
 def answer_set(expected: str, got: str) -> tuple[set, set]:
@@ -319,18 +353,27 @@ def answer_set(expected: str, got: str) -> tuple[set, set]:
 
 def overlap(expected: str, got: str) -> tuple[float, float]:
     """Precision and recall of a list answer: a near miss against a collapse."""
-    want, have = answer_set(expected, got)
+    line = answer_line(got)
+    want, have = answer_set(expected, got if line is None else line)
     hit = len(want & have)
     return (round(hit / len(have), 3) if have else 0.0), round(hit / len(want), 3)
 
 
+def litellm_client() -> Omlx:
+    """A chat client for the LiteLLM benchmark entries (the bench key)."""
+    import os
+    key = os.environ.get("LITELLM_BENCH_KEY") or BENCH_KEY_FILE.read_text().strip()
+    base = os.environ.get("LITELLM_BENCH_BASE", LITELLM_BENCH_BASE)
+    return Omlx(base.removesuffix("/v1"), key)
+
+
 def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
-    """lq.ask at temperature 0 with thinking off, on the bare model."""
+    """One question through a benchmark entry: no sampling fields, the
+    served profile decides temperature and thinking (v6, D11)."""
     messages = prefix + [{"role": "user", "content": prompt}]
     try:
-        r = o.timed_chat(messages, model=model, max_tokens=MAX_TOKENS, temperature=0.0,
-                         timeout=lq.REQUEST_TIMEOUT,
-                         chat_template_kwargs={"enable_thinking": False})
+        r = o.timed_chat(messages, model=model, max_tokens=MAX_TOKENS,
+                         timeout=lq.REQUEST_TIMEOUT)
         return {"ok": True, "text": r["text"], "prompt_tokens": r["prompt_tokens"],
                 "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
                 "finish_reason": r["finish_reason"], "error": None}
@@ -340,25 +383,68 @@ def ask(o: Omlx, model: str, prefix: list[dict], prompt: str) -> dict:
                 "error": f"{type(e).__name__}: {str(e)[:300]}"}
 
 
+class Checkpoint:
+    """Rows saved after every answer, so a stopped run resumes (D11 step 5).
+
+    The greedy v5 run a stopped partway and left nothing: the JSON was written
+    only at the end. `--resume` reads results/<label>.partial.json and skips
+    the questions already answered; the file is removed once the run saves.
+    """
+
+    def __init__(self, label: str, resume: bool):
+        self.path = ROOT / f"results/{label}.partial.json"
+        self.rows: dict[str, dict] = {}
+        if resume and self.path.exists():
+            self.rows = {r["qid"]: r for r in json.loads(self.path.read_text())["rows"]}
+            print(f"   resuming: {len(self.rows)} answers from {self.path.name}")
+
+    def add(self, row: dict) -> None:
+        self.rows[row["qid"]] = row
+        self.path.write_text(json.dumps({"rows": list(self.rows.values())}))
+
+    def done(self) -> None:
+        self.path.unlink(missing_ok=True)
+
+
+CHECKPOINT: Checkpoint | None = None
+
+
+def scored(r: dict, q: dict, got: str) -> bool:
+    """Correct only if the reply finished: v6 scores a capped answer wrong."""
+    return (bool(r["ok"]) and r["finish_reason"] != "length"
+            and score(q["expected"], got, q["kind"]))
+
+
 def ask_all(o: Omlx, model: str, prefix: list[dict], questions: list[dict],
             target: int, h: int) -> list[dict]:
     rows = []
     for i, q in enumerate(questions):
+        qid = f"{target}:{h}:{i}"
+        if CHECKPOINT and qid in CHECKPOINT.rows:
+            rows.append(CHECKPOINT.rows[qid])
+            continue
         r = ask(o, model, prefix, q["prompt"])
         got = r["text"].strip()
-        ok = bool(r["ok"]) and score(q["expected"], got, q["kind"])
+        ok = scored(r, q, got)
         row = {"target_tokens": target, "haystack": h, "qid": f"{target}:{h}:{i}",
                "kind": q["kind"], "expected": q["expected"], "got": got,
-               "correct": ok, "depth": q.get("depth"), "prompt_tokens": r["prompt_tokens"],
+               "correct": ok, "depth": q.get("depth"),
+               "answer_line": answer_line(got) is not None, "prompt_tokens": r["prompt_tokens"],
                      "cached_tokens": r["cached_tokens"], "wall_s": r["wall_s"],
                "finish_reason": r["finish_reason"], "error": r["error"]}
         if q["kind"] in SET_KINDS:
             row["precision"], row["recall"] = overlap(q["expected"], got)
         rows.append(row)
+        if CHECKPOINT:
+            CHECKPOINT.add(row)
         print(f"   {q['kind']:<13} {'PASS' if ok else 'FAIL'} want={q['expected'][:24]:<24} "
               f"prompt={r['prompt_tokens']} cached={r['cached_tokens']} {r['wall_s']}s "
               f"-> {got[:30]!r}" + (f" | {r['error']}" if r["error"] else ""))
     return rows
+
+
+def _answered(target: int, h: int, n: int) -> bool:
+    return bool(CHECKPOINT) and all(f"{target}:{h}:{i}" in CHECKPOINT.rows for i in range(n))
 
 
 def run_control(o: Omlx, model: str) -> list[dict]:
@@ -366,6 +452,9 @@ def run_control(o: Omlx, model: str) -> list[dict]:
     rows = []
     for h in range(HAYSTACKS):
         _, questions, sentences = haystack_set(h)
+        if _answered(0, h, len(questions)):
+            rows += [CHECKPOINT.rows[f"0:{h}:{i}"] for i in range(len(questions))]
+            continue
         print(f"\n== control, haystack {h}: the haystack's sections without filler, "
               f"{len(questions)} questions")
         rows += ask_all(o, model, lq.make_prefix(build_haystack(0, sentences, filler=False)),
@@ -381,6 +470,9 @@ def run_length(o: Omlx, model: str, target: int, calib: dict) -> list[dict]:
     rows = []
     for h in range(HAYSTACKS):
         _, questions, sentences = haystack_set(h)
+        if _answered(target, h, len(questions)):
+            rows += [CHECKPOINT.rows[f"{target}:{h}:{i}"] for i in range(len(questions))]
+            continue
         haystack = build_haystack(lq.chars_for(calib, prompt_target), sentences)
         print(f"\n== target {target} tok, haystack {h} ({len(haystack)} chars, "
               f"{len(sentences)} facts, {len(questions)} questions), aiming at "
@@ -411,6 +503,9 @@ def summarize(rows: list[dict]) -> dict:
         "by_kind": {k: _rate([r for r in measured if r["kind"] == k]) for k in kinds},
         "by_length_kind": {}, "drop": {},
         "overall": _rate(measured),
+        # Replies that gave the "Answer:" line the prompt asks for.
+        "answer_line": {str(L): sum(1 for r in rows if r["target_tokens"] == L
+                                    and r.get("answer_line")) for L in [0, *lengths]},
         # Answers the token budget cut off: a sizing fault, not a wrong answer.
         "capped": {str(L): sum(1 for r in rows if r["target_tokens"] == L
                                and r.get("finish_reason") == "length")
@@ -459,27 +554,30 @@ def exact_mcnemar(b: int, c: int) -> float:
 
 
 def cmd_run(args) -> int:
+    global CHECKPOINT
     o = Omlx()
-    # Version 3 runs on the bare model: temperature 0, thinking off, whatever
-    # the role's profile samples at (bench/versions.py).
-    model = args.model.split(":", 1)[0]
-    if model != args.model:
-        print(f"   note: profile dropped, v3 asks the bare model {model} at temperature 0")
-    print(f"== longctx hard v{QUESTION_SET} on {model}, lengths {args.lengths}")
-    rows = [] if args.no_control else run_control(o, model)
+    CHECKPOINT = Checkpoint(args.label, args.resume)
+    # --model names the base model (calibration, engine record) and the
+    # profile the entry serves (the record); questions go to the entry.
+    model, _, profile = args.model.partition(":")
+    chat, entry = litellm_client(), args.litellm
+    print(f"== longctx hard v{QUESTION_SET} on {model} through {entry} "
+          f"(profile {profile or '?'}), lengths {args.lengths}")
+    rows = [] if args.no_control else run_control(chat, entry)
     calib = lq.calibrate(o, model, [0.5, 0.95])
     for L in args.lengths:
         t0 = time.perf_counter()
         try:
-            rows += run_length(o, model, L, calib)
+            rows += run_length(chat, entry, L, calib)
         except (OmlxError, OSError) as e:
             print(f"!! length {L} aborted: {type(e).__name__}: {str(e)[:200]}")
         print(f"   length {L} took {time.perf_counter() - t0:.0f}s")
     payload = {"label": args.label, "model": model,
                "timestamp": datetime.now(timezone.utc).isoformat(),
                "seed": SEED, "question_set": QUESTION_SET, "haystacks": HAYSTACKS,
-               "request": {"temperature": 0.0, "enable_thinking": False,
-                           "max_tokens": MAX_TOKENS},
+               "request": {"sampling": "served profile (LiteLLM)", "litellm_entry": entry,
+                           "max_tokens": MAX_TOKENS, "capped_scores_wrong": True},
+               "profile": profile_snapshot(o, model, profile),
                "calibration": calib, "rows": rows,
                "summary": summarize(rows),
                "variant": lq.variant_snapshot(o, model),
@@ -491,12 +589,26 @@ def cmd_run(args) -> int:
     print(f"  {json.dumps(summ['by_kind'])}")
     print(f"  drop from control {json.dumps(summ['drop'])}")
     print(f"  capped answers {json.dumps(summ['capped'])}")
+    print(f"  answer lines {json.dumps(summ['answer_line'])}")
     print(f"  by depth {json.dumps(summ['by_depth'])}")
     print(f"  list recall {json.dumps(summ['list_recall'])}")
     path = ROOT / f"results/{args.label}.json"
     path.write_text(json.dumps(stamp(payload, "longctx_hard", QUESTION_SET), indent=2))
     print(f"  saved -> {path.relative_to(ROOT)}")
+    CHECKPOINT.done()
     return 0
+
+
+def profile_snapshot(o: Omlx, model: str, profile: str) -> dict:
+    """The served profile's settings at run time, for the record."""
+    try:
+        for p in o.list_profiles(model):
+            if profile in (p.get("api_name"), p.get("name")):
+                return {"name": p.get("name"), "api_name": p.get("api_name"),
+                        "settings": p.get("settings", {})}
+    except (OmlxError, OSError, Exception):  # noqa: BLE001
+        pass
+    return {}
 
 
 def cmd_compare(args) -> int:
@@ -531,9 +643,14 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--model", required=True)
+    r.add_argument("--model", required=True,
+                   help="base model and served profile, e.g. Qwen3.8-27B-8bit:qwen-long")
+    r.add_argument("--litellm", required=True, metavar="ENTRY",
+                   help="the LiteLLM benchmark entry serving that profile (D11)")
     r.add_argument("--lengths", type=int, nargs="+", default=[131072, 262144])
     r.add_argument("--label", required=True)
+    r.add_argument("--resume", action="store_true",
+                   help="skip questions saved in results/<label>.partial.json")
     r.add_argument("--no-control", action="store_true",
                    help="skip the facts-only control (it costs about two minutes)")
     c = sub.add_parser("compare")

@@ -100,9 +100,10 @@ MTP is genuinely engaged and worth 1.87x, and the penalty costs 1% — inside th
 noise. So §7's exclusivity is a property of DRAFTER-based speculation
 (`vlm_mtp_draft_model`), not of `qwen4_exp`'s in-checkpoint Lightning head. The
 validator below therefore allows a non-zero presence penalty **for this model
-only**, while the profiles still ship 0.0, so this arm's numbers stay comparable
-to every other arm in the repo. Adopting the vendor's 1.5 is now a quality
-question, not a throughput one, and it is unmeasured.
+only**. The profiles shipped 0.0 while this was a comparison arm, and carried
+the vendor's 1.5 from 2026-12-10. Back to 0.0 on 2026-12-11: on oMLX's MTP path
+the penalty changes nothing (FINDINGS §72, measured on the oQ4e, the same path),
+so 1.5 was configured and inert. The 1% "cost" above measured nothing.
 
 Thinking is ON by default in this checkpoint's chat template, with
 `reasoning_effort` at xhigh, which is a §22-shaped trap: an arm that forgets to
@@ -122,14 +123,10 @@ the thinking A/B reports how often that cap is hit.
 from __future__ import annotations
 
 # The checkpoint advertises 262,144 natively (extensible to 1M via YaRN, which is
-# not enabled here). Unlike the 27B this has NOT been probed with bench/context.py
-# yet, so treat it as the config's claim, not a measured ceiling.
-CLAIMED_CONTEXT_CEILING = 262144
-
-# Until bench/context.py runs against this checkpoint, no profile asks for more
-# than half the claimed ceiling: at 27.3 KB/token the arithmetic says 262k fits,
-# but the arithmetic also said the PLE would be offloaded automatically.
-UNVERIFIED_CONTEXT_CAP = 131072
+# not enabled here). Measured 2026-12-10 with the model alone (FINDINGS §71):
+# retrieval 5/5 and multi-hop at 261,826 prompt tokens, cold prefill 120 s.
+# Only alone: beside the lineup it does not serve at all (§27).
+CONTEXT_CEILING = 262144
 
 # Set on the BASE MODEL, never in a profile (see the docstring). Listed here so
 # validate() can reject a profile that tries to carry one.
@@ -171,8 +168,8 @@ PROFILES: list[dict] = [
         "display_name": "Qwen3.8-Flash-Next oQ4e — Code",
         "description": (
             "Code writing and editing, thinking off. Vendor non-thinking "
-            "sampling, but presence_penalty held at 0.0 for comparability with "
-            "the other arms rather than necessity. Code accuracy UNMEASURED."
+            "sampling; presence_penalty 0, since oMLX's MTP path ignores it "
+            "(FINDINGS §72). Code accuracy UNMEASURED."
         ),
         "settings": {
             "temperature": 0.7,
@@ -185,7 +182,7 @@ PROFILES: list[dict] = [
             # The template defaults thinking ON, so say so twice: the settings
             # field and the kwargs the template actually reads.
             "chat_template_kwargs": {"enable_thinking": False},
-            "max_context_window": UNVERIFIED_CONTEXT_CAP,
+            "max_context_window": CONTEXT_CEILING,
             "max_tokens": 32768,
         },
     },
@@ -194,12 +191,12 @@ PROFILES: list[dict] = [
         "api_name": "fn-agent",
         "display_name": "Qwen3.8-Flash-Next oQ4e — Agent",
         "description": (
-            "Agentic tool use, thinking off, low temperature for reliable "
-            "tool-call arguments. This is the axis the vendor claims the "
+            "Agentic tool use, thinking off, the vendor's non-thinking "
+            "sampling. This is the axis the vendor claims the "
             "largest gap over the 27B on, so it is the arm that matters most."
         ),
         "settings": {
-            "temperature": 0.3,
+            "temperature": 0.7,
             "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
@@ -207,7 +204,7 @@ PROFILES: list[dict] = [
             "presence_penalty": 0.0,
             "enable_thinking": False,
             "chat_template_kwargs": {"enable_thinking": False},
-            "max_context_window": UNVERIFIED_CONTEXT_CAP,
+            "max_context_window": CONTEXT_CEILING,
             "max_tokens": 8192,
             "max_tool_result_tokens": 16384,
         },
@@ -235,7 +232,7 @@ PROFILES: list[dict] = [
                 "enable_thinking": True,
                 "preserve_thinking": True,
             },
-            "max_context_window": UNVERIFIED_CONTEXT_CAP,
+            "max_context_window": CONTEXT_CEILING,
             "max_tokens": 32768,
         },
     },
@@ -302,15 +299,10 @@ def validate() -> list[str]:
             )
 
         mcw = s.get("max_context_window")
-        if mcw and mcw > CLAIMED_CONTEXT_CEILING:
+        if mcw and mcw > CONTEXT_CEILING:
             problems.append(
                 f"{n}: max_context_window {mcw} exceeds the checkpoint's "
-                f"{CLAIMED_CONTEXT_CEILING}"
-            )
-        if mcw and mcw > UNVERIFIED_CONTEXT_CAP:
-            problems.append(
-                f"{n}: max_context_window {mcw} is above the unverified cap "
-                f"{UNVERIFIED_CONTEXT_CAP}; run bench/context.py first"
+                f"{CONTEXT_CEILING}; YaRN beyond it is untested"
             )
     return problems
 

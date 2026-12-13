@@ -39,10 +39,12 @@ entire MTP win — 17.6 t/s with it against 31.9 t/s without, at 400 generated
 tokens each. preserve_thinking has no measurable cost (17.7 t/s). See
 docs/FINDINGS.md section 7.
 
-Sampling values start from Qwen's published guidance and the checkpoint's own
-generation_config (top_k=20, top_p=0.95): thinking mode 0.6/0.95/20, non-thinking
-0.7/0.8/20. Qwen explicitly warns against greedy decoding in thinking mode, so no
-profile uses temperature 0.
+Sampling is the Qwen3.8-27B model card's, per mode (profiles/cards.py, backlog
+D11, FINDINGS §72): thinking 1.0/0.95/20, non-thinking 0.7/0.80/20 with
+presence_penalty 1.5. Until 2026-12-11 the profiles cited 0.6 for thinking, from
+earlier Qwen cards, and agent and long ran at house temperatures (0.3) with no
+A/B behind them. A house value returns only by winning an A/B. Qwen explicitly
+warns against greedy decoding in thinking mode, so no profile uses temperature 0.
 
 CONSTRAINT — force_sampling is required, not optional
 ----------------------------------------------------
@@ -77,7 +79,7 @@ PROFILES: list[dict] = [
         "display_name": "Qwen3.8 27B — Code",
         "description": (
             "Code writing and editing. Thinking off for fast edit loops; "
-            "Qwen non-thinking sampling. Validated on humaneval/mbpp/livecodebench."
+            "the card's non-thinking sampling. Validated on humaneval/mbpp/livecodebench."
         ),
         "settings": {
             "temperature": 0.7,
@@ -85,6 +87,7 @@ PROFILES: list[dict] = [
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,
+            "presence_penalty": 1.5,
             "enable_thinking": False,
             "max_tokens": 32768,
         },
@@ -94,16 +97,17 @@ PROFILES: list[dict] = [
         "api_name": "qwen-agent",
         "display_name": "Qwen3.8 27B — Agent",
         "description": (
-            "Agentic tool use (Droid/Codex/OpenClaw). Low temperature for reliable "
-            "tool-call arguments, thinking off for latency, tool results capped so "
+            "Agentic tool use (Droid/Codex/OpenClaw). The card's non-thinking "
+            "sampling, thinking off for latency, tool results capped so "
             "one large output cannot evict the working context."
         ),
         "settings": {
-            "temperature": 0.3,
+            "temperature": 0.7,
             "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,
+            "presence_penalty": 1.5,
             "enable_thinking": False,
             "max_tokens": 8192,
             "max_tool_result_tokens": 16384,
@@ -115,10 +119,10 @@ PROFILES: list[dict] = [
         "display_name": "Qwen3.8 27B — Reason",
         "description": (
             "Deep reasoning and architecture work. Thinking on with a budget so a "
-            "hard prompt cannot spend unbounded tokens. Qwen thinking-mode sampling."
+            "hard prompt cannot spend unbounded tokens. The card's thinking sampling."
         ),
         "settings": {
-            "temperature": 0.6,
+            "temperature": 1.0,
             "top_p": 0.95,
             "top_k": 20,
             "force_sampling": True,
@@ -140,11 +144,12 @@ PROFILES: list[dict] = [
             "generation cap still allows a full document write."
         ),
         "settings": {
-            "temperature": 0.3,
-            "top_p": 0.9,
+            "temperature": 0.7,
+            "top_p": 0.8,
             "top_k": 20,
             "force_sampling": True,
             "min_p": 0.0,
+            "presence_penalty": 1.5,
             "enable_thinking": False,
             "max_context_window": MEASURED_CONTEXT_CEILING,
             "max_tokens": 32768,
@@ -153,9 +158,11 @@ PROFILES: list[dict] = [
 ]
 
 # Fields that would silently disable the shared MTP engine variant.
+# presence_penalty left this set 2026-12-11: the shipped engine is Splash, which
+# applies it at no measured cost (FINDINGS §72). On the `plain` rollback variant
+# oMLX's MTP path ignores it, which is harmless.
 MTP_HOSTILE = {
     "repetition_penalty": (None, 1.0),
-    "presence_penalty": (None, 0.0),
     "guided_grammar_enabled": (None, False),
 }
 

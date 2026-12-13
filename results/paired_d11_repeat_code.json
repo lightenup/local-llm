@@ -1,0 +1,111 @@
+{
+  "arm_a": "acc_a17_code_8bit",
+  "arm_b": "acc_d11_code_8bit_b",
+  "suites": {
+    "humaneval": {
+      "n_shared": 164,
+      "both_correct": 149,
+      "neither_correct": 8,
+      "only_a_correct": 3,
+      "only_b_correct": 4,
+      "discordant": 7,
+      "net_to_b": 1,
+      "score_a": 92.68,
+      "score_b": 93.29,
+      "p_value": 1.0,
+      "flips_to_a_sample": [
+        "HumanEval/127",
+        "HumanEval/163",
+        "HumanEval/83"
+      ],
+      "flips_to_b_sample": [
+        "HumanEval/129",
+        "HumanEval/67",
+        "HumanEval/91",
+        "HumanEval/99"
+      ],
+      "p_holm": 1.0
+    },
+    "mbpp": {
+      "n_shared": 500,
+      "both_correct": 378,
+      "neither_correct": 78,
+      "only_a_correct": 14,
+      "only_b_correct": 30,
+      "discordant": 44,
+      "net_to_b": 16,
+      "score_a": 78.4,
+      "score_b": 81.6,
+      "p_value": 0.02263,
+      "flips_to_a_sample": [
+        "112",
+        "142",
+        "159",
+        "225",
+        "249",
+        "275",
+        "301",
+        "321"
+      ],
+      "flips_to_b_sample": [
+        "107",
+        "111",
+        "122",
+        "137",
+        "138",
+        "148",
+        "158",
+        "160"
+      ],
+      "p_holm": 0.06789
+    },
+    "livecodebench": {
+      "n_shared": 500,
+      "both_correct": 371,
+      "neither_correct": 45,
+      "only_a_correct": 41,
+      "only_b_correct": 43,
+      "discordant": 84,
+      "net_to_b": 2,
+      "score_a": 82.4,
+      "score_b": 82.8,
+      "p_value": 0.9132,
+      "flips_to_a_sample": [
+        "2757",
+        "2893",
+        "3031",
+        "3195",
+        "3243",
+        "3345",
+        "3527",
+        "3531"
+      ],
+      "flips_to_b_sample": [
+        "1899_C",
+        "2785",
+        "2808",
+        "2879",
+        "2953",
+        "3025",
+        "3045",
+        "3141"
+      ],
+      "p_holm": 1.0
+    }
+  },
+  "pooled": {
+    "questions": 1164,
+    "flips_to_a": 58,
+    "flips_to_b": 77,
+    "p_value": 0.12101,
+    "diff": 1.63,
+    "ci95": [
+      -0.32,
+      3.59
+    ]
+  },
+  "delta": 2.0,
+  "decision": "inconclusive",
+  "hours_apart": 3.2,
+  "verdict": "inconclusive: the interval crosses +/-2"
+}

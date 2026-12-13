@@ -991,6 +991,31 @@ with no speculative decoding at all. Re-open only if mlx-community publishes
 
 ---
 
+### A19. Qwen4-35B-A3B for `long`, at the cost of residency — OPEN
+
+Raised 2026-12-12 by FINDINGS §75 and §76; opened by the owner. Under long
+test v6 Qwen4 leads the 8-bit by +25.57 [+23.21, +27.93] over 1,850 paired
+questions, both at their cards. It failed the gate beside the shipped lineup
+(§66): loading it evicts gemma (`fast`) and the embed/rerank pair.
+
+- Write a challenge card for `long` before any run, stating the eviction
+  cost and how `long` requests would load Qwen4 (on demand, swapping out
+  `fast` and embed/rerank, or a changed lineup).
+- `long`'s spec is a speed verdict with a window alternative; a 25-point
+  quality lead is outside it. The card says whether the spec changes or the
+  lead is read as a secondary result; that is a METHOD change and needs a
+  FINDINGS section.
+- Measure the swap: cold load, first 262k prefill, and the time `fast`
+  takes to come back.
+
+**Status 2026-12-13.** The owner chose swap on demand and a quality verdict
+for `long` (§77). Card `docs/challenges/2026-12-13-qwen4-long-v6.md`; the
+v6 validation runs are the screen, a fresh A B B A night decides
+(`bench/a19_long.sh`, gateway stopped), with retrieval and the swap measured.
+
+**Cost:** one night (about 5–10 h) and the owner's residency call.
+**Depends on:** C10 (whether `long` admits a full-window prompt).
+
 ## B. Serving and speed (oMLX)
 
 ### B1. Prefix-cache hit rate under a real opencode session
@@ -1839,7 +1864,14 @@ Same-session against the 8-bit: code inconclusive (+0.95, interval −0.6 to
 22–28% slower prefill. The rule keeps the 8-bit in every role. Left for the
 owner: deleting the two builds and the bf16 copy from disk.
 
-### A17. `coder`: the 8-bit against gemma-31B and the gemma MoE, same session — OPEN
+### A17. `coder`: the 8-bit against gemma-31B and the gemma MoE, same session — CLOSED 2026-12-11, blocked, see §73
+
+**Closed 2026-12-11 (FINDINGS §73).** gemma-31B failed the gate. The MoE
+is better on the code suites at card sampling, +7.13 [+5.13, +9.13] over
+1,164 paired questions, and is blocked by the contract rule: taskbench
+`py-diff` 5/5 for the 8-bit, 0/5 for the MoE (it returns a generator). The
+8-bit keeps `coder`; provisional until D11 step 6. Open for the owner:
+whether `py-diff`'s list-equality is part of the contract.
 
 Raised 2026-12-04 by FINDINGS §61. Both gemmas screen about +5 points above
 the 8-bit on the code suites, but from stored arms six weeks old, before the
@@ -1853,7 +1885,14 @@ the 8-bit on the code suites, but from stored arms six weeks old, before the
 - Read by `docs/METHOD.md` "Deciding", with D10 settled first.
 
 **Cost:** about 3–4 h; the 8-bit stays up if the candidates fit beside it.
-**Depends on:** D10.
+**Depends on:** D10 (contract rule settled 2026-12-11) and D11 step 3: since
+2026-12-11 both arms run at their card's sampling (gemma 1.0/0.95/64, the
+8-bit 0.7/0.80/20 with penalty 1.5), and the code suites go through
+LiteLLM's benchmark entries. The only candidate the vendor-settings change
+reopens: the others closed on memory, speed, KL or diagram knowledge, which
+sampling does not touch, and their stored comparisons were greedy on both
+sides (oMLX's accuracy runner bypasses `force_sampling`, `omlx/eval/base.py`).
+It also gives `coder` its bar at card settings.
 
 ### A18. Qwen4-35B-A3B for `fast` and `long` — CLOSED 2026-12-07, no role, see §66
 
@@ -1977,6 +2016,20 @@ about 10 minutes per build; the gate and checks about an hour; `fast` suites
 about 4 h same session; `long` 2–4 h, most of it 1M-token prefill.
 **Depends on:** disk space and the engine upgrades; D10 only if it reaches
 `coder`.
+
+### C10. `long` may refuse prompts near its window — OPEN
+
+Raised 2026-12-12 by FINDINGS §75. LiteLLM's pre-call check counts with the
+OpenAI tokenizer: long test v6's 262k prompt, 260,066 Qwen tokens, counts
+262,489 there, over `long`'s `max_input_tokens` 262,144, and the benchmark
+entry that inherited the limit refused every such prompt. Assumed, not
+measured, for `long` itself.
+
+- Measure: `bench/long_limit_probe.py` sends that prompt through `long` once
+  (one cold prefill, about 11 minutes; needs a key with `long`).
+- If refused: raise `long`'s limit by the measured tokenizer margin, keeping
+  `tests/test_context_caps.py` meaningful (the profile cap must then cover
+  it), or accept the margin and document it.
 
 ## D. Evaluation
 
@@ -2187,7 +2240,9 @@ fixed tie-breaks; Holm-adjusted secondary suites; both arms in one session.
 DaisyRose (FINDINGS §59), where it removed a stored-arm "win".
 
 Open:
-- **Do repeated contract failures block a `coder` candidate?** As written, a
+- ~~**Do repeated contract failures block a `coder` candidate?**~~ *Settled
+  2026-12-11: yes, when the incumbent passes a taskbench task on every attempt
+  and the candidate fails it on every attempt (METHOD Open 9).* As written, a
   candidate better by more than δ passes unless its taskbench loss is
   significant. §41's decision against the MoE rested on contract failures that
   were not (p = 0.077). Owner's call; needed before A17.
@@ -2195,6 +2250,85 @@ Open:
   (§59). A per-task exact test pooled over sessions would hold.
 - A code repeat flips 5% of answers (§59), so code intervals are wide and
   stored code arms are worth little.
+
+### D11. Primary comparisons at the vendor's settings, served — DONE 2026-12-12, adopted (§76)
+
+**Status 2026-12-11 (FINDINGS §72).** Steps 1 and 2 done: `profiles/cards.py`
+holds the three upstream cards, the doctor checks that no base model forces
+sampling, and all 12 live profiles serve their card's values (gemma after a
+fast-role check that tied). The card's `presence_penalty` works on Splash and
+is ignored on oMLX's MTP path, so the oQ4e and Flash-Next profiles leave it
+out. Step 3 done the same day: benchmark entries in LiteLLM (group `bench`),
+`accuracy.py --litellm`, and a spike showing the profile's sampling and
+thinking arrive. A17 ran the same day (§73: blocked by one task). Step 4
+done the same evening (§74): a code repeat at card sampling flips 11.6%, the
+`reasoner` bar is unchanged (+0.00 [−1.27, +1.27] against greedy). Step 5 done
+2026-12-12 (§75): long test v6 passes all five pre-registered tests, after a
+LiteLLM refusal at 262k forced a rerun of the 8-bit's 262k half. Step 6 done
+2026-12-12 (§76): the owner adopted all three versions; METHOD carries the
+new instruments and bars.
+
+
+**Decided by the owner, 2026-12-11.** Today "apples to apples" means greedy
+for both arms: the accuracy suites run oMLX's `deterministic` mode and the
+long test calls the bare model at temperature 0. The `reasoner` role is
+therefore judged thinking on at temperature 0, which Qwen's model card
+advises against and `profiles/definitions.py` rejects for a served profile.
+The serving chain already carries sampling end to end (LiteLLM routes to
+`model:profile`, oMLX's `force_sampling` makes the profile win); the
+benchmarks bypass it.
+
+The rule from here:
+- **vendor settings decide.** Each arm runs at its model card's sampling for
+  the role's mode (thinking or not). Greedy stays as a diagnostic only;
+- **card values for both arms, and served the same.** Where a served profile
+  deviates from its card (`qwen-agent` 0.3, `qwen-long` 0.3/0.9, neither
+  backed by an A/B on record), the comparison uses the card and the served
+  profile reverts to it. A house value returns only by winning an A/B;
+- **where the card comes from:** the original vendor's model card text, per
+  mode; else the original repo's `generation_config.json`; else the quant's.
+  Quant repos carry no card (the 8-bit's README is a 24-line stub, and its
+  `generation_config.json` reads 1.0/0.95/20, neither of Qwen's per-mode
+  values). The source URL and date go in the registry;
+- **penalties at the card's value, cost recorded.** If a card's
+  `presence_penalty` or `repetition_penalty` disables an arm's speculative
+  decoding (`profiles/definitions.py`, MTP exclusivity), the quality
+  comparison still uses it and the speed loss is measured and judged on the
+  speed axis;
+- **through LiteLLM, not the queue.** `llm_queue` runs one request at a time,
+  which would turn the batch-8 accuracy suites into batch 1. Benchmark-only
+  LiteLLM entries point straight at oMLX's profiles: the run shows LiteLLM
+  reaches the profile and keeps its batch. Benchmark windows keep the
+  gateway off, as now;
+- **long test v5 superseded** before its greedy re-run
+  (`docs/validation/longctx_hard_v5.md`). v6 is designed under this rule.
+
+To build, in order:
+1. a card registry: per model and mode, the vendor's sampling with its source
+   and date; the profile validator and the doctor check profiles against it,
+   and that no base model forces sampling (§70);
+2. served profiles reverted to card values (a live change for opencode),
+   and card profiles for each candidate; benchmark-only LiteLLM entries to
+   oMLX for both;
+3. the accuracy suites through LiteLLM. oMLX's runner takes an external
+   OpenAI-compatible endpoint by model name and sends temperature 0, which
+   the profile's `force_sampling` overrides (assumed from oMLX's source, not
+   tested). Spike it first: a thinking-on profile must think, and two runs
+   must differ;
+4. repeats and sizes: sampled answers flip between runs, so each primary test
+   needs its interval re-derived at vendor settings before it decides. The
+   sampled v5 runs give the long test's first estimate: retest
+   +0.92 [−1.32, +3.16] over 1,850 pairs, 0.66 outside ±2.5, so about twice
+   the questions or two runs per arm;
+5. long test v6 under this rule, with its own pre-registration; fix test 3
+   (half-width read at a near-tie, not at a 24-point gap) and the 8-bit's
+   capped answers;
+6. a FINDINGS section that argues the change, then `docs/METHOD.md` (the role
+   specs, the instruments table, the bars), since the bars move.
+
+Until v6 is adopted the `long` role has no clean instrument: v3's bar was
+sampled at 0.6 (§70), though `docs/METHOD.md` calls it temperature 0. No
+`long` decision rests on v3 meanwhile.
 
 ### D4. Make `bench/report.py` honour `gen_short`
 

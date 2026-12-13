@@ -82,6 +82,15 @@ entry here, so a new heading needs a name the day it is written.
 | §66 | Qwen4 under the new method |
 | §67 | the long test's own faults |
 | §68 | long test v4 validation |
+| §69 | long test v4.1 validation |
+| §70 | the 8-bit's forced sampling |
+| §71 | Flash-Next at 262k |
+| §72 | cards against profiles |
+| §73 | gemma `coder` at card settings |
+| §74 | incumbent bars at card settings |
+| §75 | long test v6 validation |
+| §76 | vendor settings adopted |
+| §77 | `long` a quality role |
 
 ## Backlog items
 
@@ -112,6 +121,7 @@ entry here, so a new heading needs a name the day it is written.
 | A16 | DaisyRose trial |
 | A17 | `coder` rematch |
 | A18 | Qwen4 trial |
+| A19 | Qwen4 for `long` |
 | B1 | prefix cache in real sessions |
 | B2 | long context above 136k |
 | B3 | sampling variance floor |
@@ -128,6 +138,7 @@ entry here, so a new heading needs a name the day it is written.
 | C7 | Mac setup gotchas |
 | C8 | Hermes over the tailnet |
 | C9 | best-of-N in the proxy |
+| C10 | `long` window refusal |
 | D1 | task-shaped profile benchmarks |
 | D2 | best-of-N re-costing |
 | D3 | candidate gate |
@@ -137,6 +148,7 @@ entry here, so a new heading needs a name the day it is written.
 | D7 | model scout |
 | D9 | KL first step |
 | D10 | decision rule |
+| D11 | vendor settings decide |
 | E1 | diagram corpus spike |
 | E2 | diagram SFT |
 | E3 | diagram GRPO |
