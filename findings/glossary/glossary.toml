@@ -7,7 +7,7 @@ definition = "The name a client calls through LiteLLM (coder, reasoner, fast, lo
 
 [[term]]
 term = "tier"
-definition = "Where a shipped model sits in the lineup: quality (best answers), fast (best speed for good-enough answers) or additive (extra capability beside the other two)."
+definition = "Where a shipped model sits in the lineup: quality (best answers), fast (best speed for good-enough answers), additive (extra capability beside the other two) or on-demand (a role's model outside the resident lineup, loaded by its requests)."
 section = 19
 
 [[term]]
@@ -78,3 +78,13 @@ section = 57
 term = "top-1 agreement"
 definition = "The share of positions where a build's most likely next token is the same as bf16's. Below 100% is where greedy decoding can take a different path."
 section = 57
+
+[[term]]
+term = "on demand"
+definition = "Served without staying loaded: a request to the role loads its model and oMLX evicts lineup models to make room; their next requests load them back. `long` is served this way since 2026-12-14."
+section = 78
+
+[[term]]
+term = "swap cost"
+definition = "What serving a role on demand costs the others: the load time of the on-demand model, the reload time of each model it evicted, and the in-memory prompt cache those models lose. Measured with a prompt no cache can serve."
+section = 78

@@ -29,6 +29,6 @@ direction = "higher"
 headline  = false
 tooltip_what     = "Longest context with every needle retrieved, through qwen-long on Splash."
 tooltip_how      = "bench/longctx_quality.py, five depths plus one multi-hop question, base max_context_window 262144."
-tooltip_evidence = "5/5 and multi-hop correct at 262k; Splash caps every profile at the context it plans from the base value; see §45, §48."
+tooltip_evidence = "5/5 and multi-hop correct at 262k; Splash caps every profile at the context it plans from the base value; see §45, §48. `long` moved to Qwen4 on 2026-12-14 (§78); qwen-long stays served with no role."
 source_file = "longctx_splash_8bit_262k.json"
 source_path  = "summary.by_length.262144.verified_prompt_tokens"

@@ -1,6 +1,6 @@
 {
-  "at": "2026-12-11T17:08:18",
-  "at_epoch": 1797005298,
+  "at": "2026-12-14T18:28:46",
+  "at_epoch": 1797269327,
   "quick": true,
   "results": [
     {
@@ -95,7 +95,7 @@
       "name": "no retired profiles still served",
       "ok": true,
       "kind": "behaviour",
-      "detail": "19 served",
+      "detail": "23 served",
       "layer": "engine",
       "skipped": false
     },
@@ -103,7 +103,7 @@
       "name": "llm_queue reachable",
       "ok": true,
       "kind": "behaviour",
-      "detail": "depth=0 running=None granted=3937",
+      "detail": "depth=0 running=None granted=15322",
       "layer": "queue",
       "skipped": false
     },
@@ -151,9 +151,9 @@
       "name": "role alias answers: long",
       "ok": true,
       "kind": "behaviour",
-      "detail": "answers; served as 'long'",
+      "detail": "on demand, not loaded; config routes to q4-long (a request would evict the lineup)",
       "layer": "proxy",
-      "skipped": false
+      "skipped": true
     },
     {
       "name": "access group refuses out-of-group models",

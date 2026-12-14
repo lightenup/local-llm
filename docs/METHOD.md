@@ -104,7 +104,7 @@ threshold, without evicting anything. See [Deciding](#deciding).
 | `coder` | write and edit code; quality first | 8-bit, `qwen-code`, thinking off | humaneval, mbpp, livecodebench at 500, pooled, each arm at its card's sampling (`--litellm`) | quality | tie-break only | taskbench code and the tool-schema suite: a task the incumbent passes on every attempt and the candidate fails on every attempt blocks, whatever the p-value (decided 2026-12-11, Open 9) |
 | `reasoner` | hard reasoning and planning; thinks with a capped budget | 8-bit, `qwen-reason`, thinking on, 8,192-token thinking budget | mmlu_pro and gsm8k at 500, **thinking on**, at the card's thinking sampling (`--litellm`), answer budget 32,768 (`accuracy.py --max-tokens 32768`), capped answers reported per arm; more mmlu_pro if inconclusive | quality | tie-break only | the same suites thinking off (a candidate must not collapse when `reasoner` spills to `long`) |
 | `fast` | high-volume exploring, summaries, titles, tool steps; tool calls must be right; stays resident | gemma-26B-A4B, `g4m-agent`, thinking off | `bench/fastbench.py` (exploration, diff summaries, compaction, titles; about 150 checkable items), 5 repeats, paired per attempt; interval about ±1.5 points | speed (non-inferiority) | end to end at least **1.15×** the incumbent on the role's shape (16k prompt to 512 tokens), and the gate passes beside the lineup | taskbench agent and code; code and reason suites thinking off: a loss beyond **5 points** blocks; tool-schema suite as for `coder` |
-| `long` | whole-repository and long-document reads, to the full window | 8-bit, `qwen-long`, thinking off | `bench/longctx_hard.py` v6 at 131k and 262k, two runs per model at the card's sampling, 1,850 paired questions | quality (since 2026-12-13, §77) | tie-break only. A candidate that fails the gate beside the lineup may be served on demand, evicting what it must; the card measures the swap (cold load, first 262k answer, the evicted models' return) and the owner accepts the cost or not | retrieval passes at every length served (`bench/longctx_quality.py`) |
+| `long` | whole-repository and long-document reads, to the full window | Qwen4-35B-A3B oQ4e, `q4-long`, thinking off, served on demand (since 2026-12-14, §78) | `bench/longctx_hard.py` v6 at 131k and 262k, two runs per model at the card's sampling, 1,850 paired questions | quality (since 2026-12-13, §77) | tie-break only. A candidate that fails the gate beside the lineup may be served on demand, evicting what it must; the card measures the swap (cold load, first 262k answer, the evicted models' return) and the owner accepts the cost or not | retrieval passes at every length served (`bench/longctx_quality.py`) |
 | `embed`, `rerank` | retrieval support; small, stays loaded | Qwen3 0.6B pair | none yet (Open 6) | | | |
 
 For every role, whatever else it runs:
@@ -292,6 +292,21 @@ Method: Miller, [Adding Error Bars to Evals](https://arxiv.org/abs/2411.00640)
   model (§66).
 - The homelab gateway's probes load lineup models mid-run; stop it for a
   deciding run (§65).
+- **One engine change at a time, never inside a deciding session.** oMLX and
+  Splash versions are fixed for the whole session and written on the card
+  before the run; a forced upgrade goes in before the session starts, as the
+  only change, and the card says so. A run that crosses an upgrade is void.
+  Hold the other engine (`brew pin splash`) so an unrelated upgrade cannot
+  move it (§78).
+- **Start each arm on a fresh engine process.** A Splash process up for hours
+  ran short of memory for its cache restore points and re-prefilled every
+  131k answer, about 5 minutes each; a reload fixed it (§78). The night
+  scripts unload and reload the lineup before the first run.
+- **Measuring a swap** (a role served on demand): time it from the shipped
+  lineup with a prompt no cache can serve (a run id at its start; a reused
+  prompt read 13 s for a 68 s load and prefill), authenticate every call,
+  and record what is loaded after each step rather than assuming the
+  eviction: three Qwen4 loads evicted three different sets (§78).
 
 ## Challenge cards
 
@@ -314,8 +329,10 @@ Known weaknesses of the method, to be settled before they decide a role:
    against the candidate's 17.
 2. **The long-context test cannot prefer a model.** *Settled 2026-12-12 by
    v6 (§75, §76): two runs per model at card sampling separate the 8-bit and
-   Qwen4 by +25.6 [+23.2, +27.9], and a tie reads about ±1.5. The text below
-   is the history.* The 8-bit is at the
+   Qwen4 by +25.6 [+23.2, +27.9], and a tie reads about ±1.5. The deciding
+   session on 2026-12-14 read +25.03 [+22.71, +27.34] and Qwen4 took `long`
+   (§78); see 9 for the instrument's open fault. The text below is the
+   history.* The 8-bit is at the
    ceiling, so retrieval can only reject a candidate. `bench/longctx_hard.py`
    counts, lists and chains many facts. Version 3 (§67) dropped arithmetic,
    which failed on bare facts, asks at temperature 0, and reads each kind
@@ -338,6 +355,13 @@ Known weaknesses of the method, to be settled before they decide a role:
 8. **The deterministic-flip tie-break is brittle.** One lucky pass removes a
    task from it (§59's `hschema-nested`, 1/10 against 10/10 over two
    sessions). A per-task exact test pooled over sessions would be sturdier.
+9. **The 8-bit drifts between runs on the long test.** Its second v6 run
+   beat its first in both sessions: +1.57 [−0.53, +3.66] on 2026-12-11, +3.03
+   [+0.84, +5.21] on 2026-12-14, where v6's retest test failed; +2.30
+   [+0.76, +3.83] over the four runs. Qwen4 shows none. Until the cause is
+   found (backlog D12), a near-tie against the 8-bit on v6 is not readable.
+   `long`'s bar is now Qwen4's two runs, which do not drift, so `long`
+   decisions are not blocked.
 9. **Contract failures do not block a `coder` candidate.** *Settled
    2026-12-11 by the owner:* a taskbench task the incumbent passes on every
    attempt and the candidate fails on every attempt blocks a `coder`

@@ -347,11 +347,13 @@ model_list:
 
   # `long` added 2026-11-05: the fifth role the context_window_fallbacks caveat
   # below asked for. Whole-repo reads (opencode's speckit-wide) named qwen-long
-  # directly, which put a model id back in the clients. Same base model as
-  # `coder` and `reasoner`, so it loads with no eviction.
+  # directly, which put a model id back in the clients. Qwen4 since 2026-12-14
+  # (FINDINGS §78), served on demand: it is not in the lineup, and loading it
+  # evicts gemma and embed/rerank; the next `fast` or `coder` request evicts
+  # it again. Was the 8-bit's qwen-long until then.
   - model_name: long
     litellm_params:
-      model: openai/Qwen3.8-27B-8bit:qwen-long
+      model: openai/Qwen4-35B-A3B-oQ4e-mtp:q4-long
       api_base: os.environ/OMLX_BASE_URL
       api_key: os.environ/OMLX_API_KEY
     model_info:
@@ -359,11 +361,14 @@ model_list:
       max_input_tokens: 262144
       description: >-
         Whole-repository and long-document reads, to the full window. Thinking off.
-        Retrieval is verified at the full window; a cold prefill there takes minutes.
+        Loaded on demand: the first request after other work waits for the load
+        (about 11 s) and evicts the fast model.
       notes: >-
-        Thinking off, temp 0.3, 262k verified (cold prefill 18.7 min at 262k).
-        Pick it on purpose for wide context; `reasoner` still spills here above
-        131k as a safety net, losing thinking when it does.
+        Qwen4-35B-A3B-oQ4e, q4-long (0.7 / 0.80 / 20, thinking off). Long test
+        v6: +25.03 [+22.71, +27.34] over the 8-bit, two runs each (FINDINGS
+        §78); retrieval passes at 131k and 262k. Cold 262k answer 68 s
+        including the load, against the 8-bit's ~12 min prefill. `reasoner`
+        still spills here above 131k, losing thinking when it does.
 
   # ---- C3: retrieval roles ----------------------------------------------
   # Added 2026-09-21 for homelab spec 065 (Hermes). Two more roles, same rule as

@@ -94,7 +94,12 @@ SAMPLING_PROFILES = ["Qwen3.8-27B-8bit:qwen-code", "Qwen3.8-27B-8bit:qwen-agent"
                      "gemma-4-26B-A4B-it-oQ6e-mtp:g4m-agent"]  # `fast`, MTP on
 
 ROLE_ALIASES = {"coder": "qwen-code", "reasoner": "qwen-reason",
-                "fast": "g4m-agent", "long": "qwen-long"}
+                "fast": "g4m-agent", "long": "q4-long"}
+
+# Roles served by a model outside the lineup, loaded on demand (§78). A request
+# to one loads it and evicts lineup models, so the quick doctor (every 6 h)
+# checks the alias in the config instead, unless the model is already loaded.
+ON_DEMAND = {"long": "Qwen4-35B-A3B-oQ4e-mtp"}
 
 
 @dataclass
@@ -412,6 +417,15 @@ def check_proxy(d: Doctor) -> None:
 
     for alias, expect in ROLE_ALIASES.items():
         def resolves(alias=alias, expect=expect):
+            model = ON_DEMAND.get(alias)
+            if model and d.quick and model not in [
+                    m["id"] for m in Omlx().models() if m.get("loaded")]:
+                text = (ROOT / "proxy" / "litellm-config.yaml").read_text()
+                entry = text.split(f"- model_name: {alias}\n", 1)[-1].split("- model_name:", 1)[0]
+                if f"openai/{model}:{expect}" not in entry:
+                    return False, f"config does not route {alias} to {model}:{expect}"
+                raise Skip(f"on demand, not loaded; config routes to {expect} "
+                           "(a request would evict the lineup)")
             r = _post(PROXY, local_key,
                       {"model": alias, "max_tokens": 2000,
                        "messages": [{"role": "user", "content": "one word: ok"}]},

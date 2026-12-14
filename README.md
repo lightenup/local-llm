@@ -20,7 +20,9 @@ config switching, no engine reload.
 | `Qwen3.8-27B-8bit:qwen-reason` | hard reasoning, architecture | 0.6 | on (8k budget) | 131k |
 | `Qwen3.8-27B-8bit:qwen-long` | whole-repo / long-document analysis | 0.3 | off | **262k** |
 
-All four share one resident engine, so switching between them costs nothing.
+All four share one resident engine, so switching between them costs nothing. Through
+LiteLLM, the `long` role routes to Qwen4-35B-A3B's `q4-long` instead since
+2026-12-14, loaded on demand (FINDINGS §78); `qwen-long` stays served.
 Since 2026-11-11 that engine is **Splash** (oMLX's external Metal engine with
 DFlash2 speculative decoding, FINDINGS §44–§45, §48): **~56–83 tok/s** decode on
 code prompts against ~16–17 in-process on MLX, at the same accuracy. MTP was the

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 from assets import SCRIPTS, STYLE
 from charts import bar_chart_svg
-from findings import Finding, models_match, section_anchor
+from findings import TIERS, Finding, models_match, section_anchor
 from markdown import Rendered, inline, link_sections
 from valuefmt import display_value
 from suites import GROUP_TITLES, GROUPS, RunSummary, Suite
@@ -143,10 +143,8 @@ def _control_bar(findings: list[Finding]) -> str:
     all_models = sorted({m for f in findings for m in f.models})
     model_opts = '<option value="all">all</option>' + "".join(
         f'<option value="{esc(m)}">{esc(m)}</option>' for m in all_models)
-    tier_opts = ('<option value="all">all</option>'
-                 '<option value="quality">quality</option>'
-                 '<option value="fast">fast</option>'
-                 '<option value="additive">additive</option>')
+    tier_opts = '<option value="all">all</option>' + "".join(
+        f'<option value="{t}">{t}</option>' for t in TIERS)
     status_opts = ('<option value="all">all</option>'
                    '<option value="shipped">shipped</option>'
                    '<option value="on-trial">on-trial</option>'
@@ -552,7 +550,7 @@ def render_page(findings: list[Finding],
         out.append('<p class="empty-state">no shipped findings yet</p>')
     chart_data: list[tuple[str, str, list[tuple[str, object, str]]]] = []
     seen_chart_names: set[str] = set()
-    for tier in ("quality", "fast", "additive"):
+    for tier in TIERS:
         for f in sorted((f for f in shipped if (f.tier or "quality") == tier),
                         key=lambda f: f.id):
             for r in resolved.get(f.id, []):
@@ -572,7 +570,7 @@ def render_page(findings: list[Finding],
                     if entry[0] == m.name:
                         entry[2].append((model, r.value, tip))
     out.append('<div class="cards tiers">')
-    for tier in ("quality", "fast", "additive"):
+    for tier in TIERS:
         tier_findings = [f for f in shipped if (f.tier or "quality") == tier]
         if not tier_findings:
             continue

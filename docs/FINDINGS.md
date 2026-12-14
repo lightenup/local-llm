@@ -6652,3 +6652,77 @@ What changes with it:
 - **The bar** is the 8-bit's two v6 runs (§75).
 
 Unchanged: retrieval at every length served stays a secondary check.
+
+## 78. Qwen4 takes `long`, served on demand
+
+Run 2026-12-14 (backlog A19, card `docs/challenges/2026-12-13-qwen4-long-v6.md`),
+long test v6, A B B A in one session (`bench/a19_long.sh`, 09:50–17:28),
+oMLX 0.8.6rc2, the 8-bit on Splash 1.7.6. Adopted by the owner the same day.
+
+| arm | 131k | 262k | control | capped answers |
+|---|---|---|---|---|
+| the 8-bit, run a | 57.0% | 49.4% | 70.7% | 187 / 2,775 |
+| the 8-bit, run b | 59.7% | 52.8% | 70.4% | 166 / 2,775 |
+| Qwen4-35B-A3B oQ4e, run a | 81.5% | 77.2% | 87.6% | 2 / 2,775 |
+| Qwen4, run b | 82.2% | 78.1% | 88.0% | 0 / 2,775 |
+
+**Qwen4 − the 8-bit, each model's mean over its two runs, 1,850 paired:
++25.03 [+22.71, +27.34].** 131k +23.51 [+20.23, +26.80], 262k +26.54
+[+23.27, +29.81]. With every question either model capped in any run dropped
+(275), +19.68 [+17.21, +22.16]. Better, by more than ten times δ. The screen
+(§75) read +25.57 on rc1.
+
+v6's tests on these runs: 2 to 5 pass. **Test 1 fails for the 8-bit:** run
+b − run a +3.03 [+0.84, +5.21] (131k +2.70, 262k +3.35). Qwen4 passes,
++0.76 [−0.53, +2.05]. On 2026-12-11 the 8-bit's retest read +1.57 [−0.53,
++3.66], the same sign; over the four 8-bit runs, run b − run a is +2.30
+[+0.76, +3.83]. In both sessions run a was the first after a LiteLLM
+restart and run b followed Qwen4's runs and a lineup reload. The cause is
+not known (backlog D12). A drift of 2–3 points in the incumbent cannot close
+a 25-point separation; it does mean a near-tie against the 8-bit on v6 is not
+readable until the drift is explained.
+
+**The engine change.** oMLX went from 0.8.6rc1 to rc2 before the session
+(the vendor would have forced it); Splash was pinned (backlog B8). Today's
+runs against the 2026-12-11 runs, each model's mean: the 8-bit +0.95
+[−0.62, +2.51], Qwen4 +0.41 [−0.53, +1.34]. Neither moved measurably.
+
+**Retrieval:** Qwen4 through `q4-long` passes all five depths and the
+multi-hop question at 131k and 262k (`results/longctx_a19_q4.json`).
+
+**The swap** from the shipped lineup (`bench/a19_swap.py`,
+`results/a19_swap.json`; one measurement each, the gateway stopped):
+
+| request | time | loaded after |
+|---|---|---|
+| `long` at 262k, Qwen4 not loaded, nothing cached | 68.3 s (load 10.9, prefill 57.0) | the 8-bit, Qwen4 |
+| then `fast` | 7.6 s | Qwen4, gemma |
+| then embed | 0.4 s | embed, Qwen4, gemma |
+| then `coder` | 14.2 s | embed, the 8-bit |
+
+A cold 262k answer on Qwen4 including its load is faster than the 8-bit's
+own cold 262k prefill (about 12 minutes). The cost falls on the other roles:
+loading Qwen4 evicts gemma and embed/rerank, and the next `fast` or `coder`
+request evicts in turn, each losing its in-memory prompt cache. The first
+measurement in the night script read 13 s: its prompt was the retrieval
+check's, served from the SSD cache. That script's embed call also lacked the
+key (`results/a19_swap_first.json`, not used).
+Which models a Qwen4 load evicts varies: the first measurement kept the
+8-bit, embed and rerank and evicted gemma; the re-measurement kept the
+8-bit; the first live `long` request after adoption (5.8 s with the load)
+kept gemma and evicted the 8-bit, embed and rerank. Assumed to follow
+recency of use, not measured.
+
+**Also seen:** in the first start that morning, on rc1, the 8-bit's Splash
+process (up seven hours) was short of memory for its cache restore points
+and re-prefilled every 131k answer (about 5 minutes each); a fresh process
+fixed it. Those answers were set aside.
+
+What changed on adoption:
+- `long` routes to `Qwen4-35B-A3B-oQ4e-mtp:q4-long` through the queue;
+  `q4-long`'s cap is 262,144; `trust_remote_code` stays on for that build.
+  The 8-bit's `qwen-long` stays served, with no alias.
+- The quick doctor checks `long` in the config while Qwen4 is not loaded:
+  its 6-hourly request would otherwise load Qwen4 and evict the lineup.
+- `long`'s bar is Qwen4's two runs here; the next candidate runs twice
+  against them.

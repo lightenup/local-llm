@@ -1,0 +1,95 @@
+{
+  "run_id": "20261214T180418",
+  "before": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3-Reranker-0.6B-mxfp8",
+    "Qwen3.8-27B-8bit",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "qwen4_cold_262k_s": 68.3,
+  "qwen4_cold_262k_s_usage": {
+    "prompt_tokens": 261726,
+    "completion_tokens": 6,
+    "total_tokens": 261732,
+    "input_tokens": 261726,
+    "output_tokens": 6,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "model_load_duration": 10.94,
+    "time_to_first_token": 56.97,
+    "total_time": 57.34,
+    "prompt_eval_duration": 56.97,
+    "generation_duration": 0.37,
+    "prompt_tokens_per_second": 4593.88,
+    "generation_tokens_per_second": 16.34
+  },
+  "qwen4_cold_262k_s_loaded_after": [
+    "Qwen3.8-27B-8bit",
+    "Qwen4-35B-A3B-oQ4e-mtp"
+  ],
+  "fast_first_answer_s": 7.6,
+  "fast_first_answer_s_usage": {
+    "prompt_tokens": 16,
+    "completion_tokens": 2,
+    "total_tokens": 18,
+    "input_tokens": 16,
+    "output_tokens": 2,
+    "prompt_tokens_details": {
+      "cached_tokens": 9
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "model_load_duration": 6.51,
+    "time_to_first_token": 0.95,
+    "total_time": 1.09,
+    "prompt_eval_duration": 0.95,
+    "generation_duration": 0.15,
+    "prompt_tokens_per_second": 7.41,
+    "generation_tokens_per_second": 13.46
+  },
+  "fast_first_answer_s_loaded_after": [
+    "Qwen4-35B-A3B-oQ4e-mtp",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "embed_first_answer_s": 0.4,
+  "embed_first_answer_s_usage": {
+    "prompt_tokens": 2,
+    "total_tokens": 2
+  },
+  "embed_first_answer_s_loaded_after": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen4-35B-A3B-oQ4e-mtp",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "coder_first_answer_s": 14.2,
+  "coder_first_answer_s_usage": {
+    "prompt_tokens": 15,
+    "completion_tokens": 2,
+    "total_tokens": 17,
+    "input_tokens": 15,
+    "output_tokens": 2,
+    "prompt_tokens_details": {
+      "cached_tokens": 0
+    },
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    },
+    "model_load_duration": 13.95,
+    "time_to_first_token": 0.18,
+    "total_time": 0.29,
+    "prompt_eval_duration": 0.18,
+    "generation_duration": 0.11,
+    "prompt_tokens_per_second": 83.67,
+    "generation_tokens_per_second": 18.78
+  },
+  "coder_first_answer_s_loaded_after": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3.8-27B-8bit"
+  ],
+  "at": "2026-12-14T18:05:49"
+}

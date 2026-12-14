@@ -91,6 +91,7 @@ entry here, so a new heading needs a name the day it is written.
 | §75 | long test v6 validation |
 | §76 | vendor settings adopted |
 | §77 | `long` a quality role |
+| §78 | Qwen4 takes `long` |
 
 ## Backlog items
 
@@ -129,6 +130,7 @@ entry here, so a new heading needs a name the day it is written.
 | B5 | Ollama/GGUF lane |
 | B6 | second engine |
 | B7 | live-stack interference |
+| B8 | Splash 1.8 upgrade |
 | C1 | LiteLLM with Postgres |
 | C2 | local/cloud alias |
 | C3 | role aliases |
@@ -149,6 +151,7 @@ entry here, so a new heading needs a name the day it is written.
 | D9 | KL first step |
 | D10 | decision rule |
 | D11 | vendor settings decide |
+| D12 | the 8-bit's run-order drift |
 | E1 | diagram corpus spike |
 | E2 | diagram SFT |
 | E3 | diagram GRPO |
