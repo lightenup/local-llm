@@ -1,0 +1,72 @@
+id      = "lineup_long_qwen4"
+title   = "Qwen4-35B-A3B takes long, loaded on demand"
+status  = "shipped"
+tier    = "on-demand"
+models  = ["Qwen4-35B-A3B-oQ4e-mtp"]
+section = 78
+section_title = "Qwen4 takes `long`, served on demand"
+updated = 2026-12-14
+
+[[metrics]]
+name      = "long test v6 at 262k"
+unit      = "of 925"
+direction = "higher"
+headline  = true
+tooltip_what     = "Correct answers out of 925 counting, listing and chaining questions in a 262k window, run a; thinking off at the card's sampling."
+tooltip_how      = "bench/longctx_hard.py v6 through bench-q4-long, A B B A against the 8-bit in one session, oMLX 0.8.6rc2."
+tooltip_evidence = "Run b 722. Qwen4 - 8-bit over both lengths and two runs each: +25.03 [+22.71, +27.34] on 1,850 paired; see §78."
+source_file = "longhard_v6a19_q4_a.json"
+source_path  = "summary.by_length.262144.correct"
+baseline_label = "Qwen3.8-27B-8bit, run a"
+baseline_source_file = "longhard_v6a19_8bit_a.json"
+baseline_source_path = "summary.by_length.262144.correct"
+
+[[metrics]]
+name      = "long test v6 at 131k"
+unit      = "of 925"
+direction = "higher"
+headline  = false
+tooltip_what     = "Correct answers out of 925 in a 131k window, run a."
+tooltip_how      = "bench/longctx_hard.py v6, same session as the 262k figure."
+tooltip_evidence = "Run b 760; at 131k alone +23.51 [+20.23, +26.80]; see §78."
+source_file = "longhard_v6a19_q4_a.json"
+source_path  = "summary.by_length.131072.correct"
+baseline_label = "Qwen3.8-27B-8bit, run a"
+baseline_source_file = "longhard_v6a19_8bit_a.json"
+baseline_source_path = "summary.by_length.131072.correct"
+
+[[metrics]]
+name      = "context verified"
+unit      = "tokens"
+direction = "higher"
+headline  = false
+tooltip_what     = "Longest context with every needle retrieved and the multi-hop question answered, through q4-long."
+tooltip_how      = "bench/longctx_quality.py, five depths plus one multi-hop question at 131k and 262k."
+tooltip_evidence = "12/12; q4-long is capped at 262,144, the window `long` admits; the model reads to 1M (§64); see §78."
+source_file = "longctx_a19_q4.json"
+source_path  = "summary.by_length.262144.verified_prompt_tokens"
+baseline_label = "Qwen3.8-27B-8bit"
+baseline_source_file = "longctx_splash_8bit_262k.json"
+baseline_source_path = "summary.by_length.262144.verified_prompt_tokens"
+
+[[metrics]]
+name      = "cold 262k answer, load included"
+unit      = "s"
+direction = "lower"
+headline  = false
+tooltip_what     = "A `long` request at 262k with Qwen4 not loaded and nothing cached: load, prefill and a short answer."
+tooltip_how      = "bench/a19_swap.py from the shipped lineup; the prompt carries a run id so no cache can serve it. One measurement."
+tooltip_evidence = "Load 10.9 s, prefill 57.0 s; the 8-bit's own cold 262k prefill takes about 12 minutes. The load evicts gemma and embed/rerank or the 8-bit; see §78."
+source_file = "a19_swap.json"
+source_path  = "qwen4_cold_262k_s"
+
+[[metrics]]
+name      = "coder back after a swap"
+unit      = "s"
+direction = "lower"
+headline  = false
+tooltip_what     = "The first `coder` answer after a `long`, a `fast` and an embed request, when the 8-bit had been evicted."
+tooltip_how      = "bench/a19_swap.py, the step after Qwen4's load, gemma's and embed's. One measurement."
+tooltip_evidence = "`fast` came back in 7.6 s and embed in 0.4 s; each reload drops the model's in-memory prompt cache; see §78."
+source_file = "a19_swap.json"
+source_path  = "coder_first_answer_s"

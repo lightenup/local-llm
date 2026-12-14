@@ -104,7 +104,10 @@ BENCHES: dict[str, Bench] = {b.id: b for b in (
                           "through a LiteLLM benchmark entry at the served profile's "
                           "sampling, the vendor card's (backlog D11), not the bare model "
                           "at temperature 0; an answer stopped at the 512-token cap scores "
-                          "wrong. Two runs per model. Not comparable with v5."),
+                          "wrong. Two runs per model. Not comparable with v5. Known "
+                          "weakness (§78, backlog D12): the 8-bit's second run beat its "
+                          "first in both sessions, +2.30 [+0.76, +3.83] over four runs, "
+                          "so a near-tie against the 8-bit is not readable yet."),
     )),
     Bench("throughput", "throughput", 1, "bench/throughput.py", (
         (1, "2026-09-05", "Prefill and decode by prompt length and batch, through oMLX's "

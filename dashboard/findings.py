@@ -17,6 +17,10 @@ from pathlib import Path
 
 from sources import PathSyntaxError, check_file_ref, parse_path
 
+# Lineup tiers, in display order. `on-demand` is a role's model outside the
+# resident lineup, loaded by its requests (FINDINGS §78).
+TIERS = ("quality", "fast", "additive", "on-demand")
+
 STATUSES = ("shipped", "on-trial", "retired", "dead-end", "open")
 DIRECTIONS = ("higher", "lower")
 ENGINES = ("mlx", "splash")
@@ -235,9 +239,9 @@ def _validate_finding(data: object, fname: Path, problems: list[Problem]) -> Fin
         names.add(metric.name)
         metrics.append(metric)
     tier = data.get("tier")
-    if tier is not None and tier not in ("quality", "fast", "additive"):
+    if tier is not None and tier not in TIERS:
         problems.append(Problem(fname_s, "tier",
-                                "must be one of quality, fast, additive"))
+                                "must be one of " + ", ".join(TIERS)))
         return None
     engine = data.get("engine")
     if engine is not None and engine not in ENGINES:

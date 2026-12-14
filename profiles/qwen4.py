@@ -22,13 +22,18 @@ a logits processor off the MTP path (oq4e.py).
 
 The checkpoint ships Qwen's tokenizer as Python; `trust_remote_code` is set on
 the base model only, for code byte-identical to Qwen/Qwen4-35B-A3B at
-849378c8db (backlog A18). Context: the native window is 1,048,576, nothing is
-verified here yet, so every profile caps at gemma's 131,072 until step 5.
+849378c8db (backlog A18). Context: the native window is 1,048,576; every
+profile caps at gemma's 131,072 except `q4-long`, verified to 262,144.
+
+Since 2026-12-14 `q4-long` serves the `long` role (backlog A19, FINDINGS
+§78), loaded on demand, so `trust_remote_code` stays on. The other three
+profiles stay trials with no alias.
 """
 
 from __future__ import annotations
 
 VERIFIED_CONTEXT = 131072
+LONG_CONTEXT = 262144
 CHECKPOINT_CONTEXT = 1048576
 
 PROFILES: list[dict] = [
@@ -91,8 +96,8 @@ PROFILES: list[dict] = [
         "name": "longctx",
         "api_name": "q4-long",
         "display_name": "Qwen4 35B-A3B oQ4e — Long context",
-        "description": "Long test v6 arm (D11). Thinking off at the card's non-thinking "
-                       "sampling; capped at 131,072 until verified longer.",
+        "description": "The `long` role since 2026-12-14 (FINDINGS §78), served on "
+                       "demand. Thinking off at the card's non-thinking sampling.",
         "settings": {
             # The card's non-thinking set (profiles/cards.py) for long test v6;
             # presence_penalty 1.5 left out: the MTP path ignores it (§72).
@@ -103,7 +108,9 @@ PROFILES: list[dict] = [
             "min_p": 0.0,
             "enable_thinking": False,
             "chat_template_kwargs": {"enable_thinking": False},
-            "max_context_window": VERIFIED_CONTEXT,
+            # Long test v6 and retrieval verified it at 262k (§75, §78); `long`
+            # admits 262,144, and the cap must cover it (test_context_caps).
+            "max_context_window": LONG_CONTEXT,
             "max_tokens": 32768,
         },
     },
@@ -151,10 +158,11 @@ def validate() -> list[str]:
         for field in ENGINE_LEVEL_FIELDS:
             if field in s:
                 problems.append(f"{n}: {field} is engine-level; on a profile it forces a reload")
-        if (s.get("max_context_window") or 0) > VERIFIED_CONTEXT:
+        cap = LONG_CONTEXT if n == "longctx" else VERIFIED_CONTEXT
+        if (s.get("max_context_window") or 0) > cap:
             problems.append(
                 f"{n}: max_context_window {s['max_context_window']} is above the "
-                f"verified cap {VERIFIED_CONTEXT}"
+                f"verified cap {cap}"
             )
     return problems
 

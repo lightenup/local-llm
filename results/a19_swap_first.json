@@ -1,0 +1,26 @@
+{
+  "before": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3-Reranker-0.6B-mxfp8",
+    "Qwen3.8-27B-8bit",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "qwen4_cold_262k_s": 13.0,
+  "qwen4_cold_262k_s_loaded_after": [
+    "Qwen3-Embedding-0.6B-8bit",
+    "Qwen3-Reranker-0.6B-mxfp8",
+    "Qwen3.8-27B-8bit",
+    "Qwen4-35B-A3B-oQ4e-mtp"
+  ],
+  "fast_first_answer_s": 6.3,
+  "fast_first_answer_s_loaded_after": [
+    "Qwen4-35B-A3B-oQ4e-mtp",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "embed_first_answer_s": "OmlxError: POST /v1/embeddings -> 401: {\"error\":{\"message\":\"API key required\",\"type\":\"authentication_error\",\"param\":null,\"code\":null}}",
+  "embed_first_answer_s_loaded_after": [
+    "Qwen4-35B-A3B-oQ4e-mtp",
+    "gemma-4-26B-A4B-it-oQ6e-mtp"
+  ],
+  "at": "2026-12-14T17:28:04"
+}

@@ -991,7 +991,7 @@ with no speculative decoding at all. Re-open only if mlx-community publishes
 
 ---
 
-### A19. Qwen4-35B-A3B for `long`, at the cost of residency — OPEN
+### A19. Qwen4-35B-A3B for `long`, at the cost of residency — CLOSED 2026-12-14, adopted (§78)
 
 Raised 2026-12-12 by FINDINGS §75 and §76; opened by the owner. Under long
 test v6 Qwen4 leads the 8-bit by +25.57 [+23.21, +27.93] over 1,850 paired
@@ -1015,6 +1015,13 @@ v6 validation runs are the screen, a fresh A B B A night decides
 
 **Cost:** one night (about 5–10 h) and the owner's residency call.
 **Depends on:** C10 (whether `long` admits a full-window prompt).
+
+**Closed 2026-12-14.** Qwen4 − the 8-bit +25.03 [+22.71, +27.34], better;
+retrieval passes at 131k and 262k; a cold 262k `long` answer takes 68 s with
+the load, and the swap evicts gemma and embed/rerank, then `fast` or `coder`
+evict Qwen4 (§78). The owner adopted it on demand: `long` routes to `q4-long`.
+v6's retest failed for the 8-bit (D12). C10 stays open: LiteLLM still counts
+`long`'s prompts with the OpenAI tokenizer, now against Qwen4's.
 
 ## B. Serving and speed (oMLX)
 
@@ -1219,6 +1226,34 @@ admission target, and the probe bursts then make it evict the 8-bit and gemma
 in turn. Heavy in-process work (bf16, `bench/kld.py`) runs only with the
 lineup unloaded and the queue quiet. **Cost:** an hour to trace, an hour for
 the check. **Depends on:** the homelab side if the bursts come from there.
+
+### B8. Splash 1.8 for the 8-bit, as its own engine change — OPEN 2026-12-14
+
+Raised 2026-12-14. The 8-bit is served by Splash 1.7.6, pinned in Homebrew
+(`brew pin splash`) so that the Qwen4 `long` night (A19) changed one
+engine, oMLX (0.8.6rc1 to rc2), and no other. 1.8.0 and 1.8.1 claim faster
+long-context prefill on dense Qwen, better cache reuse under memory
+pressure, NVFP4 KV and Energy Mode (`--gpu-share`). The cache claim matters
+here: on 2026-12-14 a Splash process up for seven hours was short of memory
+for its restore points and re-prefilled every 131k answer (about 5 minutes
+each); a fresh process fixed it. Not measured whether 1.8 avoids that.
+
+The 8-bit is the incumbent for `coder`, `reasoner` and `long`, so a Splash
+change moves every stored bar. Settles when:
+
+1. Gate on 1.8.x: lineup co-residency, int8 at 262k, the profiles served,
+   the doctor; the 1.8 defaults checked (Energy Mode, strict thinking).
+2. Retest the 8-bit on each instrument against its stored runs: code suites
+   twice, mmlu_pro and gsm8k with thinking, taskbench and tool-schema, long
+   test v6 twice. Each within δ = 2 carries the bar; otherwise the new runs
+   become the bar and FINDINGS records the shift.
+3. Timing read: first-answer and cached-answer times at 131k and 262k, and
+   whether restore points survive a long-running process.
+
+**Cost:** about 4 h 30 m unattended for steps 1 and 2 without `long`
+(code 2 h 20 m, reasoning 1 h 50 m, contract checks 15 m, gate 30 m), plus
+3–6 h for the two long runs; an hour hands-on. **Depends on:** A19 finished,
+so its night stays on one engine.
 
 ## C. Routing — LiteLLM as the unified interface
 
@@ -2329,6 +2364,29 @@ To build, in order:
 Until v6 is adopted the `long` role has no clean instrument: v3's bar was
 sampled at 0.6 (§70), though `docs/METHOD.md` calls it temperature 0. No
 `long` decision rests on v3 meanwhile.
+
+### D12. The 8-bit's run-order drift on long test v6 — OPEN 2026-12-14
+
+Raised by FINDINGS §78. On long test v6 the 8-bit's second run beat its
+first in both sessions: +1.57 [−0.53, +3.66] on 2026-12-11, +3.03 [+0.84,
++5.21] on 2026-12-14 (v6's test 1 fails), +2.30 [+0.76, +3.83] over the four
+runs. Qwen4 shows none (+0.76 [−0.53, +2.05]). In both sessions run a was
+the first after a LiteLLM restart with the lineup loaded since earlier, and
+run b came after Qwen4's runs, on a freshly loaded lineup.
+
+Until it is explained, a near-tie against the 8-bit on v6 is not readable;
+the current bar for `long` is Qwen4's, which does not drift, so `long`
+decisions are not blocked.
+
+- Candidates: the Splash process's age or cache state at the start of run a
+  (the morning of 2026-12-14 showed a long-lived process re-prefilling every
+  answer), the order of the length stages, or chance twice (p ≈ 0.007 today).
+- Settles when: two 8-bit v6 runs back to back on one freshly loaded engine,
+  then one after a lineup reload; drift that follows the fresh load points at
+  engine state, none at all points at chance.
+
+**Cost:** about 6 h unattended for two 8-bit runs, plus one more if needed.
+**Depends on:** nothing; best before B8 changes the 8-bit's engine.
 
 ### D4. Make `bench/report.py` honour `gen_short`
 
